@@ -27,9 +27,9 @@ class CommonArtworkLoader(private val cacheFolder:String,private val userAgent:S
         require(userAgent.isNotBlank() && userAgent.length<=128 && '\r' !in userAgent && '\n' !in userAgent)
     }
     private val MAX_IMAGE_BYTES = 1_600_000
-    private const val MAX_SQUARE_PX = 320
-    private const val CACHE_MAX_FILES = 32
-    private const val CACHE_MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
+    private val MAX_SQUARE_PX = 320
+    private val CACHE_MAX_FILES = 32
+    private val CACHE_MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
 
     private val main = Handler(Looper.getMainLooper())
     private val io = ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,LinkedBlockingQueue<Runnable>(16)) { runnable ->
