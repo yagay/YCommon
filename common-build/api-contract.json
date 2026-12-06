@@ -111,6 +111,10 @@
       "enqueue(",
       "begin(",
       "complete("
+    ],
+    "com.yagay.xhongguo.ui.CommonPanelWindow": [
+      "prepareOverlay(",
+      "prepareCompact("
     ]
   },
   "hook": {
@@ -400,6 +404,14 @@
     "com.yagay.hook.CommonMediaPlaybackState": [
       "actions(",
       "build("
+    ],
+    "com.yagay.hook.CommonArtworkLoader": [
+      "normalize(",
+      "load("
+    ],
+    "com.yagay.hook.CommonArtworkLoader$Subscription": [
+      "cancel(",
+      "getCancelled("
     ]
   }
 }
