@@ -115,6 +115,14 @@
     "com.yagay.xhongguo.ui.CommonPanelWindow": [
       "prepareOverlay(",
       "prepareCompact("
+    ],
+    "com.yagay.common.CommonConfigPlan": [
+      "nextRevision(",
+      "mirror("
+    ],
+    "com.yagay.common.CommonReleaseValidation": [
+      "validAsset(",
+      "githubHost("
     ]
   },
   "hook": {
@@ -423,6 +431,118 @@
       "called(",
       "result(",
       "failure("
+    ],
+    "com.yagay.xhongguo.hooks.DisplayLeaseCore": [
+      "reserve(",
+      "publish(",
+      "remove("
+    ],
+    "com.yagay.xhongguo.hooks.ManagerRetirementCore": [
+      "request(",
+      "claimRelease(",
+      "reserveRetry("
+    ],
+    "com.yagay.xhongguo.hooks.SurfaceRestorationCore": [
+      "offer(",
+      "drain("
+    ],
+    "com.yagay.xhongguo.hooks.FixedHostGeometry": [
+      "aspect(",
+      "viewport(",
+      "fit("
+    ],
+    "com.yagay.xhongguo.hooks.RenderBaselineIdentity": [
+      "matches(",
+      "matchesDeferred("
+    ],
+    "com.yagay.xhongguo.hooks.NativeHostBindRevision": [
+      "begin(",
+      "commit(",
+      "settled("
+    ],
+    "com.yagay.xhongguo.hooks.ManagerHostLeaseCore": [
+      "observe(",
+      "capture(",
+      "reserve(",
+      "settle("
+    ],
+    "com.yagay.xhongguo.hooks.ReversibleSurfaceLease": [
+      "bind(",
+      "restore("
+    ],
+    "com.yagay.xhongguo.hooks.PauseControlRestoreCore": [
+      "reveal(",
+      "complete("
+    ],
+    "com.yagay.xhongguo.hooks.LayoutLease": [
+      "matches(",
+      "baseline("
+    ],
+    "com.yagay.xhongguo.hooks.ViewLayoutLeaseStore": [
+      "restore(",
+      "snapshot("
+    ],
+    "com.yagay.xhongguo.hooks.ViewLayoutMutation": [
+      "update(",
+      "heightMargins("
+    ],
+    "com.yagay.xhongguo.hooks.MediaPresentationCore": [
+      "begin(",
+      "complete(",
+      "invalidate("
+    ],
+    "com.yagay.xhongguo.hooks.MediaTimelineProjection": [
+      "accept(",
+      "reset("
+    ],
+    "com.yagay.xhongguo.hooks.OrderedLatestWork": [
+      "put(",
+      "take("
+    ],
+    "com.yagay.xhongguo.hooks.LatestMediaPublication": [
+      "offer(",
+      "clear(",
+      "run("
+    ],
+    "com.yagay.xhongguo.hooks.QualityPolicyCore": [
+      "current(",
+      "update("
+    ],
+    "com.yagay.xhongguo.hooks.QualityBindingCore": [
+      "begin(",
+      "commit(",
+      "committedChoice("
+    ],
+    "com.yagay.xhongguo.hooks.QualityHookGate": [
+      "claim(",
+      "publish(",
+      "ready("
+    ],
+    "com.yagay.xhongguo.hooks.EpisodeNavigationTransaction": [
+      "begin(",
+      "finish(",
+      "verify("
+    ],
+    "com.yagay.xhongguo.hooks.BackgroundRecoveryBudget": [
+      "start(",
+      "spend(",
+      "promote("
+    ],
+    "com.yagay.xhongguo.hooks.NavigationFrameDiagnostics": [
+      "start(",
+      "sample("
+    ],
+    "com.yagay.xhongguo.hooks.SwipeDiagnosticBudget": [
+      "allow("
+    ],
+    "com.yagay.xhongguo.hooks.TimelineLayoutEngine": [
+      "plan(",
+      "nativePlan(",
+      "fitInk("
+    ],
+    "com.yagay.hook.CommonFrameClock": [
+      "subscribe(",
+      "unsubscribe("
     ]
   }
 }
