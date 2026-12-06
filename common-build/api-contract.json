@@ -110,7 +110,8 @@
       "getSaving(",
       "enqueue(",
       "begin(",
-      "complete("
+      "complete(",
+      "enqueueResult("
     ],
     "com.yagay.xhongguo.ui.CommonPanelWindow": [
       "prepareOverlay(",

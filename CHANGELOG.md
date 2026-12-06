@@ -1,3 +1,9 @@
+## 0.2.2
+
+- Share six byte-equivalent playback helpers through optional common-media sources, without adding media to either base AAR.
+- Replace type-name bans with concrete host-contract checks and optional source inventory verification.
+- Fix result ownership for coalesced settings writes and consolidate typed preference writing.
+
 ## 0.2.1
 
 - Enforce base-domain separation in CI.

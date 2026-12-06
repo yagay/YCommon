@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "requires": [
+    "common-hook"
+  ],
+  "sourceOnly": true,
+  "files": [
+    "common-media/src/main/java/com/yagay/hook/PlaybackSample.java",
+    "common-media/src/main/kotlin/com/yagay/xhongguo/hooks/audio/RecoveryCommandReservation.kt",
+    "common-media/src/main/kotlin/com/yagay/xhongguo/hooks/media/MediaProjectionIdentity.kt",
+    "common-media/src/main/kotlin/com/yagay/xhongguo/hooks/media/MediaTimelineProjection.kt",
+    "common-media/src/main/kotlin/com/yagay/xhongguo/hooks/playback/PlaybackStateCore.kt",
+    "common-media/src/main/kotlin/com/yagay/xhongguo/hooks/shared/ConfirmedVideoIdentity.kt"
+  ]
+}

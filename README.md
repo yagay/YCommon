@@ -1,6 +1,6 @@
-# YCommon 0.2.1
+# YCommon 0.2.2
 
-Host-neutral Android/LSPosed foundations. No player, quality, episode, video rendering or media-session implementations are shipped in the two base artifacts. Domain behavior belongs to consumers.
+Host-neutral Android/LSPosed foundations. The two base artifacts are host-neutral. Optional source packs share proven cross-project domain helpers without requiring them in every module. Host behavior belongs to consumers.
 
 - common-ui: reusable themes, configurable navigation, catalog and editors, capability declarations, typed settings schema, module/app actions, backup transport, update transport and diagnostics UI.
 - common-hook: bounded discovery/reflection, lifecycle/ownership, callback isolation, verified hook registration/repair, scheduling, list selection and diagnostic evidence.
@@ -19,3 +19,6 @@ python3 common-build/aar_manifest.py verify
 0.2.0 is a breaking experimental domain-boundary release. Consumers must migrate before updating their pins. Xhongguo-specific playback implementations are preserved in its domain overlay. Capability support is declared explicitly by consumers; all() is a backward-compatible default, not discovery or effect verification. Launch and app info use Android APIs; launcher aliases require a recovery entry. Force-stop/restart needs a separate privileged host adapter.
 
 Domain boundary checks run in the JVM regression workflow. New typed settings store supports all five declared types; optional catalog position persistence is local to the supplied preferences.
+
+## Sharing policy
+Keep stable source and API names when there is no benefit to changing them. Share proven equivalent mechanisms, not app behavior. `common-media` is an optional source pack (not a third mandatory AAR), used only by consumers needing the six shared implementations. A source pack must be pinned and checked for modifications along with the base. Domain review checks concrete host contracts rather than class names or vocabulary. Single-consumer code may remain local; no speculative extraction or blanket prohibition.

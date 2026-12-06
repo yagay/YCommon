@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Reject migrated domain types and concrete host contracts in base runtime sources."""
+"""Enforce concrete host boundaries; names and domain labels are not a ban list."""
 import json
 import re
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 config=json.loads((root/"tests/domain-boundary.json").read_text())
-api=json.loads((root/"common-build/api-contract.json").read_text())
-forbidden=set(config["forbiddenTypes"])
+pack=json.loads((root/"common-media/manifest.json").read_text())
+base_dirs=("common-hook/src/main","common-ui/src/main")
+all_dirs=base_dirs+("common-media/src/main",)
 errors=[]
-for artifact,classes in api.items():
-    for name in classes:
-        if name.split(".")[-1].split("$")[0] in forbidden:
-            errors.append("Domain API in "+artifact+": "+name)
-for directory in ("common-hook/src/main","common-ui/src/main"):
+optional={str(p.relative_to(root)) for p in (root/"common-media/src/main").rglob("*") if p.suffix in (".kt",".java")}
+if optional!=set(pack["files"]):
+    errors.append("Optional media source inventory differs: "+str(sorted(optional^set(pack["files"]))))
+# Detect duplicate compiled types across the base and optional pack by package+file name
+# (these source files use one stable primary type per file).
+seen={}
+for directory in all_dirs:
     for path in (root/directory).rglob("*"):
         if path.suffix not in (".kt",".java"):continue
         source=path.read_text(encoding="utf-8")
-        for name in re.findall(r"\b(?:class|object|interface|record)\s+([A-Za-z_$][\w$]*)",source):
-            if name in forbidden:errors.append("Domain type "+name+" in "+str(path.relative_to(root)))
+        package=re.search(r"^\s*package\s+([\w.]+)",source,re.M)
+        if package:
+            key=package.group(1)+"."+path.stem
+            if key in seen:errors.append("Duplicate source identity: "+key)
+            seen[key]=str(path.relative_to(root))
         for value in config["forbiddenHostPrefixes"]:
             if re.search(r'["\x27]'+re.escape(value)+r'(?:[."\x27])',source):
-                errors.append("Host-specific contract "+value+" in "+str(path.relative_to(root)))
-        for key in config["forbiddenLiteralKeys"]:
-            if '"'+key+'"' in source:errors.append("Host-specific setting "+key+" in "+str(path.relative_to(root)))
+                errors.append("Concrete host contract "+value+" in "+str(path.relative_to(root)))
+        for key in config.get("reviewOnlyLiteralKeys",[]):
+            if '"'+key+'"' in source:print("Review host-setting literal "+key+" in "+str(path.relative_to(root)))
+# Keep the pack separate from base build wiring, without banning named classes forever.
+for artifact in ("ui","hook"):
+    definition=(root/"common-build"/artifact/"build.gradle").read_text()
+    if "common-media/src" in definition:errors.append("Optional source pack wired into base "+artifact)
 if errors:raise SystemExit("\n".join(errors))
-print("YCommon domain boundary passed")
+print("YCommon host boundary and optional-source inventory passed")

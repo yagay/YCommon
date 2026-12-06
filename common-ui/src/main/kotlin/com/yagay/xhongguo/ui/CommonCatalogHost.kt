@@ -50,7 +50,6 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val bulkRefresh=ArrayList<()->Unit>()
     private val typedDraft=LinkedHashMap<String,Any>()
     private var rememberPosition=false
-    private var saveCallback:Consumer<Boolean>?=null
     private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
     private val intro=theme.column()
     private val masterCard=theme.column()
@@ -334,28 +333,24 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
         val result=LinkedHashMap<String,Any>();result.putAll(typedDraft);booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
     }
-    private fun write(prefs:SharedPreferences,values:Map<String,Any>):Boolean{
-        val edit=prefs.edit();values.forEach{(k,v)->when(v){is Boolean->edit.putBoolean(k,v);is String->edit.putString(k,v);is Int->edit.putInt(k,v);is Long->edit.putLong(k,v);is Float->edit.putFloat(k,v);else->error("Unsupported value: "+k)}}
-        return edit.commit()
-    }
+    private fun write(prefs:SharedPreferences,values:Map<String,Any>):Boolean=com.yagay.common.CommonSettingsStore.writeTyped(prefs,values)
     fun saveDraft(prefs:SharedPreferences,booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Boolean=write(prefs,values(booleans,texts))
     fun saveDraftAsync(prefs:SharedPreferences,booleans:Map<String,CompoundButton>,texts:Map<String,EditText>,callback:Consumer<Boolean>){
         // Snapshot widgets only on UI thread. Coalesce edits, write only changed keys off the UI thread.
         val next=values(booleans,texts)
-        saveCallback=callback
-        transactions.enqueue(next,Runnable{})
+        transactions.enqueueResult(next,callback)
         drain(prefs)
     }
     private fun drain(prefs:SharedPreferences){
         val batch=transactions.begin()?:return
         val delta=batch.values.filter{committed[it.key]!=it.value}
-        if(delta.isEmpty()){transactions.complete(batch);drain(prefs);return}
+        if(delta.isEmpty()){if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
         WRITER.execute{
             val ok=runCatching{write(prefs,delta)}.getOrDefault(false)
             activity.runOnUiThread{
                 if(transactions.complete(batch)){
                     if(ok)committed.putAll(delta)
-                    saveCallback?.accept(ok)
+                    batch.resultCallbacks.forEach{runCatching{it.accept(ok)}}
                     drain(prefs)
                 }
             }

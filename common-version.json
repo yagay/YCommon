@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2",
   "apiMajor": 0,
   "compileSdk": 37,
   "minSdk": 29,
@@ -8,5 +8,8 @@
     "ui",
     "hook"
   ],
-  "status": "experimental"
+  "status": "experimental",
+  "optionalSources": [
+    "common-media"
+  ]
 }
