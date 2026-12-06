@@ -323,6 +323,43 @@
     "com.yagay.xhongguo.hooks.WeakOwnerIndex": [
       "add(",
       "remove("
+    ],
+    "com.yagay.xhongguo.hooks.ActivityLifecycleCore": [
+      "resume(",
+      "valid(",
+      "destroy("
+    ],
+    "com.yagay.xhongguo.hooks.LifecyclePortRouter": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.PlaybackEventRouter": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.PlaybackStateCore": [
+      "request(",
+      "confirm(",
+      "transfer(",
+      "end("
+    ],
+    "com.yagay.xhongguo.hooks.NativeHolderStateCore": [
+      "begin(",
+      "finish("
+    ],
+    "com.yagay.xhongguo.hooks.NativeFocusOwnershipCore": [
+      "granted(",
+      "abandon(",
+      "valid("
+    ],
+    "com.yagay.xhongguo.hooks.RecoveryCommandReservation": [
+      "reserve(",
+      "completeAttempt("
+    ],
+    "com.yagay.xhongguo.hooks.OrderedPortExecution": [
+      "dispatch("
+    ],
+    "com.yagay.xhongguo.hooks.ConfirmedVideoIdentity": [
+      "generation(",
+      "matches("
     ]
   }
 }
