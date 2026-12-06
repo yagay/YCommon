@@ -1,3 +1,8 @@
+## 0.2.4
+
+- Shared backup diff planning and installed-module archive verification.
+- Preserve caller scan limits and avoid child list allocation on indexed cache hits.
+
 ## 0.2.3
 
 - Reuse the existing settings panel container, Root command capture, diagnostic text and scan-local hierarchy caching.

@@ -14,4 +14,12 @@ object CommonConfigPlan {
         }
         return Plan(writes,current.keys.filterTo(linkedSetOf()){known(it)&&it !in remote})
     }
+
+    /** Compare only known keys. Merge imports ignore missing keys; replacement imports include removals. */
+    @JvmStatic fun changedKeys(current:Map<String,*>,incoming:Map<String,*>,replaceMissing:Boolean,known:(String)->Boolean):List<String> {
+        val keys=linkedSetOf<String>()
+        if(replaceMissing)keys.addAll(current.keys)
+        keys.addAll(incoming.keys)
+        return keys.filter { key->known(key) && (current.containsKey(key)!=incoming.containsKey(key)||current[key]!=incoming[key]) }
+    }
 }

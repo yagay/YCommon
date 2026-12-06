@@ -119,11 +119,13 @@
     ],
     "com.yagay.common.CommonConfigPlan": [
       "nextRevision(",
-      "mirror("
+      "mirror(",
+      "changedKeys("
     ],
     "com.yagay.common.CommonReleaseValidation": [
       "validAsset(",
-      "githubHost("
+      "githubHost(",
+      "verifyArchive("
     ],
     "com.yagay.common.CommonUpdateTransport": [
       "connection(",
@@ -550,7 +552,8 @@
       "children(",
       "nextPhase(",
       "structureChanged(",
-      "memo("
+      "memo(",
+      "indexed("
     ]
   }
 }

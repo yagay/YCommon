@@ -25,3 +25,5 @@ Keep stable source and API names when there is no benefit to changing them. Shar
 
 ## 0.2.3
 Reusable settings panel container with caller-owned keys and content; optional root command runner with bounded capture and explicit package allowlist; diagnostic text redaction and file tail; scan-local hierarchy index with explicit invalidation. Consumers retain host-specific entry discovery, permissions, settings policy and diagnostic section selection.
+
+0.2.4 adds merge/replacement configuration diff keys, package/version/signer verification for already digest-checked APK updates, and allocation-free indexed-child cache hits. No new mandatory source pack.

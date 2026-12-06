@@ -15,6 +15,12 @@ public final class CommonOperationalTest {
         if(!index.children(root).equals(List.of(root,a)))throw new AssertionError("scan");
         children.add(b);index.structureChanged(root);
         if(!index.children(root).equals(List.of(root,a,b)))throw new AssertionError("invalidate");
+        var indexed=ScanLocalIndex.<Object,String>indexed(node->node==root?children.size():0,(node,i)->children.get(i),Object::toString,1);
+        var direct=indexed.direct(root);
+        if(direct!=indexed.direct(root))throw new AssertionError("indexed cache reuse");
+        if(indexed.walk(root,3,x->true).size()!=3)throw new AssertionError("caller walk limit");
+        children.set(0,new Object());
+        if(direct==indexed.direct(root))throw new AssertionError("rebind detection");
         System.out.println("CommonOperationalTest passed");
     }
 }
