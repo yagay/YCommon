@@ -11,6 +11,17 @@ class UiIcon(context: Context, private val kind: String, tint: Int, private val 
         color = tint; style = Paint.Style.STROKE; strokeWidth = 1.8f
         strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
+    // Plain View defaults to the parent's AT_MOST size even for wrap_content.
+    // Give icons an intrinsic size; explicit parent dimensions still take precedence.
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val natural = ((visualDp ?: 24) * resources.displayMetrics.density + .5f).toInt()
+        val desiredWidth = maxOf(suggestedMinimumWidth, natural + paddingLeft + paddingRight)
+        val desiredHeight = maxOf(suggestedMinimumHeight, natural + paddingTop + paddingBottom)
+        setMeasuredDimension(
+            resolveSizeAndState(desiredWidth, widthMeasureSpec, 0),
+            resolveSizeAndState(desiredHeight, heightMeasureSpec, 0)
+        )
+    }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val size=minOf(width.toFloat(),height.toFloat(),visualDp?.let { it*resources.displayMetrics.density } ?: (minOf(width,height)*.75f))
