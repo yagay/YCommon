@@ -629,6 +629,10 @@
     ],
     "com.yagay.hook.CommonHostOwnership": [
       "state("
+    ],
+    "com.yagay.hook.VerifiedRepairTarget": [
+      "exact(",
+      "replacement("
     ]
   }
 }
