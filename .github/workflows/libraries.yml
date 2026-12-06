@@ -1,0 +1,64 @@
+name: YCommon independent libraries
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  libraries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install API 37.0
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Common JVM regressions
+        run: sh tests/run-common-tests.sh
+      - name: Assemble independent AARs
+        run: bash gradlew -p common-build :ui:assembleRelease :hook:assembleRelease --stacktrace
+      - name: Verify public API and AAR provenance
+        run: |
+          python3 common-build/check_api.py
+          python3 common-build/aar_manifest.py write
+          python3 common-build/aar_manifest.py verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YCommon-aar
+          path: |
+            common-build/ui/build/outputs/aar/ui-release.aar
+            common-build/hook/build/outputs/aar/hook-release.aar
+            common-build/build/aar-manifest.json
+            common-version.json
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: libraries
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: YCommon-aar
+          path: artifacts
+      - name: Verify tag and publish validated artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c 'import json;print(json.load(open("common-version.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "YCommon $VERSION" --notes-file CHANGELOG.md \
+            artifacts/common-build/ui/build/outputs/aar/ui-release.aar \
+            artifacts/common-build/hook/build/outputs/aar/hook-release.aar \
+            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json
