@@ -272,7 +272,8 @@
     "com.yagay.hook.ModuleCallbackGuard": [
       "run(",
       "close(",
-      "snapshot("
+      "snapshot(",
+      "call("
     ],
     "com.yagay.hook.OwnedDeadlineQueue": [
       "schedule(",

@@ -27,6 +27,14 @@ public final class RuntimeOwnershipTest {
         var fatal=new ModuleCallbackGuard(2,()->{},(event,error)->{});
         try{fatal.run(()->{throw new OutOfMemoryError();});throw new AssertionError();}catch(OutOfMemoryError expected){checks++;}
         check(fatal.snapshot().failures()==0);
+        var calls=new AtomicInteger();
+        var checked=new ModuleCallbackGuard(2,calls::incrementAndGet,(event,error)->{});
+        check(checked.call(()->"ok","fallback").equals("ok"));
+        check(checked.call(()->{throw new ReflectiveOperationException();},"fallback").equals("fallback"));
+        check(checked.active());
+        check(checked.call(()->{throw new ReflectiveOperationException();},"fallback").equals("fallback"));
+        check(!checked.active()&&calls.get()==1);
+        check(checked.call(()->{throw new AssertionError();},"disabled").equals("disabled"));
         var queue=new OwnedDeadlineQueue<Object>();Object x=new Object(),y=new Object();Runnable task=()->{};
         queue.schedule(x,task,10);queue.schedule(y,task,20);check(queue.nextAt()==10);
         var old=queue.ready(10).get(0);queue.schedule(x,task,30);check(!queue.claim(old));check(queue.nextAt()==20);

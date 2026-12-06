@@ -46,6 +46,9 @@ public final class SharedHookDispatch<K,H,C> {
             try{
                 slot.physical=Objects.requireNonNull(installer.install(key,slot::invoke));
                 gate.commit(key);slots.put(key,slot);
+            }catch(RuntimeException|LinkageError failure){
+                slot.entries=List.of();
+                throw failure;
             }finally{gate.abort(key);}
         }else{
             if(slot.releaseUncertain)throw new IllegalStateException("physical release status unknown");
