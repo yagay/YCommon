@@ -1,3 +1,9 @@
+## 0.1.2 (experimental)
+
+- Shared recoverable module-callback boundary and diagnostic isolation.
+- Native exceptions and nonrecoverable VM errors remain outside the boundary.
+- Consumers retain their own retry, fuse and registration ownership policies.
+
 ## 0.1.1 (experimental)
 
 - Imported common UI and Hook source from the pinned YDouyin revision, unchanged.

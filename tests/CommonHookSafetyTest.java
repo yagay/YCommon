@@ -75,6 +75,18 @@ public final class CommonHookSafetyTest {
         check(com.yagay.hook.ConfigDelta.affected("player_controls","player_*"));
         check(!com.yagay.hook.ConfigDelta.affected("other_controls","player_*"));
         check(!com.yagay.hook.ConfigDelta.affected("speed_value","speed"));
+        var failures=new java.util.concurrent.atomic.AtomicInteger();
+        check(com.yagay.hook.CallbackBoundary.run(()->{},e->failures.incrementAndGet()));
+        check(!com.yagay.hook.CallbackBoundary.run(()->{throw new IllegalStateException();},e->failures.incrementAndGet()));
+        check(failures.get()==1);
+        check(!com.yagay.hook.CallbackBoundary.runChecked(()->{throw new java.io.IOException();},e->{failures.incrementAndGet();throw new IllegalStateException();}));
+        check(failures.get()==2);
+        check(com.yagay.hook.CallbackBoundary.recoverable(new LinkageError()));
+        check(!com.yagay.hook.CallbackBoundary.recoverable(new AssertionError()));
+        boolean propagated=false;
+        try{com.yagay.hook.CallbackBoundary.run(()->{throw new AssertionError();},e->failures.incrementAndGet());}
+        catch(AssertionError expected){propagated=true;}
+        check(propagated&&failures.get()==2);
         System.out.println("Common Hook safety passed");
     }
 }

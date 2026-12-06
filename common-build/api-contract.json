@@ -119,6 +119,11 @@
     "com.yagay.hook.ConfigDelta": [
       "changed(",
       "affected("
+    ],
+    "com.yagay.hook.CallbackBoundary": [
+      "recoverable(",
+      "run(",
+      "runChecked("
     ]
   }
 }
