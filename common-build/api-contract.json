@@ -124,6 +124,15 @@
       "recoverable(",
       "run(",
       "runChecked("
+    ],
+    "com.yagay.hook.HookRepairEngine": [
+      "install(",
+      "close(",
+      "summary("
+    ],
+    "com.yagay.hook.HookRepairEngine$Ticket": [
+      "unhook(",
+      "status("
     ]
   }
 }
