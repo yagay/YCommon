@@ -198,6 +198,21 @@
       "cancelOwner(",
       "ready(",
       "claim("
+    ],
+    "com.yagay.hook.KeyedLeasePool": [
+      "open(",
+      "snapshot("
+    ],
+    "com.yagay.hook.KeyedLeasePool$Lease": [
+      "use(",
+      "close("
+    ],
+    "com.yagay.hook.KeyedLeasePool$Snapshot": [
+      "opens(",
+      "reused(",
+      "uses(",
+      "active(",
+      "releaseFailures("
     ]
   }
 }
