@@ -360,6 +360,36 @@
     "com.yagay.xhongguo.hooks.ConfirmedVideoIdentity": [
       "generation(",
       "matches("
+    ],
+    "com.yagay.xhongguo.hooks.PublicationRevision": [
+      "offer(",
+      "complete(",
+      "invalidate("
+    ],
+    "com.yagay.xhongguo.hooks.ObservedMetadataCache": [
+      "recordVideo(",
+      "recordDetail("
+    ],
+    "com.yagay.xhongguo.hooks.QualityCorrectionBudget": [
+      "next(",
+      "waitMs("
+    ],
+    "com.yagay.xhongguo.hooks.SettingsExecutionCore": [
+      "apply(",
+      "hasPending("
+    ],
+    "com.yagay.xhongguo.hooks.OptionalWorkLoop": [
+      "submit(",
+      "drain("
+    ],
+    "com.yagay.xhongguo.hooks.PresentationEpoch": [
+      "next(",
+      "valid("
+    ],
+    "com.yagay.xhongguo.hooks.EpochTaskGroup": [
+      "cancel(",
+      "replace(",
+      "postDelayed("
     ]
   }
 }
