@@ -162,7 +162,17 @@
       "categorySection(",
       "cleanupKeys(",
       "directGroup(",
-      "pageDirectGroup("
+      "pageDirectGroup(",
+      "subcategory(",
+      "updateDashboardStatus(",
+      "defaultFavorites(",
+      "featureMeta(",
+      "currentPage(",
+      "openCategory(",
+      "searchableAction(",
+      "valueFormatter(",
+      "syncExternal(",
+      "isSaving("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -203,6 +213,12 @@
       "activityIntent(",
       "post(",
       "cancel("
+    ],
+    "com.yagay.xhongguo.ui.CommonDetailDialogs": [
+      "details(",
+      "confirm(",
+      "choose(",
+      "order("
     ]
   },
   "hook": {
@@ -596,6 +612,9 @@
       "entries(",
       "mergeLabels(",
       "acknowledgeLabels("
+    ],
+    "com.yagay.hook.CommonFeatureReport": [
+      "parse("
     ]
   }
 }

@@ -60,6 +60,24 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val toolbar=theme.column()
     private val featureFavorites=theme.column()
     private val categorySections=LinkedHashMap<String,String>()
+    private val categoryParents=LinkedHashMap<String,String>()
+    private val childCards=LinkedHashMap<String,LinearLayout>()
+    private val rowBindings=LinkedHashMap<String,CommonSettingsRow>()
+    private val favoriteRows=LinkedHashMap<String,CommonSettingsRow>()
+    private val aliases=LinkedHashMap<String,String>()
+    private val valueFormatters=LinkedHashMap<String,java.util.function.Function<String,String>>()
+    fun valueFormatter(key:String,formatter:java.util.function.Function<String,String>){
+        valueFormatters[key]=formatter
+        items[key]?.field?.let{rowBindings[key]?.value(formatter.apply(it.text.toString()))}
+    }
+    private val metadata=LinkedHashMap<String,String>()
+    private val actions=LinkedHashMap<String,()->Unit>()
+    private var defaultFavorites:Set<String> = emptySet()
+    private var saving=false
+    private var saveFailure=false
+    private var saveLabel:TextView?=null
+    private var statusLabel:TextView?=null
+    private var statusCard:LinearLayout?=null
     private val directGroups=HashSet<String>()
     private val cleanupKeys=HashSet<String>()
     private val summaries=LinkedHashMap<String,String>()
@@ -127,16 +145,33 @@ class CommonCatalogHost @JvmOverloads constructor(
         identity.addView(theme.label(version,12,theme.secondary))
         row.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
         hero.addView(row,LinearLayout.LayoutParams(-1,-2));heroSwitch=row
-        hero.addView(theme.row().apply{setPadding(0,theme.dp(13),0,0);addView(theme.pill(status,if(connected)theme.success else theme.warning))})
+        hero.addView(theme.row().apply{
+            setPadding(0,theme.dp(13),0,0)
+            val pill=theme.pill(status,if(connected)theme.success else theme.warning);statusLabel=pill;addView(pill)
+        })
+        saveLabel=theme.label("",12,theme.secondary).apply{visibility=View.GONE}
+        hero.addView(saveLabel)
         cards.heading("运行概况")
         val overview=cards.card()
-        cards.clientHeader(overview,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
+        val header=theme.column();statusCard=header;overview.addView(header)
+        cards.clientHeader(header,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
         cards.line(overview,"适配版本",hostVersion,"status")
         cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
         cards.heading("快捷操作")
         cards.quickActions(listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()})))
         cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
     }
+    fun updateDashboardStatus(host:String,status:String,connected:Boolean,observed:Boolean){
+        statusLabel?.apply{text=status;setTextColor(if(observed)theme.success else theme.warning)}
+        statusCard?.let{card->card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}
+    }
+    fun defaultFavorites(keys:Collection<String>){defaultFavorites=keys.toSet()}
+    fun featureMeta(key:String,searchAliases:String,notice:String){
+        aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
+    }
+    fun currentPage():String?=page
+    fun currentRoute():Int=selected
+    fun openCategory(id:String){select(1);openPage(id)}
     fun categorySection(id:String,section:String){categorySections[id]=section;refreshIndex()}
     fun cleanupKeys(keys:Collection<String>){require(items.isEmpty());cleanupKeys.addAll(keys)}
     private fun updateToolbar(){
@@ -190,7 +225,17 @@ class CommonCatalogHost @JvmOverloads constructor(
             // Retain checked values and permit disabling even when a parent is off.
             item.control?.let{it.isEnabled=ready||it.isChecked;favoriteControls[item.key]?.isEnabled=it.isEnabled}
             item.field?.isEnabled=ready
-            item.view.alpha=if(ready)1f else .65f
+            val state=availability[item.key]
+            val note=when{
+                state==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED->"当前版本不支持 · 原配置保留"
+                !ready->"需开启上级功能 · 原配置保留"
+                state==com.yagay.common.CommonSettingRules.Availability.PARTIAL->"部分适配 · 实际效果待验证"
+                else->metadata[item.key].orEmpty()
+            }
+            val summary=if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key].orEmpty()
+            val description=listOf(summary,note).filter{it.isNotBlank()}.distinct().joinToString("\n")
+            rowBindings[item.key]?.detail(description);favoriteRows[item.key]?.detail(description)
+            item.view.alpha=if(ready)1f else .85f
         }
         bulkRefresh.forEach{it()}
     }
@@ -210,9 +255,20 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(selected==1&&page!=null){
             val p=page!!
             if(positions.group(p)!=null){expand(p,null);return true}
-            openPage(null);return true
+            openPage(categoryParents[p]);return true
         }
         if(selected!=0){select(0);return true};return false
+    }
+    fun subcategory(parent:String,id:String,title:String,summary:String,icon:String){
+        require(parent in categories&&parent!=id)
+        category(id,title,summary,icon);categoryParents[id]=parent
+        val category=categories.getValue(parent)
+        if(parent !in childCards){
+            val card=components.card(category.view)
+            category.view.removeView(card);category.view.addView(card,category.view.indexOfChild(category.card))
+            childCards[parent]=card
+        }
+        refreshIndex()
     }
     fun category(id:String,title:String,summary:String,icon:String){
         require(id.isNotBlank()&&id !in categories)
@@ -239,7 +295,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val card=components.card(c.view)
         // Direct settings precede the continuous accordion card.
         c.view.removeView(card);c.view.addView(card,c.view.indexOfChild(c.card))
-        val id=pageId+":direct"
+        val id=pageId+":direct:"+groups.size
         val g=Group(id,"","",c.icon,1,pageId,card,theme.column(),card)
         groups[id]=g;parentGroups[card]=g;directGroups.add(id)
         return card
@@ -302,8 +358,16 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun refreshIndex(){
         if(dashboard){
+            fun available(id:String):Boolean=groups.values.any{it.page==id&&it.body.childCount>0}||categoryParents.any{(child,parent)->parent==id&&available(child)}
+            childCards.forEach{(parent,card)->
+                card.removeAllViews()
+                categories.values.filter{categoryParents[it.id]==parent&&available(it.id)}.forEach{c->
+                    components.divider(card);card.addView(components.navigationRow(c.title,c.summary,c.icon,null){openPage(c.id)})
+                }
+                card.visibility=if(card.childCount==0)View.GONE else View.VISIBLE
+            }
             featureIndex.removeAllViews()
-            categories.values.filter{c->groups.values.any{it.page==c.id&&it.body.childCount>0}}.groupBy{categorySections[it.id]?:"功能"}.forEach{(section,list)->
+            categories.values.filter{c->c.id !in categoryParents&&available(c.id)}.groupBy{categorySections[it.id]?:"功能"}.forEach{(section,list)->
                 featureIndex.addView(theme.sectionTitle(section))
                 val card=components.card(featureIndex)
                 list.forEach{c->
@@ -345,7 +409,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(masterCard.childCount==0)components.card(masterCard) else masterCard.getChildAt(0) as LinearLayout
         }else parent
         components.divider(target);target.addView(row.row)
-        items[key]=Item(key,title,description,g,row.row,button,null);committed[key]=checked
+        items[key]=Item(key,title,description,g,row.row,button,null);rowBindings[key]=row;committed[key]=checked
         if(!supports(key)){row.row.visibility=View.GONE;button.isEnabled=false}
         button.setOnCheckedChangeListener{_,value->
             if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
@@ -358,7 +422,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(!supports(key)){value.isEnabled=false;return value}
         val name=displayTitle
         val row=CommonSettingsRow(theme,name,false,theme.compact,if(dashboard)parent is SettingsSectionRenderer.Body else true)
-        fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
+        fun update(){row.value(valueFormatters[key]?.apply(value.text.toString()) ?: if(value.text.isBlank())"未设置" else "已设置")}
         if(!dashboard)row.infoButton("功能说明"){explain(name,hint)}
         row.row.setOnLongClickListener{explain(name,hint);true}
         row.row.setOnClickListener{
@@ -366,7 +430,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{raw->validate?.apply(raw)?:raw},{next->value.setText(next)})
         }
         update();components.divider(parent);parent.addView(row.row)
-        val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);committed[key]=initial
+        val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);rowBindings[key]=row;committed[key]=initial
         if(!supports(key)){row.row.visibility=View.GONE;value.isEnabled=false}
         value.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
@@ -407,6 +471,14 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun action(parent:LinearLayout,title:String,action:Runnable){
         this.action(parent,title,"","settings","",false,action)
     }
+    fun searchableAction(parent:LinearLayout,key:String,title:String,summary:String,icon:String,value:String,action:Runnable){
+        require(key !in items)
+        components.divider(parent)
+        val view=components.actionRow(title,summary,icon,value,false){action.run()}
+        parent.addView(view)
+        items[key]=Item(key,title,summary,parentGroups[parent],view,null,null)
+        actions[key]={action.run()}
+    }
     fun action(parent:LinearLayout,title:String,summary:String,icon:String,value:String,danger:Boolean,action:Runnable?){
         components.divider(parent)
         parent.addView(components.actionRow(title,summary,icon.ifBlank{null},value,danger,action?.let{{it.run()}}))
@@ -433,10 +505,11 @@ class CommonCatalogHost @JvmOverloads constructor(
                 if(group.body.childCount>0&&expanded.optString(scope(group))==group.id)positions.setGroup(scope(group),group.id)
             }
             groups.values.forEach(::renderHeader)
-            val target=data.optString("page").takeIf{it in categories&&groups.values.any{g->g.page==it&&g.body.childCount>0}}
+            val target=data.optString("page").takeIf{it in categories&&(groups.values.any{g->g.page==it&&g.body.childCount>0}||it in childCards)}
             val route=data.optInt("route",0).coerceIn(0,3)
             val targetOffset=positions.offset(target?:"index")
             if(target!=null)openPage(target)
+            positions.setOffset(target?:"index",targetOffset)
             select(route)
             if(route==1)frames[1].scroll.post{frames[1].scroll.scrollTo(0,targetOffset)}
         }
@@ -454,8 +527,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         searchResults.visibility=if(active)View.VISIBLE else View.GONE
         searchResults.removeAllViews()
         if(!active)return
-        val result=items.values.filter{supports(it.key)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty()).joinToString(" "))}
-        val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.title)}
+        val result=items.values.filter{(supports(it.key)||it.key in actions)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty(),aliases[it.key].orEmpty()).joinToString(" "))}
+        val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),listOf(it.group.title,metadata[it.key].orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))}
         CommonSearchResults.render(theme,searchResults,query,recent(),entries,{text->search.setText(text);search.setSelection(text.length)},
             {local.edit().remove("common_catalog_recent").apply();renderSearch()},{key->items[key]?.let{reveal(it)}})
     }
@@ -467,7 +540,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val scroll=frames[1].scroll;val root=content(1)
         CommonViewNavigation.reveal(scroll,root,item.view){selected==1&&page==p}
     }
-    private fun savedFavorites():Set<String> = local.getStringSet("common_catalog_favorites",emptySet())?.toSet().orEmpty()
+    private fun savedFavorites():Set<String> = local.getStringSet("common_catalog_favorites",defaultFavorites)?.toSet().orEmpty()
     private fun chooseFavorites(){
         val options=items.values.filter{supports(it.key)&&it.group?.page!=null&&it.control!=null}.map{CommonSettingsPage.Option(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.icon)}
         CommonSettingsPage.favorites(theme,options,savedFavorites()){selected->
@@ -476,7 +549,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
     }
     private fun refreshFavorites(){
-        favoriteControls.clear();favorites.removeAllViews()
+        favoriteControls.clear();favoriteRows.clear();favorites.removeAllViews()
         val card=components.card(favorites)
         val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
@@ -486,14 +559,36 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(!dashboard||item.key !in cleanupKeys&&item.key!=masterKey&&(!summaries[item.key].isNullOrBlank()||item.title.contains("实验")))row.infoButton("功能说明"){explain(item.title,item.description)}
             row.row.setOnLongClickListener{explain(item.title,item.description);true}
             mirror.setOnCheckedChangeListener{_,value->if(!binding)item.control.isChecked=value}
-            row.row.setOnClickListener{if(dashboard&&item.key==masterKey){if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked}else reveal(item)};favoriteControls[item.key]=mirror;mirror.isEnabled=item.control.isEnabled
+            row.row.setOnClickListener{if(dashboard&&item.key==masterKey){if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked}else reveal(item)};favoriteControls[item.key]=mirror;favoriteRows[item.key]=row;mirror.isEnabled=item.control.isEnabled
             components.divider(card);card.addView(row.row)
         }
-        components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在首页的功能","settings"){chooseFavorites()})
+        components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在常用功能的设置","settings"){chooseFavorites()})
+        refreshRules()
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}
-    private fun notifyChanged(){if(changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
+    private fun notifyChanged(){if(binding||changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
     fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run();savePosition()}
+    fun isSaving():Boolean=saving||dirty
+    fun hasUnsavedChanges():Boolean=dirty||saveFailure
+    fun syncExternal(values:Map<String,Any>,fields:Map<String,EditText>):Boolean{
+        if(isSaving()||saveFailure)return false
+        binding=true
+        try{
+            for((key,value) in values){
+                val item=items[key]
+                if(value is Boolean&&item?.control!=null){item.control.isChecked=value;favoriteControls[key]?.isChecked=value}
+                else if(value is String)fields[key]?.setText(value)
+                committed[key]=value
+            }
+        }finally{binding=false}
+        updateCounts();return true
+    }
+    private fun showSaveState(){
+        saveLabel?.apply{
+            text=if(saving)"正在保存设置…" else if(saveFailure)"保存失败 · 请重试" else "设置已保存"
+            visibility=View.VISIBLE
+        }
+    }
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
         val result=LinkedHashMap<String,Any>();result.putAll(typedDraft);booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
     }
@@ -508,11 +603,13 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun drain(prefs:SharedPreferences){
         val batch=transactions.begin()?:return
         val delta=batch.values.filter{committed[it.key]!=it.value}
-        if(delta.isEmpty()){if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
+        if(delta.isEmpty()){saving=false;saveFailure=false;showSaveState();if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
+        saving=true;showSaveState()
         WRITER.execute{
             val ok=runCatching{write(prefs,delta)}.getOrDefault(false)
             activity.runOnUiThread{
                 if(transactions.complete(batch)){
+                    saving=false;saveFailure=!ok;showSaveState()
                     if(ok)committed.putAll(delta)
                     batch.resultCallbacks.forEach{runCatching{it.accept(ok)}}
                     drain(prefs)

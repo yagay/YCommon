@@ -1,3 +1,8 @@
+## 0.2.9
+
+- Nested catalog routes, default favorites, searchable action rows, explicit feature metadata, formatted values, save status and guarded external snapshot refresh.
+- Reusable structured diagnostic, backup diff, searchable selection and ordering dialogs; strict feature report reader.
+
 ## 0.2.8
 
 - Dashboard row density and indentation match cleanup roles; tools support summaries, values, icons and destructive-action style. Hide counters for groups without switches.
