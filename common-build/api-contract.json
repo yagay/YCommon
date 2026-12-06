@@ -131,9 +131,14 @@
     ],
     "com.yagay.xhongguo.ui.CommonCatalogHost": [
       "group(",
+      "category(",
+      "pageGroup(",
+      "subsection(",
       "toggle(",
       "input(",
       "saveDraft(",
+      "saveDraftAsync(",
+      "setOnDraftChanged(",
       "select(",
       "finishCatalog("
     ],
