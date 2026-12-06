@@ -153,6 +153,11 @@
     "com.yagay.hook.VerifiedResolution$Rejected": [
       "outcome(",
       "candidateCount("
+    ],
+    "com.yagay.hook.VerifiedGroup": [
+      "valid(",
+      "materialize(",
+      "sameMember("
     ]
   }
 }
