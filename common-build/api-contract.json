@@ -607,6 +607,28 @@
     "com.yagay.hook.RenderFitMath": [
       "fit(",
       "scale("
+    ],
+    "com.yagay.xhongguo.hooks.ContractResolver": [
+      "method(",
+      "verifiedDeclared(",
+      "typedField(",
+      "legacyNoArg("
+    ],
+    "com.yagay.xhongguo.hooks.AudioResumeAuthority": [
+      "grant(",
+      "owns(",
+      "transient(",
+      "clearAll(",
+      "finish("
+    ],
+    "com.yagay.hook.PlaybackSample": [
+      "durationValid(",
+      "exact(",
+      "displayPosition(",
+      "speedValid("
+    ],
+    "com.yagay.hook.CommonHostOwnership": [
+      "state("
     ]
   }
 }

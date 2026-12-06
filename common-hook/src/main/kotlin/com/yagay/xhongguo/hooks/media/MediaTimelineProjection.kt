@@ -15,11 +15,12 @@ class MediaTimelineProjection {
         if(resetSpeed)speed=1f
     }
     fun accept(nativeDuration:Long?,nativePosition:Long?,loaded:Int?,nativeSpeed:Float?) {
-        if(nativeDuration!=null && nativeDuration in 1000L..86_400_000L)duration=nativeDuration
-        if(nativePosition!=null && nativePosition in 0L..86_405_000L &&
-            (duration<=0 || nativePosition<=duration+5000L))
-            position=if(duration>0)nativePosition.coerceAtMost(duration) else nativePosition
+        if(nativeDuration!=null && com.yagay.hook.PlaybackSample.durationValid(nativeDuration,1000L))duration=nativeDuration
+        if(nativePosition!=null){
+            val sample=com.yagay.hook.PlaybackSample.displayPosition(nativePosition,duration)
+            if(sample>=0)position=sample
+        }
         if(duration>0 && loaded!=null && loaded in 0..100)buffered=duration*loaded/100L
-        if(nativeSpeed!=null && nativeSpeed.isFinite() && nativeSpeed in .25f..4f)speed=nativeSpeed
+        if(nativeSpeed!=null && com.yagay.hook.PlaybackSample.speedValid(nativeSpeed))speed=nativeSpeed
     }
 }
