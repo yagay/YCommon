@@ -603,6 +603,10 @@
     "com.yagay.hook.CommonRenderGeometry": [
       "fit(",
       "scale("
+    ],
+    "com.yagay.hook.RenderFitMath": [
+      "fit(",
+      "scale("
     ]
   }
 }

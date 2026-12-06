@@ -16,10 +16,8 @@ object FixedHostGeometry {
         if(width in 1..4096 && height in 1..4096 &&
             width.toLong()*height<=16_777_216L) Size(width,height) else null
     fun fit(source:Size,width:Int,height:Int,fill:Boolean=false):Transform? {
-        if(width<=0 || height<=0) return null
-        val sx=width.toFloat()/source.width
-        val sy=height.toFloat()/source.height
-        val scale=if(fill) maxOf(sx,sy) else minOf(sx,sy)
+        if(width<=0 || height<=0 || source.width<=0 || source.height<=0) return null
+        val scale=com.yagay.hook.RenderFitMath.scale(source.width,source.height,width,height,fill)
         return Transform(scale,(width-source.width*scale)/2f,(height-source.height*scale)/2f)
     }
 }
