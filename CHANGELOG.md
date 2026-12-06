@@ -1,3 +1,7 @@
+## 0.2.13
+
+- Direct titled page sections, duplicate-key and structural reachability checks, stale text editor guards, guarded asynchronous writes and contextual retry action.
+
 ## 0.2.12
 
 - Keep declared feature catalogs browsable without a writable preferences connection; disable edits, category reset and configuration-dependent actions while disconnected.

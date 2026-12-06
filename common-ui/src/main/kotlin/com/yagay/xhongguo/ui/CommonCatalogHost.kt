@@ -79,6 +79,10 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var defaultFavorites:Set<String> = emptySet()
     private var saving=false
     private var saveFailure=false
+    private var retrySave:Runnable?=null
+    @Volatile private var writeGuard:java.util.function.BooleanSupplier?=null
+    fun setWriteGuard(guard:java.util.function.BooleanSupplier){writeGuard=guard}
+    fun onRetrySave(action:Runnable){retrySave=action;showSaveState()}
     private var saveLabel:TextView?=null
     private var saveBanner:TextView?=null
     private var resetAction:java.util.function.Consumer<String>?=null
@@ -152,7 +156,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     /** Optional single-location policy: keep process management and exports in their dedicated route. */
     fun compactDashboard(enabled:Boolean){compactDashboard=enabled}
     fun setEditingEnabled(enabled:Boolean,reason:String){
-        editingEnabled=enabled;readOnlyReason=reason;refreshRules();updateToolbar()
+        editingEnabled=enabled;readOnlyReason=reason;refreshRules();updateToolbar();if(saveFailure)showSaveState()
     }
     fun requireEditing(key:String){requiresEditing.add(key);refreshRules()}
     fun dashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
@@ -179,7 +183,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val overview=cards.card()
         val header=theme.column();statusCard=header;overview.addView(header)
         cards.clientHeader(header,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
-        cards.line(overview,"适配版本",hostVersion,"status")
+        cards.line(overview,if(compactDashboard)"适配状态" else "适配版本",hostVersion,"status")
         cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
         cards.heading("快捷操作")
         val shortcuts=if(compactDashboard)listOf(Triple("打开"+host,"play",{open.run()}))
@@ -334,6 +338,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         parent.addView(theme.sectionTitle(title))
         return components.card(parent)
     }
+    fun pageSection(pageId:String,title:String):LinearLayout{
+        val c=categories.getValue(pageId)
+        val heading=theme.sectionTitle(title)
+        c.view.addView(heading,c.view.indexOfChild(c.card))
+        return pageDirectGroup(pageId)
+    }
     fun pageDirectGroup(pageId:String):LinearLayout {
         val c=categories.getValue(pageId)
         val card=components.card(c.view)
@@ -439,6 +449,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
     }
     @JvmOverloads fun toggle(parent:LinearLayout,key:String,title:String,description:String,checked:Boolean,summary:String=description):CompoundButton{
+        require(key !in items){"Duplicate setting: "+key}
         val g=parentGroups[parent]
         summaries[key]=summary
         if(dashboard&&parent===content(0)&&key==masterKey&&heroSwitch!=null&&supports(key)){
@@ -471,6 +482,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     @JvmOverloads fun input(parent:LinearLayout,key:String,hint:String,initial:String,
                             validate:java.util.function.Function<String,String>?=null,displayTitle:String=hint):EditText{
+        require(key !in items){"Duplicate setting: "+key}
         val value=CommonSettingsEditors.input(theme,initial,hint,false)
         if(!supports(key)){value.isEnabled=false;return value}
         val name=displayTitle
@@ -480,7 +492,11 @@ class CommonCatalogHost @JvmOverloads constructor(
         row.row.setOnLongClickListener{explain(name,hint);true}
         row.row.setOnClickListener{
             if(!value.isEnabled)return@setOnClickListener
-            CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{raw->validate?.apply(raw)?:raw},{next->value.setText(next)})
+            val original=value.text.toString()
+            CommonSettingsEditors.edit(theme,name,original,hint,false,{raw->validate?.apply(raw)?:raw},{next->
+                if(value.isEnabled&&value.text.toString()==original&&activity.isFinishing.not()&&activity.isDestroyed.not())value.setText(next)
+                else Toast.makeText(activity,"设置已变化或连接失效，请重新打开",Toast.LENGTH_SHORT).show()
+            })
         }
         update();components.divider(parent);parent.addView(row.row)
         val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);rowBindings[key]=row;committed[key]=initial
@@ -569,6 +585,22 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     /** Consumer coverage audit: registered real settings, not synthetic action IDs. */
     fun registeredSettingKeys():Set<String> = items.values.filter{it.control!=null||it.field!=null}.map{it.key}.toSet()
+    /** Structural reachability, independent of current expansion and connection state. */
+    fun unreachableSettingKeys():Set<String>{
+        fun ancestor(view:View,root:View):Boolean {
+            var node:View?=view
+            while(node!=null){if(node===root)return true;node=node.parent as? View}
+            return false
+        }
+        return items.values.filter{item->
+            if(item.group==null) !ancestor(item.view,content(0))
+            else {
+                val g=item.group;val c=categories[g.page]
+                if(c==null) !ancestor(item.view,content(g.route))
+                else !ancestor(item.view,g.body)||!ancestor(g.root,c.view)||!ancestor(c.view,content(1))
+            }
+        }.map{it.key}.toSet()
+    }
     fun finishCatalog(){
         groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE}
         if(dashboard)categories.values.forEach{it.card.visibility=if(it.card.childCount>0)View.VISIBLE else View.GONE}
@@ -659,9 +691,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(changed)updateCounts();return true
     }
     private fun showSaveState(){
-        val message=if(saving)"正在保存设置…" else if(saveFailure)"保存失败或配置无效 · 请检查并重试" else "设置已保存"
+        val message=if(saving)"正在保存设置…" else if(saveFailure)"保存失败或配置无效 · 点击重试" else "设置已保存"
         saveLabel?.apply{text=message;visibility=View.VISIBLE}
-        saveBanner?.apply{text=message;visibility=if(saving||saveFailure)View.VISIBLE else View.GONE}
+        saveBanner?.apply{
+            text=message;visibility=if(saving||saveFailure)View.VISIBLE else View.GONE
+            setOnClickListener(if(saveFailure&&editingEnabled&&retrySave!=null)View.OnClickListener{retrySave?.run()}else null)
+        }
     }
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
         val result=LinkedHashMap<String,Any>();result.putAll(typedDraft);booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
@@ -680,7 +715,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(delta.isEmpty()){saving=false;saveFailure=false;showSaveState();if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
         saving=true;showSaveState()
         WRITER.execute{
-            val ok=runCatching{write(prefs,delta)}.getOrDefault(false)
+            val ok=runCatching{(writeGuard?.asBoolean?:true)&&write(prefs,delta)}.getOrDefault(false)
             activity.runOnUiThread{
                 if(transactions.complete(batch)){
                     saving=false;saveFailure=!ok;showSaveState()

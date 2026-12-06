@@ -181,7 +181,11 @@
       "setEditingEnabled(",
       "requireEditing(",
       "compactDashboard(",
-      "registeredSettingKeys("
+      "registeredSettingKeys(",
+      "pageSection(",
+      "unreachableSettingKeys(",
+      "setWriteGuard(",
+      "onRetrySave("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
