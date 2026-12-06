@@ -91,6 +91,19 @@
     ],
     "com.yagay.xhongguo.ui.CommonSubsections": [
       "render("
+    ],
+    "com.yagay.xhongguo.ui.CommonPaletteEditor": [
+      "choose(",
+      "custom("
+    ],
+    "com.yagay.xhongguo.ui.CommonRowContainer": [
+      "getContainer(",
+      "getDivider(",
+      "attach(",
+      "visibility("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsExplanation": [
+      "show("
     ]
   },
   "hook": {
