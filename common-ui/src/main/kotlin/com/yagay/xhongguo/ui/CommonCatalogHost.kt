@@ -43,8 +43,12 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var query=""
     private var binding=false
     private var changed:Runnable?=null
+    private var dirty=false
+    private val bulkRefresh=ArrayList<()->Unit>()
     private var saveCallback:Consumer<Boolean>?=null
-    private val changedTask=Runnable{changed?.run()}
+    private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
+    private val intro=theme.column()
+    private val masterCard=theme.column()
     private val favorites=theme.column()
     private val featureIndex=theme.column()
     private val indexCard=components.card(featureIndex)
@@ -59,6 +63,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         shell.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         shell.addView(nav,LinearLayout.LayoutParams(-1,-2))
         frames.forEach{body.addView(it.scroll,FrameLayout.LayoutParams(-1,-1));it.scroll.visibility=View.GONE}
+        content(0).addView(intro)
+        content(0).addView(masterCard)
         content(0).addView(theme.sectionTitle("常用功能"))
         content(0).addView(favorites)
         content(1).addView(search,LinearLayout.LayoutParams(-1,theme.dp(48)).apply{bottomMargin=theme.dp(8)})
@@ -70,6 +76,11 @@ class CommonCatalogHost @JvmOverloads constructor(
             view.setPadding(bars.left,bars.top,bars.right,bars.bottom);insets
         }
         SharedNavigation.render(nav,theme,ids[0]);show(0)
+    }
+    fun homeHeader(title:String,subtitle:String){
+        intro.removeAllViews()
+        intro.addView(theme.label(title,24,theme.text,true))
+        intro.addView(theme.pageSummary(subtitle))
     }
     fun getView():LinearLayout=shell
     fun content(route:Int):LinearLayout=frames[route.coerceIn(0,3)].content
@@ -170,36 +181,63 @@ class CommonCatalogHost @JvmOverloads constructor(
         row.infoButton("功能说明"){explain(title,description)}
         button.isChecked=checked
         row.row.setOnClickListener{if(button.isEnabled)button.isChecked=!button.isChecked}
-        components.divider(parent);parent.addView(row.row)
+        val target=if(parent===content(0)&&key=="enabled"){
+            if(masterCard.childCount==0)components.card(masterCard) else masterCard.getChildAt(0) as LinearLayout
+        }else parent
+        components.divider(target);target.addView(row.row)
         items[key]=Item(key,title,description,g,row.row,button,null);committed[key]=checked
         button.setOnCheckedChangeListener{_,value->
             if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
         }
         return button
     }
-    fun input(parent:LinearLayout,key:String,hint:String,initial:String):EditText{
-        // Backing value remains available to host adapters (e.g. imported navigation IDs).
-        // Presentation uses the same styled editor dialog as Xhongguo, not an inline text box.
+    @JvmOverloads fun input(parent:LinearLayout,key:String,hint:String,initial:String,
+                            validate:java.util.function.Function<String,String>?=null):EditText{
         val value=CommonSettingsEditors.input(theme,initial,hint,false)
         val name=when(key){"default_speed"->"默认倍速值";else->hint}
-        val row=components.actionRow(name,"", "tune",if(initial.isBlank())"未设置" else "已设置"){
-            CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{it},{next->value.setText(next)})
+        val row=CommonSettingsRow(theme,name,false,theme.compact,true)
+        fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
+        row.infoButton("功能说明"){explain(name,hint)}
+        row.row.setOnClickListener{
+            CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{raw->validate?.apply(raw)?:raw},{next->value.setText(next)})
         }
-        components.divider(parent);parent.addView(row)
-        val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row,null,value);committed[key]=initial
+        update();components.divider(parent);parent.addView(row.row)
+        val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);committed[key]=initial
         value.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){row.contentDescription=name+if(s.isNullOrBlank())"，未设置" else "，已设置";notifyChanged()}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){update();notifyChanged()}
             override fun afterTextChanged(s:Editable?){}
         })
         return value
     }
+    /** Host chooses eligible cleanup flags; never implicitly batch a master or policy. */
+    fun bulkActions(parent:LinearLayout,keys:List<String>){
+        val eligible=keys.distinct().mapNotNull{key->items[key]?.control?.let{key to it}}.toMap()
+        if(eligible.size<3)return
+        fun modes()=eligible.filterValues{it.isEnabled}.mapValues{if(it.value.isChecked)2 else 0}
+        val controls=CommonBulkActions(theme){action->
+            val plan=com.yagay.common.CommonBulkSelection.plan(action,modes(),false)
+            if(plan.isEmpty())return@CommonBulkActions
+            binding=true
+            try{plan.forEach{(key,mode)->eligible[key]?.isChecked=mode!=0;favoriteControls[key]?.isChecked=mode!=0}}finally{binding=false}
+            updateCounts();notifyChanged()
+        }
+        parent.addView(controls.row,0,LinearLayout.LayoutParams(-1,-2))
+        bulkRefresh.add{
+            val current=modes()
+            controls.buttons.forEach{(action,button)->
+                button.isEnabled=com.yagay.common.CommonBulkSelection.enabled(action,current,false)
+                button.alpha=if(button.isEnabled)1f else .45f
+            }
+        }
+    }
+    fun markUnsaved(key:String){committed.remove(key)}
     fun action(parent:LinearLayout,title:String,action:Runnable){
         components.divider(parent);parent.addView(components.actionRow(title,"",icon="settings"){action.run()})
     }
     fun footer(title:String,action:Runnable){shell.addView(theme.button(title,true){action.run()},shell.indexOfChild(nav),LinearLayout.LayoutParams(-1,-2))}
     fun finishCatalog(){updateCounts();refreshFavorites();renderSearch()}
-    private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex()}
+    private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();bulkRefresh.forEach{it()}}
     private fun explain(title:String,description:String){CommonSettingsExplanation.show(theme,title,description+"\n\n配置开启不代表宿主已实际生效。")}
     private fun recent():List<String> = local.getString("common_catalog_recent","").orEmpty().split("\n").filter{it.isNotBlank()}
     private fun rememberQuery(){if(query.isNotBlank())local.edit().putString("common_catalog_recent",SettingsTools.recent(query,recent(),8).joinToString("\n")).apply()}
@@ -245,8 +283,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在首页的功能","settings"){chooseFavorites()})
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}
-    private fun notifyChanged(){if(changed==null)return;shell.removeCallbacks(changedTask);shell.post(changedTask)}
-    fun flushDraft(){shell.removeCallbacks(changedTask);changed?.run()}
+    private fun notifyChanged(){if(changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
+    fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run()}
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
         val result=LinkedHashMap<String,Any>();booleans.forEach{(k,v)->result[k]=v.isChecked};texts.forEach{(k,v)->result[k]=v.text.toString()};return result
     }

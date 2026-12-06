@@ -140,7 +140,10 @@
       "saveDraftAsync(",
       "setOnDraftChanged(",
       "select(",
-      "finishCatalog("
+      "finishCatalog(",
+      "homeHeader(",
+      "bulkActions(",
+      "markUnsaved("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
