@@ -172,7 +172,12 @@
       "searchableAction(",
       "valueFormatter(",
       "syncExternal(",
-      "isSaving("
+      "isSaving(",
+      "onCategoryReset(",
+      "categoryKeys(",
+      "featureEvidence(",
+      "refreshEvidence(",
+      "reportSaveFailure("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -219,6 +224,10 @@
       "confirm(",
       "choose(",
       "order("
+    ],
+    "com.yagay.common.CommonReleaseCheck": [
+      "compare(",
+      "check("
     ]
   },
   "hook": {

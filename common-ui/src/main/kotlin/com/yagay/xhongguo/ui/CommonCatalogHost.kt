@@ -76,6 +76,9 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var saving=false
     private var saveFailure=false
     private var saveLabel:TextView?=null
+    private var saveBanner:TextView?=null
+    private var resetAction:java.util.function.Consumer<String>?=null
+    private val evidenceNotes=LinkedHashMap<String,String>()
     private var statusLabel:TextView?=null
     private var statusCard:LinearLayout?=null
     private val directGroups=HashSet<String>()
@@ -117,6 +120,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         require(items.isEmpty()&&categories.isEmpty()&&!dashboard)
         dashboard=true;dashboardTitle=title
         shell.addView(toolbar,0,LinearLayout.LayoutParams(-1,-2))
+        saveBanner=theme.pageSummary("").apply{visibility=View.GONE}
+        shell.addView(saveBanner,1,LinearLayout.LayoutParams(-1,-2))
         shell.setOnApplyWindowInsetsListener{_,insets->insets}
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window,true)
         activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -169,6 +174,13 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun featureMeta(key:String,searchAliases:String,notice:String){
         aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
     }
+    fun featureEvidence(key:String,note:String){if(note.isBlank())evidenceNotes.remove(key) else evidenceNotes[key]=note}
+    fun refreshEvidence(){refreshRules();if(searching)renderSearch()}
+    fun onCategoryReset(action:java.util.function.Consumer<String>){resetAction=action;updateToolbar()}
+    fun categoryKeys(id:String):Set<String>{
+        fun under(candidate:String?):Boolean=candidate!=null&&(candidate==id||under(categoryParents[candidate]))
+        return items.values.filter{under(it.group?.page)&&supports(it.key)&&it.key !in actions}.map{it.key}.toSet()
+    }
     fun currentPage():String?=page
     fun currentRoute():Int=selected
     fun openCategory(id:String){select(1);openPage(id)}
@@ -190,18 +202,25 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
         val title=when(selected){0->dashboardTitle;1->categories[page]?.title?:"功能设置";2->"运行状态";else->"模块工具"}
         val back: (()->Unit)?=if(feature&&page!=null){{back();Unit}} else null
-        val action=if(feature&&page==null)theme.action("搜索"){showSearch()} else null
+        val action=when{
+            feature&&page==null->theme.action("搜索"){showSearch()}
+            feature&&page!=null&&resetAction!=null&&categoryKeys(page!!).isNotEmpty()->theme.action("重置"){page?.let{resetAction?.accept(it)}}
+            else->null
+        }
         toolbar.addView(components.toolbar(title,back,action),LinearLayout.LayoutParams(-1,-2))
     }
     private fun showSearch(){
         if(!dashboard||selected!=1)return
+        positions.setOffset("index",frames[1].scroll.scrollY)
         searching=true;query="";search.setText("");updateToolbar();renderSearch()
+        frames[1].scroll.scrollTo(0,0)
         UiMotion.enter(frames[1].scroll,UiMotion.Route.SEARCH)
     }
     private fun closeSearch(){
         (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(search.windowToken,0)
         rememberQuery();searching=false;query="";search.setText("");search.clearFocus()
         updateToolbar();renderSearch();UiMotion.enter(frames[1].scroll,UiMotion.Route.BACK)
+        frames[1].scroll.post{if(!searching&&page==null)frames[1].scroll.scrollTo(0,positions.offset("index"))}
     }
     fun homeHeader(title:String,subtitle:String){
         intro.removeAllViews()
@@ -216,6 +235,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         availability[key]=state;refreshRules()
     }
     private fun ruleReady(key:String,seen:Set<String> = emptySet()):Boolean {
+        if(key in actions)return true
         if(key in seen||!supports(key)||availability[key]==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED)return false
         return dependencies[key].orEmpty().all { parent->items[parent]?.control?.isChecked==true&&ruleReady(parent,seen+key) }
     }
@@ -233,7 +253,7 @@ class CommonCatalogHost @JvmOverloads constructor(
                 else->metadata[item.key].orEmpty()
             }
             val summary=if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key].orEmpty()
-            val description=listOf(summary,note).filter{it.isNotBlank()}.distinct().joinToString("\n")
+            val description=listOf(summary,note,evidenceNotes[item.key].orEmpty()).filter{it.isNotBlank()}.distinct().joinToString("\n")
             rowBindings[item.key]?.detail(description);favoriteRows[item.key]?.detail(description)
             item.view.alpha=if(ready)1f else .85f
         }
@@ -341,7 +361,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun openPage(id:String?){
         if(id!=null&&id !in categories)return
         val scroll=frames[1].scroll
-        positions.setOffset(page?:"index",scroll.scrollY)
+        if(!searching)positions.setOffset(page?:"index",scroll.scrollY)
         val prior=page
         page=id
         if(dashboard)searching=false
@@ -514,7 +534,11 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(route==1)frames[1].scroll.post{frames[1].scroll.scrollTo(0,targetOffset)}
         }
     }
-    fun finishCatalog(){groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE};updateCounts();refreshFavorites();renderSearch();restorePosition()}
+    fun finishCatalog(){
+        groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE}
+        if(dashboard)categories.values.forEach{it.card.visibility=if(it.card.childCount>0)View.VISIBLE else View.GONE}
+        updateCounts();refreshFavorites();renderSearch();restorePosition();updateToolbar()
+    }
     private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();refreshRules()}
     private fun explain(title:String,description:String){CommonSettingsExplanation.show(theme,title,description+"\n\n配置开启不代表宿主已实际生效。")}
     private fun recent():List<String> = local.getString("common_catalog_recent","").orEmpty().split("\n").filter{it.isNotBlank()}
@@ -528,15 +552,18 @@ class CommonCatalogHost @JvmOverloads constructor(
         searchResults.removeAllViews()
         if(!active)return
         val result=items.values.filter{(supports(it.key)||it.key in actions)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty(),aliases[it.key].orEmpty()).joinToString(" "))}
-        val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),listOf(it.group.title,metadata[it.key].orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))}
+        val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),listOf(it.group.title,metadata[it.key].orEmpty(),evidenceNotes[it.key].orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))}
         CommonSearchResults.render(theme,searchResults,query,recent(),entries,{text->search.setText(text);search.setSelection(text.length)},
             {local.edit().remove("common_catalog_recent").apply();renderSearch()},{key->items[key]?.let{reveal(it)}})
     }
     private fun reveal(item:Item){
         val g=item.group?:return;val p=g.page?:return
         rememberQuery();(activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(search.windowToken,0)
+        val wasSearching=searching
+        val indexOffset=positions.offset("index")
         if(dashboard)searching=false
         search.setText("");select(1);openPage(p);if(g.id !in directGroups)expand(p,g.id)
+        if(wasSearching)positions.setOffset("index",indexOffset)
         val scroll=frames[1].scroll;val root=content(1)
         CommonViewNavigation.reveal(scroll,root,item.view){selected==1&&page==p}
     }
@@ -568,7 +595,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun setOnDraftChanged(action:Runnable?){changed=action}
     private fun notifyChanged(){if(binding||changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
     fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run();savePosition()}
-    fun isSaving():Boolean=saving||dirty
+    fun isSaving():Boolean=saving||dirty||transactions.saving
+    fun reportSaveFailure(){saveFailure=true;showSaveState()}
     fun hasUnsavedChanges():Boolean=dirty||saveFailure
     fun syncExternal(values:Map<String,Any>,fields:Map<String,EditText>):Boolean{
         if(isSaving()||saveFailure)return false
@@ -584,10 +612,9 @@ class CommonCatalogHost @JvmOverloads constructor(
         updateCounts();return true
     }
     private fun showSaveState(){
-        saveLabel?.apply{
-            text=if(saving)"正在保存设置…" else if(saveFailure)"保存失败 · 请重试" else "设置已保存"
-            visibility=View.VISIBLE
-        }
+        val message=if(saving)"正在保存设置…" else if(saveFailure)"保存失败或配置无效 · 请检查并重试" else "设置已保存"
+        saveLabel?.apply{text=message;visibility=View.VISIBLE}
+        saveBanner?.apply{text=message;visibility=if(saving||saveFailure)View.VISIBLE else View.GONE}
     }
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
         val result=LinkedHashMap<String,Any>();result.putAll(typedDraft);booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result

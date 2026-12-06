@@ -1,3 +1,8 @@
+## 0.2.10
+
+- Category reset hooks, live evidence notes, visible save feedback on nested pages, independent search scroll, searchable action eligibility.
+- Explicit public GitHub release metadata check with bounded HTTPS transport; no automatic download/install or fabricated signed channel.
+
 ## 0.2.9
 
 - Nested catalog routes, default favorites, searchable action rows, explicit feature metadata, formatted values, save status and guarded external snapshot refresh.
