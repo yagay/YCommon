@@ -1,0 +1,19 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.yagay.common.ui'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    sourceSets {
+        main {
+            kotlin.directories.add(rootProject.file('../common-ui/src/main/kotlin').absolutePath)
+            res.srcDir rootProject.file('../common-ui/src/main/res')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'com.google.android.material:material:1.12.0'
+}
