@@ -74,7 +74,8 @@
       "parentsReady(",
       "detail(",
       "interactive(",
-      "evaluate("
+      "evaluate(",
+      "aggregate("
     ],
     "com.yagay.xhongguo.ui.CommonSettingsBindings": [
       "getUpdating(",
@@ -586,7 +587,9 @@
       "observe(",
       "restore(",
       "title(",
-      "entries("
+      "entries(",
+      "mergeLabels(",
+      "acknowledgeLabels("
     ]
   }
 }

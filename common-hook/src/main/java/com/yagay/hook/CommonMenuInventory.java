@@ -47,4 +47,20 @@ public final class CommonMenuInventory {
         return changed;
     }
     public synchronized List<Entry> entries(){return List.copyOf(entries.values());}
+
+    /** Label-only pending discovery outbox for consumers whose verified menu identity is a label. */
+    public static Set<String> mergeLabels(Collection<String> existing,Collection<String> incoming,int limit){
+        if(limit<1||limit>1000)throw new IllegalArgumentException("limit");
+        LinkedHashSet<String> result=new LinkedHashSet<>();
+        for(Collection<String> batch:List.of(existing,incoming)){
+            for(String label:batch){
+                if(result.size()>=limit)break;
+                if(label!=null&&!label.isBlank())result.add(label);
+            }
+        }
+        return Collections.unmodifiableSet(result);
+    }
+    public static Set<String> acknowledgeLabels(Collection<String> current,Collection<String> confirmed){
+        LinkedHashSet<String> result=new LinkedHashSet<>(current);result.removeAll(confirmed);return Collections.unmodifiableSet(result);
+    }
 }

@@ -14,6 +14,8 @@ public final class CommonManagementTest {
         if(!reveal.toggle(x,o->true)||reveal.revealed(y,o->true)||reveal.revealed(x,o->false))throw new AssertionError("scope");
         long rev=reveal.revision();reveal.clearOwner(y);if(reveal.revision()!=rev)throw new AssertionError("wrong owner");
         reveal.clearOwner(x);if(reveal.revealed(x,o->true)||reveal.revision()==rev)throw new AssertionError("clear");
+        var pending=CommonMenuInventory.mergeLabels(List.of("一","二"),List.of("二","三","四"),3);
+        if(!pending.equals(Set.of("一","二","三"))||!CommonMenuInventory.acknowledgeLabels(pending,Set.of("二")).equals(Set.of("一","三")))throw new AssertionError("label outbox");
         System.out.println("CommonManagementTest passed");
     }
 }

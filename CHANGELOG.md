@@ -1,3 +1,7 @@
+## 0.2.6
+
+- Reuse bounded label-only discovery outbox merge/ack and multi-target availability aggregation where the existing Xhongguo adapters need them.
+
 ## 0.2.5
 
 - Optional notification shortcuts; snapshot sync queue, bounded menu inventory and atomic storage; scoped temporary reveal; dependency/availability rules.
