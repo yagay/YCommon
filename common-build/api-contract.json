@@ -24,7 +24,8 @@
     "com.yagay.xhongguo.ui.CommonSearchField": [
       "create(",
       "observe(",
-      "onSubmit("
+      "onSubmit(",
+      "bar("
     ],
     "com.yagay.common.EvidenceLedger": [
       "record(",
@@ -104,6 +105,12 @@
     ],
     "com.yagay.xhongguo.ui.CommonSettingsExplanation": [
       "show("
+    ],
+    "com.yagay.common.CommonSettingsTransactions": [
+      "getSaving(",
+      "enqueue(",
+      "begin(",
+      "complete("
     ]
   },
   "hook": {

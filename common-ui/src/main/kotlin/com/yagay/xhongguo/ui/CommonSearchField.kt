@@ -6,6 +6,7 @@ import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.LinearLayout
 
 /** Shared search presentation; each caller owns the query, catalog and results. */
 object CommonSearchField {
@@ -22,6 +23,22 @@ object CommonSearchField {
             setPadding(theme.dp(12), 0, theme.dp(12), 0)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
         }
+
+    data class Bar(val view:LinearLayout,val input:EditText)
+    @JvmStatic fun bar(theme:UiTheme,hint:String,value:String,back:()->Unit,close:(()->Unit)?):Bar {
+        val components=CommonUiComponents(theme)
+        val row=theme.row().apply {
+            setPadding(theme.dp(theme.pagePadding),theme.dp(4),theme.dp(theme.pagePadding),theme.dp(4))
+        }
+        val target=theme.dp(theme.metrics.touchTarget)
+        row.addView(components.iconButton("chevron-right","返回",back).apply{rotation=180f},
+            LinearLayout.LayoutParams(target,target))
+        val input=create(theme,hint,value)
+        row.addView(input,LinearLayout.LayoutParams(0,target,1f).apply{marginStart=theme.dp(6);marginEnd=theme.dp(6)})
+        row.addView(components.iconButton("close","清除搜索"){input.setText("")},LinearLayout.LayoutParams(target,target))
+        if(close!=null)row.addView(components.iconButton("close","关闭设置",close),LinearLayout.LayoutParams(target,target))
+        return Bar(row,input)
+    }
 
     @JvmStatic fun observe(input: EditText, changed: (String) -> Unit) {
         input.addTextChangedListener(object : TextWatcher {
