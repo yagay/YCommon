@@ -143,13 +143,30 @@
       "finishCatalog(",
       "homeHeader(",
       "bulkActions(",
-      "markUnsaved("
+      "markUnsaved(",
+      "supports("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
       "checkpoint(",
       "clearPrevious(",
       "close("
+    ],
+    "com.yagay.common.ModuleCapabilities": [
+      "supports(",
+      "only(",
+      "supported("
+    ],
+    "com.yagay.common.CommonModuleActions": [
+      "hostInfo(",
+      "launch(",
+      "appInfo(",
+      "launcherAlias("
+    ],
+    "com.yagay.common.CommonSettingSchema": [
+      "defaults(",
+      "validate(",
+      "known("
     ]
   },
   "hook": {
@@ -372,47 +389,13 @@
     "com.yagay.xhongguo.hooks.LifecyclePortRouter": [
       "dispatch("
     ],
-    "com.yagay.xhongguo.hooks.PlaybackEventRouter": [
-      "dispatch("
-    ],
-    "com.yagay.xhongguo.hooks.PlaybackStateCore": [
-      "request(",
-      "confirm(",
-      "transfer(",
-      "end("
-    ],
-    "com.yagay.xhongguo.hooks.NativeHolderStateCore": [
-      "begin(",
-      "finish("
-    ],
-    "com.yagay.xhongguo.hooks.NativeFocusOwnershipCore": [
-      "granted(",
-      "abandon(",
-      "valid("
-    ],
-    "com.yagay.xhongguo.hooks.RecoveryCommandReservation": [
-      "reserve(",
-      "completeAttempt("
-    ],
     "com.yagay.xhongguo.hooks.OrderedPortExecution": [
       "dispatch("
-    ],
-    "com.yagay.xhongguo.hooks.ConfirmedVideoIdentity": [
-      "generation(",
-      "matches("
     ],
     "com.yagay.xhongguo.hooks.PublicationRevision": [
       "offer(",
       "complete(",
       "invalidate("
-    ],
-    "com.yagay.xhongguo.hooks.ObservedMetadataCache": [
-      "recordVideo(",
-      "recordDetail("
-    ],
-    "com.yagay.xhongguo.hooks.QualityCorrectionBudget": [
-      "next(",
-      "waitMs("
     ],
     "com.yagay.xhongguo.hooks.SettingsExecutionCore": [
       "apply(",
@@ -437,18 +420,6 @@
       "cache(",
       "scopeCount("
     ],
-    "com.yagay.hook.CommonMediaPlaybackState": [
-      "actions(",
-      "build("
-    ],
-    "com.yagay.hook.CommonArtworkLoader": [
-      "normalize(",
-      "load("
-    ],
-    "com.yagay.hook.CommonArtworkLoader$Subscription": [
-      "cancel(",
-      "getCancelled("
-    ],
     "com.yagay.hook.NativeInvocationBoundary": [
       "active(",
       "invoke("
@@ -459,43 +430,10 @@
       "result(",
       "failure("
     ],
-    "com.yagay.xhongguo.hooks.DisplayLeaseCore": [
-      "reserve(",
-      "publish(",
-      "remove("
-    ],
-    "com.yagay.xhongguo.hooks.ManagerRetirementCore": [
-      "request(",
-      "claimRelease(",
-      "reserveRetry("
-    ],
-    "com.yagay.xhongguo.hooks.SurfaceRestorationCore": [
-      "offer(",
-      "drain("
-    ],
-    "com.yagay.xhongguo.hooks.FixedHostGeometry": [
-      "aspect(",
-      "viewport(",
-      "fit("
-    ],
-    "com.yagay.xhongguo.hooks.RenderBaselineIdentity": [
-      "matches(",
-      "matchesDeferred("
-    ],
     "com.yagay.xhongguo.hooks.NativeHostBindRevision": [
       "begin(",
       "commit(",
       "settled("
-    ],
-    "com.yagay.xhongguo.hooks.ManagerHostLeaseCore": [
-      "observe(",
-      "capture(",
-      "reserve(",
-      "settle("
-    ],
-    "com.yagay.xhongguo.hooks.ReversibleSurfaceLease": [
-      "bind(",
-      "restore("
     ],
     "com.yagay.xhongguo.hooks.PauseControlRestoreCore": [
       "reveal(",
@@ -513,59 +451,12 @@
       "update(",
       "heightMargins("
     ],
-    "com.yagay.xhongguo.hooks.MediaPresentationCore": [
-      "begin(",
-      "complete(",
-      "invalidate("
-    ],
-    "com.yagay.xhongguo.hooks.MediaTimelineProjection": [
-      "accept(",
-      "reset("
-    ],
-    "com.yagay.xhongguo.hooks.OrderedLatestWork": [
-      "put(",
-      "take("
-    ],
-    "com.yagay.xhongguo.hooks.LatestMediaPublication": [
-      "offer(",
-      "clear(",
-      "run("
-    ],
-    "com.yagay.xhongguo.hooks.QualityPolicyCore": [
-      "current(",
-      "update("
-    ],
-    "com.yagay.xhongguo.hooks.QualityBindingCore": [
-      "begin(",
-      "commit(",
-      "committedChoice("
-    ],
-    "com.yagay.xhongguo.hooks.QualityHookGate": [
-      "claim(",
-      "publish(",
-      "ready("
-    ],
-    "com.yagay.xhongguo.hooks.EpisodeNavigationTransaction": [
-      "begin(",
-      "finish(",
-      "verify("
-    ],
-    "com.yagay.xhongguo.hooks.BackgroundRecoveryBudget": [
-      "start(",
-      "spend(",
-      "promote("
-    ],
     "com.yagay.xhongguo.hooks.NavigationFrameDiagnostics": [
       "start(",
       "sample("
     ],
     "com.yagay.xhongguo.hooks.SwipeDiagnosticBudget": [
       "allow("
-    ],
-    "com.yagay.xhongguo.hooks.TimelineLayoutEngine": [
-      "plan(",
-      "nativePlan(",
-      "fitInk("
     ],
     "com.yagay.hook.CommonFrameClock": [
       "subscribe(",
@@ -586,33 +477,10 @@
       "published(",
       "clear("
     ],
-    "com.yagay.xhongguo.hooks.MediaProjectionIdentity": [
-      "changed("
-    ],
-    "com.yagay.xhongguo.hooks.MediaEngineProjection": [
-      "commit(",
-      "clear(",
-      "playing("
-    ],
-    "com.yagay.xhongguo.hooks.ExtraOutputClaims": [
-      "begin(",
-      "finish(",
-      "busy("
-    ],
     "com.yagay.xhongguo.hooks.NativeHostRead": [
       "canRead(",
       "observe(",
       "invoke("
-    ],
-    "com.yagay.xhongguo.hooks.RenderVerificationController": [
-      "begin(",
-      "cancel(",
-      "frame("
-    ],
-    "com.yagay.xhongguo.hooks.VideoRenderPolicy": [
-      "sameHost(",
-      "staleSmall(",
-      "coverage("
     ],
     "com.yagay.hook.CommonCandidatePool": [
       "collect(",
@@ -636,22 +504,6 @@
       "typedField(",
       "legacyNoArg("
     ],
-    "com.yagay.xhongguo.hooks.AudioResumeAuthority": [
-      "grant(",
-      "owns(",
-      "transient(",
-      "clearAll(",
-      "finish("
-    ],
-    "com.yagay.hook.PlaybackSample": [
-      "durationValid(",
-      "exact(",
-      "displayPosition(",
-      "speedValid("
-    ],
-    "com.yagay.hook.CommonHostOwnership": [
-      "state("
-    ],
     "com.yagay.hook.VerifiedRepairTarget": [
       "exact(",
       "replacement("
@@ -664,6 +516,9 @@
       "syncRegistry(",
       "report(",
       "clear("
+    ],
+    "com.yagay.hook.CommonSelectionPlan": [
+      "apply("
     ]
   }
 }

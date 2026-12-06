@@ -10,8 +10,10 @@ import com.google.android.material.navigation.NavigationBarView
 /** Shared Material 3 navigation factory; applications supply only route IDs and icons. */
 object SharedNavigation {
     @JvmStatic fun create(context:Context,theme:UiTheme,ids:IntArray,icons:IntArray,select:(Int)->Unit):BottomNavigationView {
-        require(ids.size==4 && icons.size==4)
-        val titles=arrayOf("首页","功能","状态","工具")
+        return create(context,theme,ids,icons,arrayOf("首页","功能","状态","工具"),select)
+    }
+    @JvmStatic fun create(context:Context,theme:UiTheme,ids:IntArray,icons:IntArray,titles:Array<String>,select:(Int)->Unit):BottomNavigationView {
+        require(ids.size in 2..5 && icons.size==ids.size && titles.size==ids.size && ids.toSet().size==ids.size && titles.none{it.isBlank()})
         return BottomNavigationView(context).apply {
             labelVisibilityMode=NavigationBarView.LABEL_VISIBILITY_LABELED
             isItemHorizontalTranslationEnabled=false

@@ -1,3 +1,9 @@
+## 0.2.0 (experimental, domain boundary)
+
+- Move 33 player/media/quality/episode implementations out of the base artifacts.
+- Parameterize catalog master key, input title and navigation labels; add host-declared capabilities, typed schema, module actions and generic list selection.
+- Retain generic reflection, geometry, scheduling, lifecycle and reversible ownership primitives.
+
 ## 0.1.2 (experimental)
 
 - Shared recoverable module-callback boundary and diagnostic isolation.

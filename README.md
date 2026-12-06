@@ -1,17 +1,13 @@
-# YCommon 0.1.1 (experimental)
+# YCommon 0.2.0
 
-Independent shared Android UI and Hook source library.
+Host-neutral Android/LSPosed foundations. No player, quality, episode, video rendering or media-session implementations are shipped in the two base artifacts. Domain behavior belongs to consumers.
 
-Imported from YDouyin commit e11276a939c68286897510558b33ec084b3693e0. All 46 shared source/resource/documentation blobs were compared with their origin by Git SHA and matched. The original applications are not copied.
+- common-ui: reusable themes, configurable navigation, catalog and editors, capability declarations, typed settings schema, module/app actions, backup transport, update transport and diagnostics UI.
+- common-hook: bounded discovery/reflection, lifecycle/ownership, callback isolation, verified hook registration/repair, scheduling, list selection and diagnostic evidence.
 
-- common-ui: themes, controls, settings presentation, navigation, diagnostics and report transport.
-- common-hook: reflection, safety, APK inventory, discovery, scheduling and configuration primitives.
-- common-build: independent Android library modules and public API inventory.
+Legacy package names remain for source/AAR compatibility during migration. A package name alone is not a host dependency. Existing generic primitives are retained; actual host class names, keys, rules, versions and side effects are consumer-owned.
 
 ## Build
-
-Use JDK 17, Android SDK 37.0 and the checked-in Gradle wrapper.
-
 ```sh
 sh tests/run-common-tests.sh
 bash gradlew -p common-build :ui:assembleRelease :hook:assembleRelease
@@ -20,10 +16,4 @@ python3 common-build/aar_manifest.py write
 python3 common-build/aar_manifest.py verify
 ```
 
-CI uploads AARs and provenance manifest. A matching v<version> tag triggers release publication only after tests and API checks pass. No production app or signing credentials belong here.
-
-## Consumers
-
-YDouyin and Xhongguo remain pinned to the existing source origin during verification. This repository is private: their default workflow tokens cannot read it across repositories. Do not switch URLs until repository access is configured and both source/AAR consumer checks succeed. Keep Xhongguo's original implementation and fallback modes. Shared package names remain unchanged for compatibility.
-
-Version 0.x is experimental. The API inventory is a selected class/method presence check, not full ABI equivalence or device validation.
+0.2.0 is a breaking experimental domain-boundary release. Consumers must migrate before updating their pins. Xhongguo-specific playback implementations are preserved in its domain overlay. Capability support is declared explicitly by consumers; all() is a backward-compatible default, not discovery or effect verification. Launch and app info use Android APIs; launcher aliases require a recovery entry. Force-stop/restart needs a separate privileged host adapter.

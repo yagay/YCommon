@@ -23,7 +23,10 @@ import java.util.function.Consumer
  */
 class CommonCatalogHost @JvmOverloads constructor(
     private val activity:Activity,private val theme:UiTheme,private val local:SharedPreferences,
-    icons:IntArray=intArrayOf(android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_manage,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_preferences)
+    icons:IntArray=intArrayOf(android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_manage,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_preferences),
+    private val masterKey:String="enabled",
+    private val capabilities:com.yagay.common.ModuleCapabilities=com.yagay.common.ModuleCapabilities.all(),
+    titles:Array<String> = arrayOf("首页","功能","状态","工具")
 ) {
     private val shell=theme.column()
     private val body=FrameLayout(activity)
@@ -57,7 +60,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private data class Category(val id:String,val title:String,val summary:String,val icon:String,val view:LinearLayout,val card:LinearLayout)
     private data class Group(val id:String,val title:String,val summary:String,val icon:String,val route:Int,val page:String?,val root:LinearLayout,val header:LinearLayout,val body:LinearLayout)
     private data class Item(val key:String,val title:String,val description:String,val group:Group?,val view:View,val control:CompoundButton?,val field:EditText?)
-    private val nav=SharedNavigation.create(activity,theme,ids,icons){show(it)}
+    private val nav=SharedNavigation.create(activity,theme,ids,icons,titles){show(it)}
     init {
         shell.setBackgroundColor(theme.page)
         shell.addView(body,LinearLayout.LayoutParams(-1,0,1f))
@@ -82,6 +85,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         intro.addView(theme.label(title,24,theme.text,true))
         intro.addView(theme.pageSummary(subtitle))
     }
+    fun supports(key:String)=capabilities.supports(key)
     fun getView():LinearLayout=shell
     fun content(route:Int):LinearLayout=frames[route.coerceIn(0,3)].content
     fun select(route:Int){val i=route.coerceIn(0,3);if(nav.selectedItemId!=ids[i])nav.selectedItemId=ids[i] else show(i)}
@@ -162,7 +166,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         scroll.post{if(page==id)scroll.scrollTo(0,positions.offset(id?:"index"))}
     }
     private fun counts(values:Collection<Item>):String{
-        val toggles=values.mapNotNull{it.control}
+        val toggles=values.filter{supports(it.key)}.mapNotNull{it.control}
         return "${toggles.count{it.isChecked}}/${toggles.size}"
     }
     private fun refreshIndex(){
@@ -175,26 +179,27 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     fun toggle(parent:LinearLayout,key:String,title:String,description:String,checked:Boolean):CompoundButton{
         val g=parentGroups[parent]
-        val row=CommonSettingsRow(theme,title,key=="enabled",theme.compact,g!=null)
+        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact,g!=null)
         val button=row.booleanControl(false,title)
         row.detail(description);row.value("")
         row.infoButton("功能说明"){explain(title,description)}
         button.isChecked=checked
         row.row.setOnClickListener{if(button.isEnabled)button.isChecked=!button.isChecked}
-        val target=if(parent===content(0)&&key=="enabled"){
+        val target=if(parent===content(0)&&key==masterKey){
             if(masterCard.childCount==0)components.card(masterCard) else masterCard.getChildAt(0) as LinearLayout
         }else parent
         components.divider(target);target.addView(row.row)
         items[key]=Item(key,title,description,g,row.row,button,null);committed[key]=checked
+        if(!supports(key)){row.row.visibility=View.GONE;button.isEnabled=false}
         button.setOnCheckedChangeListener{_,value->
             if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
         }
         return button
     }
     @JvmOverloads fun input(parent:LinearLayout,key:String,hint:String,initial:String,
-                            validate:java.util.function.Function<String,String>?=null):EditText{
+                            validate:java.util.function.Function<String,String>?=null,displayTitle:String=hint):EditText{
         val value=CommonSettingsEditors.input(theme,initial,hint,false)
-        val name=when(key){"default_speed"->"默认倍速值";else->hint}
+        val name=displayTitle
         val row=CommonSettingsRow(theme,name,false,theme.compact,true)
         fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
         row.infoButton("功能说明"){explain(name,hint)}
@@ -203,6 +208,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
         update();components.divider(parent);parent.addView(row.row)
         val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);committed[key]=initial
+        if(!supports(key)){row.row.visibility=View.GONE;value.isEnabled=false}
         value.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){update();notifyChanged()}
@@ -247,7 +253,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         searchResults.visibility=if(query.isEmpty())View.GONE else View.VISIBLE
         searchResults.removeAllViews()
         if(query.isEmpty())return
-        val result=items.values.filter{it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty()).joinToString(" "))}
+        val result=items.values.filter{supports(it.key)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty()).joinToString(" "))}
         val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.title)}
         CommonSearchResults.render(theme,searchResults,query,recent(),entries,{text->search.setText(text);search.setSelection(text.length)},
             {local.edit().remove("common_catalog_recent").apply();renderSearch()},{key->items[key]?.let{reveal(it)}})
@@ -261,7 +267,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun savedFavorites():Set<String> = local.getStringSet("common_catalog_favorites",emptySet())?.toSet().orEmpty()
     private fun chooseFavorites(){
-        val options=items.values.filter{it.group?.page!=null&&it.control!=null}.map{CommonSettingsPage.Option(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.icon)}
+        val options=items.values.filter{supports(it.key)&&it.group?.page!=null&&it.control!=null}.map{CommonSettingsPage.Option(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.icon)}
         CommonSettingsPage.favorites(theme,options,savedFavorites()){selected->
             val next=SettingsCollections.replaceFavorites(savedFavorites(),options.map{it.key},selected)
             local.edit().putStringSet("common_catalog_favorites",next).apply();refreshFavorites()
@@ -270,7 +276,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun refreshFavorites(){
         favoriteControls.clear();favorites.removeAllViews()
         val card=components.card(favorites)
-        val chosen=items.values.filter{it.key in savedFavorites()&&it.control!=null&&it.group?.page!=null}
+        val chosen=items.values.filter{supports(it.key)&&it.key in savedFavorites()&&it.control!=null&&it.group?.page!=null}
         chosen.forEach{item->
             val row=CommonSettingsRow(theme,item.title,false,theme.compact,false)
             val mirror=row.booleanControl(false,item.title);mirror.isChecked=item.control!!.isChecked
@@ -286,7 +292,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun notifyChanged(){if(changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
     fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run()}
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
-        val result=LinkedHashMap<String,Any>();booleans.forEach{(k,v)->result[k]=v.isChecked};texts.forEach{(k,v)->result[k]=v.text.toString()};return result
+        val result=LinkedHashMap<String,Any>();booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
     }
     private fun write(prefs:SharedPreferences,values:Map<String,Any>):Boolean{
         val edit=prefs.edit();values.forEach{(k,v)->when(v){is Boolean->edit.putBoolean(k,v);is String->edit.putString(k,v)}}
