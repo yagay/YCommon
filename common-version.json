@@ -1,0 +1,12 @@
+{
+  "version": "0.1.1",
+  "apiMajor": 0,
+  "compileSdk": 37,
+  "minSdk": 29,
+  "sourceLayout": 1,
+  "artifacts": [
+    "ui",
+    "hook"
+  ],
+  "status": "experimental"
+}

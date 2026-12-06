@@ -1,0 +1,124 @@
+{
+  "ui": {
+    "com.yagay.xhongguo.ui.UiTheme": [
+      "dp(",
+      "card(",
+      "dialogContext("
+    ],
+    "com.yagay.xhongguo.ui.SharedNavigation": [
+      "create(",
+      "render("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsPage": [
+      "content(",
+      "list(",
+      "favorites(",
+      "confirm("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsEditors": [
+      "choices(",
+      "percent(",
+      "input(",
+      "edit("
+    ],
+    "com.yagay.xhongguo.ui.CommonSearchField": [
+      "create(",
+      "observe(",
+      "onSubmit("
+    ],
+    "com.yagay.common.EvidenceLedger": [
+      "record(",
+      "snapshot(",
+      "droppedCount("
+    ],
+    "com.yagay.common.ReportZip": [
+      "write(",
+      "writeTree("
+    ]
+  },
+  "hook": {
+    "com.yagay.hook.ApkInventory": [
+      "inspect(",
+      "paths(",
+      "dexName("
+    ],
+    "com.yagay.hook.BoundedTree": [
+      "breadthFirst(",
+      "depthFirst(",
+      "ancestor("
+    ],
+    "com.yagay.hook.CallbackEpoch": [
+      "current(",
+      "advance(",
+      "valid("
+    ],
+    "com.yagay.hook.DeadlineQueue": [
+      "put(",
+      "ready(",
+      "claim(",
+      "takeEarliestReady("
+    ],
+    "com.yagay.hook.DiscoveryEvidence": [
+      "outcome("
+    ],
+    "com.yagay.hook.DiscoveryEvidence$Pool": [
+      "collect(",
+      "unique(",
+      "invalidate("
+    ],
+    "com.yagay.hook.EvidenceAssessment": [
+      "assess(",
+      "describe("
+    ],
+    "com.yagay.hook.FailureFuse": [
+      "open(",
+      "failure(",
+      "success("
+    ],
+    "com.yagay.hook.RegistrationGate": [
+      "begin(",
+      "commit(",
+      "abort(",
+      "released("
+    ],
+    "com.yagay.hook.RepairPermit": [
+      "reserve(",
+      "claim(",
+      "cancel("
+    ],
+    "com.yagay.hook.ReversibleValue": [
+      "baseline(",
+      "owns("
+    ],
+    "com.yagay.hook.WeakIdentityStore": [
+      "get(",
+      "put(",
+      "removeIfSame(",
+      "snapshot("
+    ],
+    "com.yagay.hook.MethodIdentity": [
+      "signature(",
+      "findDeclared("
+    ],
+    "com.yagay.hook.DirtyRootQueue": [
+      "offer(",
+      "take(",
+      "clear("
+    ],
+    "com.yagay.hook.ResourceNameIndex": [
+      "entry(",
+      "id("
+    ],
+    "com.yagay.hook.IdentitySlot": [
+      "current(",
+      "begin(",
+      "finish(",
+      "replace(",
+      "reset("
+    ],
+    "com.yagay.hook.ConfigDelta": [
+      "changed(",
+      "affected("
+    ]
+  }
+}
