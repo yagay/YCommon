@@ -34,6 +34,28 @@
     "com.yagay.common.ReportZip": [
       "write(",
       "writeTree("
+    ],
+    "com.yagay.common.CommonBulkSelection": [
+      "plan(",
+      "enabled(",
+      "count("
+    ],
+    "com.yagay.common.CommonSettingsNavigation": [
+      "back("
+    ],
+    "com.yagay.xhongguo.ui.CommonGroupRenderer": [
+      "register(",
+      "show(",
+      "header("
+    ],
+    "com.yagay.xhongguo.ui.CommonBulkActions": [
+      "getRow(",
+      "getButtons(",
+      "update("
+    ],
+    "com.yagay.xhongguo.ui.CommonScrollAnchor": [
+      "capture(",
+      "restore("
     ]
   },
   "hook": {
