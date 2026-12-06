@@ -1,0 +1,53 @@
+{
+  "forbiddenTypes": [
+    "NativeFocusOwnershipCore",
+    "RecoveryCommandReservation",
+    "ObservedMetadataCache",
+    "NativeHolderStateCore",
+    "PlaybackEventRouter",
+    "PlaybackStateCore",
+    "QualityCorrectionBudget",
+    "LatestMediaPublication",
+    "MediaPresentationCore",
+    "MediaTimelineProjection",
+    "EpisodeNavigationTransaction",
+    "DisplayLeaseCore",
+    "BackgroundRecoveryBudget",
+    "FixedHostGeometry",
+    "ManagerHostLeaseCore",
+    "ManagerRetirementCore",
+    "RenderBaselineIdentity",
+    "ReversibleSurfaceLease",
+    "SurfaceRestorationCore",
+    "QualityBindingCore",
+    "QualityHookGate",
+    "QualityPolicyCore",
+    "TimelineLayoutEngine",
+    "MediaProjectionIdentity",
+    "ExtraOutputClaims",
+    "RenderVerificationController",
+    "VideoRenderPolicy",
+    "AudioResumeAuthority",
+    "ConfirmedVideoIdentity",
+    "CommonMediaPlaybackState",
+    "CommonArtworkLoader",
+    "CommonHostOwnership",
+    "PlaybackSample",
+    "OrderedLatestWork",
+    "MediaEngineProjection"
+  ],
+  "forbiddenHostPrefixes": [
+    "com.ss.android.article.news",
+    "com.ss.android.ugc.aweme",
+    "com.dragon.read",
+    "com.bytedance.novel",
+    "com.yagay.ytoutiao",
+    "com.yagay.ydouyin"
+  ],
+  "forbiddenLiteralKeys": [
+    "default_speed",
+    "vip_unlock",
+    "series_current_episode_label",
+    "system_media_playback"
+  ]
+}

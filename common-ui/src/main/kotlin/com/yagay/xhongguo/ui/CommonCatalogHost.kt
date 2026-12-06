@@ -48,6 +48,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var changed:Runnable?=null
     private var dirty=false
     private val bulkRefresh=ArrayList<()->Unit>()
+    private val typedDraft=LinkedHashMap<String,Any>()
+    private var rememberPosition=false
     private var saveCallback:Consumer<Boolean>?=null
     private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
     private val intro=theme.column()
@@ -171,7 +173,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun refreshIndex(){
         indexCard.removeAllViews()
-        for(c in categories.values){
+        for(c in categories.values.filter{c->groups.values.any{it.page==c.id&&it.body.childCount>0}}){
             components.divider(indexCard)
             val count=theme.counter().apply{text=counts(items.values.filter{it.group?.page==c.id})}
             indexCard.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
@@ -181,6 +183,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val g=parentGroups[parent]
         val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact,g!=null)
         val button=row.booleanControl(false,title)
+        if(!supports(key)){button.isChecked=checked;button.isEnabled=false;return button}
         row.detail(description);row.value("")
         row.infoButton("功能说明"){explain(title,description)}
         button.isChecked=checked
@@ -199,6 +202,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     @JvmOverloads fun input(parent:LinearLayout,key:String,hint:String,initial:String,
                             validate:java.util.function.Function<String,String>?=null,displayTitle:String=hint):EditText{
         val value=CommonSettingsEditors.input(theme,initial,hint,false)
+        if(!supports(key)){value.isEnabled=false;return value}
         val name=displayTitle
         val row=CommonSettingsRow(theme,name,false,theme.compact,true)
         fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
@@ -238,11 +242,47 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
     }
     fun markUnsaved(key:String){committed.remove(key)}
+    private fun typed(value:Any)=value is Boolean||value is String||value is Int||value is Long||value is Float&&value.isFinite()
+    fun setTypedValue(key:String,value:Any){
+        if(!supports(key))return
+        require(typed(value))
+        if(typedDraft[key]!=value){typedDraft[key]=value;notifyChanged()}
+    }
+    fun seedTypedValue(key:String,value:Any){if(supports(key)){require(typed(value));typedDraft[key]=value;committed[key]=value}}
     fun action(parent:LinearLayout,title:String,action:Runnable){
         components.divider(parent);parent.addView(components.actionRow(title,"",icon="settings"){action.run()})
     }
     fun footer(title:String,action:Runnable){shell.addView(theme.button(title,true){action.run()},shell.indexOfChild(nav),LinearLayout.LayoutParams(-1,-2))}
-    fun finishCatalog(){updateCounts();refreshFavorites();renderSearch()}
+    fun rememberPosition(enabled:Boolean){rememberPosition=enabled;if(!enabled)local.edit().remove("catalog_position").apply()}
+    private fun savePosition(){
+        if(!rememberPosition)return
+        if(selected==1)positions.setOffset(page?:"index",frames[1].scroll.scrollY)
+        val obj=org.json.JSONObject().put("route",selected).put("page",page?:org.json.JSONObject.NULL)
+        val offsets=org.json.JSONObject();positions.offsets().forEach{(k,v)->offsets.put(k,v)}
+        val expanded=org.json.JSONObject();positions.groups().forEach{(k,v)->if(v!=null)expanded.put(k,v)}
+        obj.put("offsets",offsets).put("groups",expanded)
+        local.edit().putString("catalog_position",obj.toString()).apply()
+    }
+    private fun restorePosition(){
+        if(!rememberPosition)return
+        runCatching {
+            val data=org.json.JSONObject(local.getString("catalog_position","{}")?:"{}")
+            val offsets=data.optJSONObject("offsets")
+            if(offsets!=null)for(key in listOf("index")+categories.keys)positions.setOffset(key,offsets.optInt(key,0).coerceIn(0,1000000))
+            val expanded=data.optJSONObject("groups")
+            if(expanded!=null)for(group in groups.values){
+                if(group.body.childCount>0&&expanded.optString(scope(group))==group.id)positions.setGroup(scope(group),group.id)
+            }
+            groups.values.forEach(::renderHeader)
+            val target=data.optString("page").takeIf{it in categories&&groups.values.any{g->g.page==it&&g.body.childCount>0}}
+            val route=data.optInt("route",0).coerceIn(0,3)
+            val targetOffset=positions.offset(target?:"index")
+            if(target!=null)openPage(target)
+            select(route)
+            if(route==1)frames[1].scroll.post{frames[1].scroll.scrollTo(0,targetOffset)}
+        }
+    }
+    fun finishCatalog(){groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE};updateCounts();refreshFavorites();renderSearch();restorePosition()}
     private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();bulkRefresh.forEach{it()}}
     private fun explain(title:String,description:String){CommonSettingsExplanation.show(theme,title,description+"\n\n配置开启不代表宿主已实际生效。")}
     private fun recent():List<String> = local.getString("common_catalog_recent","").orEmpty().split("\n").filter{it.isNotBlank()}
@@ -290,12 +330,12 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}
     private fun notifyChanged(){if(changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
-    fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run()}
+    fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run();savePosition()}
     private fun values(booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Map<String,Any>{
-        val result=LinkedHashMap<String,Any>();booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
+        val result=LinkedHashMap<String,Any>();result.putAll(typedDraft);booleans.forEach{(k,v)->if(supports(k))result[k]=v.isChecked};texts.forEach{(k,v)->if(supports(k))result[k]=v.text.toString()};return result
     }
     private fun write(prefs:SharedPreferences,values:Map<String,Any>):Boolean{
-        val edit=prefs.edit();values.forEach{(k,v)->when(v){is Boolean->edit.putBoolean(k,v);is String->edit.putString(k,v)}}
+        val edit=prefs.edit();values.forEach{(k,v)->when(v){is Boolean->edit.putBoolean(k,v);is String->edit.putString(k,v);is Int->edit.putInt(k,v);is Long->edit.putLong(k,v);is Float->edit.putFloat(k,v);else->error("Unsupported value: "+k)}}
         return edit.commit()
     }
     fun saveDraft(prefs:SharedPreferences,booleans:Map<String,CompoundButton>,texts:Map<String,EditText>):Boolean=write(prefs,values(booleans,texts))

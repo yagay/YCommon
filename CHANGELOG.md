@@ -1,3 +1,9 @@
+## 0.2.1
+
+- Enforce base-domain separation in CI.
+- Skip unavailable catalog rows; typed draft persistence and optional remembered position.
+- Add typed settings store with allowlisted snapshot/apply/reset.
+
 ## 0.2.0 (experimental, domain boundary)
 
 - Move 33 player/media/quality/episode implementations out of the base artifacts.

@@ -144,7 +144,10 @@
       "homeHeader(",
       "bulkActions(",
       "markUnsaved(",
-      "supports("
+      "supports(",
+      "setTypedValue(",
+      "seedTypedValue(",
+      "rememberPosition("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -167,6 +170,11 @@
       "defaults(",
       "validate(",
       "known("
+    ],
+    "com.yagay.common.CommonSettingsStore": [
+      "snapshot(",
+      "apply(",
+      "reset("
     ]
   },
   "hook": {

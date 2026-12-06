@@ -1,4 +1,4 @@
-# YCommon 0.2.0
+# YCommon 0.2.1
 
 Host-neutral Android/LSPosed foundations. No player, quality, episode, video rendering or media-session implementations are shipped in the two base artifacts. Domain behavior belongs to consumers.
 
@@ -17,3 +17,5 @@ python3 common-build/aar_manifest.py verify
 ```
 
 0.2.0 is a breaking experimental domain-boundary release. Consumers must migrate before updating their pins. Xhongguo-specific playback implementations are preserved in its domain overlay. Capability support is declared explicitly by consumers; all() is a backward-compatible default, not discovery or effect verification. Launch and app info use Android APIs; launcher aliases require a recovery entry. Force-stop/restart needs a separate privileged host adapter.
+
+Domain boundary checks run in the JVM regression workflow. New typed settings store supports all five declared types; optional catalog position persistence is local to the supplied preferences.
