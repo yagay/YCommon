@@ -390,6 +390,16 @@
       "cancel(",
       "replace(",
       "postDelayed("
+    ],
+    "com.yagay.hook.ScopedContractStore": [
+      "get(",
+      "accept(",
+      "cache(",
+      "scopeCount("
+    ],
+    "com.yagay.hook.CommonMediaPlaybackState": [
+      "actions(",
+      "build("
     ]
   }
 }
