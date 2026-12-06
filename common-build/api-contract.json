@@ -128,11 +128,19 @@
     "com.yagay.hook.HookRepairEngine": [
       "install(",
       "close(",
-      "summary("
+      "summary(",
+      "snapshots("
     ],
     "com.yagay.hook.HookRepairEngine$Ticket": [
       "unhook(",
-      "status("
+      "status(",
+      "snapshot("
+    ],
+    "com.yagay.hook.HookRepairEngine$Snapshot": [
+      "phase(",
+      "handleOwned(",
+      "generation(",
+      "repairAttempted("
     ]
   }
 }

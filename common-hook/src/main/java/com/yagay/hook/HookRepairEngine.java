@@ -6,6 +6,11 @@ import java.util.function.Consumer;
 
 /** Process-owned registrations. Repair never overlaps an old physical registration. */
 public final class HookRepairEngine {
+    /** Registration lifecycle only: no state claims a feature effect. */
+    public enum Phase { INSTALLING, REGISTERED, ISOLATED, REPAIR_QUEUED, REPAIRING,
+        REPAIRED_REGISTERED, SCHEDULE_FAILED, RELEASE_FAILED, REPAIR_FAILED, INSTALL_FAILED, RELEASED }
+    public record Snapshot(String key, long generation, Phase phase, boolean handleOwned,
+                           boolean repairAttempted, boolean queued, boolean stopped) {}
     public interface Handle { void unhook(); }
     public interface Factory { Handle install(Runnable failed, boolean repairing) throws Exception; }
     private final LinkedHashMap<String,Ticket> entries=new LinkedHashMap<>();
@@ -28,6 +33,7 @@ public final class HookRepairEngine {
     public final class Ticket implements Handle {
         final String key; final Factory factory; final boolean repair;
         Handle handle; boolean stopped,installing,early;
+        private Phase phase=Phase.INSTALLING;
         final com.yagay.hook.CallbackEpoch generation=new com.yagay.hook.CallbackEpoch();
         final com.yagay.hook.RepairPermit permit=new com.yagay.hook.RepairPermit();
         Ticket(String key,Factory factory,boolean repair){this.key=key;this.factory=factory;this.repair=repair;}
@@ -35,38 +41,49 @@ public final class HookRepairEngine {
         private void attach(boolean retry){
             if(stopped||closed)throw new IllegalStateException("registration closed");
             long token=generation.advance();installing=true;early=false;
+            phase=retry?Phase.REPAIRING:Phase.INSTALLING;
             try{
                 handle=java.util.Objects.requireNonNull(factory.install(()->failed(token),retry));
+                phase=retry?Phase.REPAIRED_REGISTERED:Phase.REGISTERED;
                 report(key+" installed generation="+token);
-            }catch(Exception e){throw new IllegalStateException("install failed: "+key,e);}
+            }catch(Exception e){phase=retry?Phase.REPAIR_FAILED:Phase.INSTALL_FAILED;throw new IllegalStateException("install failed: "+key,e);}
             finally{installing=false;}
             if(early)failed(token);
         }
         synchronized void failed(long token){
-            if(stopped||closed||!generation.valid(token)||!repair)return;
+            if(stopped||closed||!generation.valid(token))return;
             if(installing){early=true;return;}
-            if(!permit.reserve())return;
+            if(!repair){phase=Phase.ISOLATED;return;}
+            if(!permit.reserve()){
+                if(phase==Phase.REGISTERED||phase==Phase.REPAIRED_REGISTERED)phase=Phase.ISOLATED;
+                return;
+            }
+            phase=Phase.REPAIR_QUEUED;
             report(key+" repair queued generation="+token);
             try{scheduler.accept(()->recover(token));}
-            catch(RuntimeException|LinkageError e){permit.cancel();report(key+" repair scheduling failed");}
+            catch(RuntimeException|LinkageError e){permit.cancel();if(phase==Phase.REPAIR_QUEUED)phase=Phase.SCHEDULE_FAILED;report(key+" repair scheduling failed");}
         }
         synchronized void recover(long token){
             if(stopped||closed||!generation.valid(token)||!permit.claim())return;
+            phase=Phase.REPAIRING;
             // Invalidate old failure signals before the physical release.
             generation.advance();
             try{
                 if(handle==null)throw new IllegalStateException("missing old handle");
                 handle.unhook();handle=null;
-            }catch(RuntimeException|LinkageError e){report(key+" unhook failed; no duplicate install");return;}
+            }catch(RuntimeException|LinkageError e){phase=Phase.RELEASE_FAILED;report(key+" unhook failed; no duplicate install");return;}
             if(stopped||closed)return;
-            try{attach(true);report(key+" repair registered generation="+generation.current()+" (effect unverified)");}catch(RuntimeException|LinkageError e){report(key+" repair failed: "+e.getClass().getSimpleName());}
+            try{attach(true);report(key+" repair registered generation="+generation.current()+" (effect unverified)");}catch(RuntimeException|LinkageError e){phase=Phase.REPAIR_FAILED;report(key+" repair failed: "+e.getClass().getSimpleName());}
         }
         @Override public synchronized void unhook(){
             stopped=true;permit.cancel();generation.advance();
-            if(handle!=null){handle.unhook();handle=null;}
+            try{if(handle!=null){handle.unhook();handle=null;}}
+            catch(RuntimeException|LinkageError e){phase=Phase.RELEASE_FAILED;throw e;}
+            phase=Phase.RELEASED;
             remove(this);
         }
-        public synchronized String status(){return "generation="+generation.current()+" installed="+(handle!=null)+" repairAttempted="+permit.attempted()+" queued="+permit.queued()+" stopped="+stopped;}
+        public synchronized Snapshot snapshot(){return new Snapshot(key,generation.current(),phase,handle!=null,permit.attempted(),permit.queued(),stopped);}
+        public synchronized String status(){return "phase="+phase+" generation="+generation.current()+" installed="+(handle!=null)+" repairAttempted="+permit.attempted()+" queued="+permit.queued()+" stopped="+stopped;}
     }
     public boolean close(){
         List<Ticket> copy;
@@ -74,6 +91,11 @@ public final class HookRepairEngine {
         boolean ok=true;
         for(Ticket t:copy)try{t.unhook();}catch(RuntimeException|LinkageError e){ok=false;report(t.key+" release failed");}
         return ok;
+    }
+    public List<Snapshot> snapshots(){
+        List<Ticket> copy;
+        synchronized(this){copy=List.copyOf(entries.values());}
+        return copy.stream().map(Ticket::snapshot).toList();
     }
     public String summary(){
         List<Ticket> copy;
