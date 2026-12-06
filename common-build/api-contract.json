@@ -67,6 +67,30 @@
       "attachList(",
       "replaceContent(",
       "groupSlot("
+    ],
+    "com.yagay.common.CommonSettingRules": [
+      "missingParents(",
+      "parentsReady(",
+      "detail(",
+      "interactive("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsBindings": [
+      "getUpdating(",
+      "add(",
+      "put(",
+      "refresh("
+    ],
+    "com.yagay.xhongguo.ui.CommonSearchResults": [
+      "render("
+    ],
+    "com.yagay.xhongguo.ui.CommonViewNavigation": [
+      "contains(",
+      "offset(",
+      "reveal(",
+      "focus("
+    ],
+    "com.yagay.xhongguo.ui.CommonSubsections": [
+      "render("
     ]
   },
   "hook": {
