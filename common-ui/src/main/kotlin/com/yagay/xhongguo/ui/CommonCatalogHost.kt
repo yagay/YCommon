@@ -53,6 +53,10 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val availability=LinkedHashMap<String,com.yagay.common.CommonSettingRules.Availability>()
     private var rememberPosition=false
     private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
+    private var editingEnabled=true
+    private var readOnlyReason=""
+    private val requiresEditing=HashSet<String>()
+    private var compactDashboard=false
     private var dashboard=false
     private var searching=false
     private var dashboardTitle=""
@@ -145,6 +149,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         search.visibility=View.GONE
         updateToolbar()
     }
+    /** Optional single-location policy: keep process management and exports in their dedicated route. */
+    fun compactDashboard(enabled:Boolean){compactDashboard=enabled}
+    fun setEditingEnabled(enabled:Boolean,reason:String){
+        editingEnabled=enabled;readOnlyReason=reason;refreshRules();updateToolbar()
+    }
+    fun requireEditing(key:String){requiresEditing.add(key);refreshRules()}
     fun dashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
                       host:String,hostVersion:String,open:Runnable,restart:Runnable,export:Runnable,refresh:Runnable){
         require(dashboard)
@@ -172,7 +182,9 @@ class CommonCatalogHost @JvmOverloads constructor(
         cards.line(overview,"适配版本",hostVersion,"status")
         cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
         cards.heading("快捷操作")
-        cards.quickActions(listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()})))
+        val shortcuts=if(compactDashboard)listOf(Triple("打开"+host,"play",{open.run()}))
+            else listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()}))
+        cards.quickActions(shortcuts)
         cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
     }
     fun updateDashboardStatus(host:String,status:String,connected:Boolean,observed:Boolean){
@@ -213,7 +225,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val back: (()->Unit)?=if(feature&&page!=null){{back();Unit}} else null
         val action=when{
             feature&&page==null->theme.action("搜索"){showSearch()}
-            feature&&page!=null&&resetAction!=null&&categoryKeys(page!!).isNotEmpty()->theme.action("重置"){page?.let{resetAction?.accept(it)}}
+            feature&&page!=null&&editingEnabled&&resetAction!=null&&categoryKeys(page!!).isNotEmpty()->theme.action("重置"){page?.let{resetAction?.accept(it)}}
             else->null
         }
         toolbar.addView(components.toolbar(title,back,action),LinearLayout.LayoutParams(-1,-2))
@@ -244,7 +256,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         availability[key]=state;refreshRules()
     }
     private fun ruleReady(key:String,seen:Set<String> = emptySet()):Boolean {
-        if(key in actions)return true
+        if(key in actions)return editingEnabled||key !in requiresEditing
+        if(!editingEnabled)return false
         if(key in seen||!supports(key)||availability[key]==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED)return false
         return dependencies[key].orEmpty().all { parent->items[parent]?.control?.isChecked==true&&ruleReady(parent,seen+key) }
     }
@@ -252,10 +265,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         items.values.forEach { item->
             val ready=ruleReady(item.key)
             // Retain checked values and permit disabling even when a parent is off.
-            item.control?.let{it.isEnabled=ready||it.isChecked;favoriteControls[item.key]?.isEnabled=it.isEnabled}
+            item.control?.let{it.isEnabled=editingEnabled&&(ready||it.isChecked);favoriteControls[item.key]?.isEnabled=it.isEnabled}
+            if(item.key in actions){item.view.isEnabled=ready;item.view.isClickable=ready}
             item.field?.isEnabled=ready
             val state=availability[item.key]
             val note=when{
+                !editingEnabled&&(item.key !in actions||item.key in requiresEditing)->readOnlyReason
                 state==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED->"当前版本不支持 · 原配置保留"
                 !ready->"需开启上级功能 · 原配置保留"
                 state==com.yagay.common.CommonSettingRules.Availability.PARTIAL->"部分适配 · 实际效果待验证"
@@ -512,7 +527,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun searchableAction(parent:LinearLayout,key:String,title:String,summary:String,icon:String,value:String,action:Runnable){
         require(key !in items)
         components.divider(parent)
-        val view=components.actionRow(title,summary,icon,value,false){action.run()}
+        val view=components.actionRow(title,summary,icon,value,false){if(editingEnabled||key !in requiresEditing)action.run()}
         parent.addView(view)
         items[key]=Item(key,title,summary,parentGroups[parent],view,null,null)
         actions[key]={action.run()}
@@ -552,6 +567,8 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(route==1)frames[1].scroll.post{frames[1].scroll.scrollTo(0,targetOffset)}
         }
     }
+    /** Consumer coverage audit: registered real settings, not synthetic action IDs. */
+    fun registeredSettingKeys():Set<String> = items.values.filter{it.control!=null||it.field!=null}.map{it.key}.toSet()
     fun finishCatalog(){
         groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE}
         if(dashboard)categories.values.forEach{it.card.visibility=if(it.card.childCount>0)View.VISIBLE else View.GONE}
@@ -604,7 +621,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun refreshFavorites(){
         favoriteControls.clear();favoriteRows.clear();favorites.removeAllViews()
         val card=components.card(favorites)
-        val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
+        val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&!compactDashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
             val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact||dashboard&&item.key in cleanupKeys,false)
             val mirror=row.booleanControl(dashboard&&item.key in cleanupKeys,item.title);mirror.isChecked=item.control!!.isChecked
@@ -619,7 +636,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         refreshRules()
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}
-    private fun notifyChanged(){if(binding||changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
+    private fun notifyChanged(){if(binding||!editingEnabled||changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
     fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run();savePosition()}
     fun isSaving():Boolean=saving||dirty||transactions.saving
     fun reportSaveFailure(){saveFailure=true;showSaveState()}

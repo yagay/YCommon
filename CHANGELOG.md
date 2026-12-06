@@ -1,3 +1,8 @@
+## 0.2.12
+
+- Keep declared feature catalogs browsable without a writable preferences connection; disable edits, category reset and configuration-dependent actions while disconnected.
+- Optional compact dashboard avoids duplicated master, restart and export entries. Expose registered setting keys for consumer completeness verification.
+
 ## 0.2.11
 
 - Use explicit root system-bar/cutout/IME insets for target 35+ dashboard layouts.

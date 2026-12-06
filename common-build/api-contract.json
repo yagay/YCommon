@@ -177,7 +177,11 @@
       "categoryKeys(",
       "featureEvidence(",
       "refreshEvidence(",
-      "reportSaveFailure("
+      "reportSaveFailure(",
+      "setEditingEnabled(",
+      "requireEditing(",
+      "compactDashboard(",
+      "registeredSettingKeys("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
