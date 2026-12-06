@@ -95,7 +95,9 @@ public final class HookRepairEngine {
     public List<Snapshot> snapshots(){
         List<Ticket> copy;
         synchronized(this){copy=List.copyOf(entries.values());}
-        return copy.stream().map(Ticket::snapshot).toList();
+        var snapshots=new java.util.ArrayList<Snapshot>(copy.size());
+        for(Ticket ticket:copy)snapshots.add(ticket.snapshot());
+        return List.copyOf(snapshots);
     }
     public String summary(){
         List<Ticket> copy;
