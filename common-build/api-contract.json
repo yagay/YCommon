@@ -290,6 +290,39 @@
       "uses(",
       "active(",
       "releaseFailures("
+    ],
+    "com.yagay.xhongguo.hooks.NativeObserverPipeline": [
+      "invokeResult("
+    ],
+    "com.yagay.xhongguo.hooks.ClassMemberIndex": [
+      "declaredMethods(",
+      "fields("
+    ],
+    "com.yagay.xhongguo.hooks.TypedFieldPath": [
+      "unique(",
+      "parent("
+    ],
+    "com.yagay.xhongguo.hooks.WeakNativeRegistry": [
+      "touch(",
+      "snapshot("
+    ],
+    "com.yagay.xhongguo.hooks.OwnedPropertyLedger": [
+      "claim(",
+      "release(",
+      "baseline("
+    ],
+    "com.yagay.xhongguo.hooks.VisibilityLedger": [
+      "claim(",
+      "release(",
+      "hostRequested("
+    ],
+    "com.yagay.xhongguo.hooks.VisibilityRestoreQueue": [
+      "begin(",
+      "cancel("
+    ],
+    "com.yagay.xhongguo.hooks.WeakOwnerIndex": [
+      "add(",
+      "remove("
     ]
   }
 }
