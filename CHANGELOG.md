@@ -1,3 +1,7 @@
+## 0.2.8
+
+- Dashboard row density and indentation match cleanup roles; tools support summaries, values, icons and destructive-action style. Hide counters for groups without switches.
+
 ## 0.2.7
 
 - Match the Xhongguo standalone page structure using optional dashboard layout and shared primitives; preserve the legacy catalog mode.

@@ -269,7 +269,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         val open=positions.group(scope(g))==g.id
         g.body.visibility=if(open)View.VISIBLE else View.GONE
         g.header.removeAllViews()
-        val count=theme.counter(open).apply{text=counts(items.values.filter{it.group===g})}
+        val counted=items.values.filter{it.group===g&&it.control!=null}
+        val count=if(dashboard&&counted.isEmpty())null else theme.counter(open).apply{text=counts(counted)}
         g.header.addView(CommonGroupRenderer.header(theme,CommonGroupDescriptor(g.id,g.title,g.summary,g.icon),open,count){
             val target=frames[g.route].scroll;val root=content(g.route)
             val offset=CommonScrollAnchor.capture(target,root,g.header)
@@ -332,11 +333,11 @@ class CommonCatalogHost @JvmOverloads constructor(
             }
             return button
         }
-        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact,g!=null)
+        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact||dashboard&&key in cleanupKeys,if(dashboard)parent is SettingsSectionRenderer.Body else g!=null)
         val button=row.booleanControl(dashboard&&key in cleanupKeys,title)
         if(!supports(key)){button.isChecked=checked;button.isEnabled=false;return button}
         row.detail(if(dashboard&&key in cleanupKeys)"" else summary);row.value("")
-        if(!dashboard||key !in cleanupKeys&&summary!=description)row.infoButton("功能说明"){explain(title,description)}
+        if(!dashboard||key !in cleanupKeys&&key!=masterKey&&(summary.isNotBlank()||title.contains("实验")))row.infoButton("功能说明"){explain(title,description)}
         row.row.setOnLongClickListener{explain(title,description);true}
         button.isChecked=checked
         row.row.setOnClickListener{if(button.isEnabled)button.isChecked=!button.isChecked}
@@ -356,7 +357,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val value=CommonSettingsEditors.input(theme,initial,hint,false)
         if(!supports(key)){value.isEnabled=false;return value}
         val name=displayTitle
-        val row=CommonSettingsRow(theme,name,false,theme.compact,true)
+        val row=CommonSettingsRow(theme,name,false,theme.compact,if(dashboard)parent is SettingsSectionRenderer.Body else true)
         fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
         if(!dashboard)row.infoButton("功能说明"){explain(name,hint)}
         row.row.setOnLongClickListener{explain(name,hint);true}
@@ -404,7 +405,11 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     fun seedTypedValue(key:String,value:Any){if(supports(key)){require(typed(value));typedDraft[key]=value;committed[key]=value}}
     fun action(parent:LinearLayout,title:String,action:Runnable){
-        components.divider(parent);parent.addView(components.actionRow(title,"",icon="settings"){action.run()})
+        this.action(parent,title,"","settings","",false,action)
+    }
+    fun action(parent:LinearLayout,title:String,summary:String,icon:String,value:String,danger:Boolean,action:Runnable?){
+        components.divider(parent)
+        parent.addView(components.actionRow(title,summary,icon.ifBlank{null},value,danger,action?.let{{it.run()}}))
     }
     fun footer(title:String,action:Runnable){shell.addView(theme.button(title,true){action.run()},shell.indexOfChild(nav),LinearLayout.LayoutParams(-1,-2))}
     fun rememberPosition(enabled:Boolean){rememberPosition=enabled;if(!enabled)local.edit().remove("catalog_position").apply()}
@@ -475,10 +480,10 @@ class CommonCatalogHost @JvmOverloads constructor(
         val card=components.card(favorites)
         val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
-            val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact,false)
+            val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact||dashboard&&item.key in cleanupKeys,false)
             val mirror=row.booleanControl(dashboard&&item.key in cleanupKeys,item.title);mirror.isChecked=item.control!!.isChecked
             row.detail(if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key]?:item.description);row.value("")
-            if(!dashboard||item.key !in cleanupKeys&&summaries[item.key]!=item.description)row.infoButton("功能说明"){explain(item.title,item.description)}
+            if(!dashboard||item.key !in cleanupKeys&&item.key!=masterKey&&(!summaries[item.key].isNullOrBlank()||item.title.contains("实验")))row.infoButton("功能说明"){explain(item.title,item.description)}
             row.row.setOnLongClickListener{explain(item.title,item.description);true}
             mirror.setOnCheckedChangeListener{_,value->if(!binding)item.control.isChecked=value}
             row.row.setOnClickListener{if(dashboard&&item.key==masterKey){if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked}else reveal(item)};favoriteControls[item.key]=mirror;mirror.isEnabled=item.control.isEnabled
