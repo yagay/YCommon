@@ -169,6 +169,35 @@
       "subscribers(",
       "shared(",
       "releaseUncertain("
+    ],
+    "com.yagay.hook.OwnedResources": [
+      "own(",
+      "forget(",
+      "beginStop(",
+      "release(",
+      "names("
+    ],
+    "com.yagay.hook.CallbackLifetime": [
+      "active(",
+      "requestClose(",
+      "finishClose("
+    ],
+    "com.yagay.hook.ListenerFanout": [
+      "add(",
+      "remove(",
+      "dispatch(",
+      "snapshot("
+    ],
+    "com.yagay.hook.ModuleCallbackGuard": [
+      "run(",
+      "close(",
+      "snapshot("
+    ],
+    "com.yagay.hook.OwnedDeadlineQueue": [
+      "schedule(",
+      "cancelOwner(",
+      "ready(",
+      "claim("
     ]
   }
 }
