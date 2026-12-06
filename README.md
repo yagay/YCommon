@@ -22,3 +22,6 @@ Domain boundary checks run in the JVM regression workflow. New typed settings st
 
 ## Sharing policy
 Keep stable source and API names when there is no benefit to changing them. Share proven equivalent mechanisms, not app behavior. `common-media` is an optional source pack (not a third mandatory AAR), used only by consumers needing the six shared implementations. A source pack must be pinned and checked for modifications along with the base. Domain review checks concrete host contracts rather than class names or vocabulary. Single-consumer code may remain local; no speculative extraction or blanket prohibition.
+
+## 0.2.3
+Reusable settings panel container with caller-owned keys and content; optional root command runner with bounded capture and explicit package allowlist; diagnostic text redaction and file tail; scan-local hierarchy index with explicit invalidation. Consumers retain host-specific entry discovery, permissions, settings policy and diagnostic section selection.

@@ -1,3 +1,8 @@
+## 0.2.3
+
+- Reuse the existing settings panel container, Root command capture, diagnostic text and scan-local hierarchy caching.
+- Preserve consumer-specific entry points and allowlists.
+
 ## 0.2.2
 
 - Share six byte-equivalent playback helpers through optional common-media sources, without adding media to either base AAR.

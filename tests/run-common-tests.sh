@@ -23,3 +23,6 @@ java -cp "$OUT" com.yagay.hook.CommonSelectionPlanTest
 # Optional source pack is tested separately, never included in base AAR source sets.
 javac --release 17 -cp "$OUT" -d "$OUT" common-media/src/main/java/com/yagay/hook/PlaybackSample.java tests/OptionalPlaybackSampleTest.java
 java -cp "$OUT" com.yagay.hook.OptionalPlaybackSampleTest
+
+javac --release 17 -cp "$OUT" -d "$OUT" tests/CommonOperationalTest.java
+java -cp "$OUT" com.yagay.hook.CommonOperationalTest

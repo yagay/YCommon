@@ -176,6 +176,10 @@
       "snapshot(",
       "apply(",
       "reset("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsPanel": [
+      "attach(",
+      "reloadPreferences("
     ]
   },
   "hook": {
@@ -528,6 +532,25 @@
     ],
     "com.yagay.hook.CommonSelectionPlan": [
       "apply("
+    ],
+    "com.yagay.hook.CommonRootCommand": [
+      "run(",
+      "authorized(",
+      "stopPackage(",
+      "validPackage("
+    ],
+    "com.yagay.hook.CommonDiagnosticText": [
+      "redact(",
+      "fileTail("
+    ],
+    "com.yagay.hook.ScanLocalIndex": [
+      "direct(",
+      "labels(",
+      "walk(",
+      "children(",
+      "nextPhase(",
+      "structureChanged(",
+      "memo("
     ]
   }
 }
