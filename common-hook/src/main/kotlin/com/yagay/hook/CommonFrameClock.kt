@@ -5,12 +5,12 @@ import android.view.Choreographer
 
 /** Main-thread frame subscriptions for optional diagnostics, never native rendering. */
 class CommonFrameClock(private val report:(Throwable)->Unit) {
-    private val listeners=ListenerFanout<(Long)->Unit>()
+    private val listeners=linkedSetOf<(Long)->Unit>()
     private var scheduled=false
     private val frame=Choreographer.FrameCallback { time->
         scheduled=false
         try{
-            for(listener in listeners.snapshot())if(listener in listeners.snapshot()){
+            for(listener in listeners.toList())if(listener in listeners){
                 try{listener(time)}
                 catch(error:Exception){unsubscribe(listener);report(error)}
                 catch(error:LinkageError){unsubscribe(listener);report(error)}

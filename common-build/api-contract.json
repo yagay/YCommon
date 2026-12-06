@@ -123,6 +123,11 @@
     "com.yagay.common.CommonReleaseValidation": [
       "validAsset(",
       "githubHost("
+    ],
+    "com.yagay.common.CommonUpdateTransport": [
+      "connection(",
+      "copyExact(",
+      "verifyDigest("
     ]
   },
   "hook": {
@@ -543,6 +548,13 @@
     "com.yagay.hook.CommonFrameClock": [
       "subscribe(",
       "unsubscribe("
+    ],
+    "com.yagay.hook.CommonVerticalChain": [
+      "order("
+    ],
+    "com.yagay.hook.CommonOptionalBudget": [
+      "delay(",
+      "finish("
     ]
   }
 }
