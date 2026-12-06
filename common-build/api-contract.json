@@ -555,6 +555,54 @@
     "com.yagay.hook.CommonOptionalBudget": [
       "delay(",
       "finish("
+    ],
+    "com.yagay.xhongguo.hooks.DexTypeDescriptor": [
+      "of("
+    ],
+    "com.yagay.xhongguo.hooks.RecentPublication": [
+      "matches(",
+      "published(",
+      "clear("
+    ],
+    "com.yagay.xhongguo.hooks.MediaProjectionIdentity": [
+      "changed("
+    ],
+    "com.yagay.xhongguo.hooks.MediaEngineProjection": [
+      "commit(",
+      "clear(",
+      "playing("
+    ],
+    "com.yagay.xhongguo.hooks.ExtraOutputClaims": [
+      "begin(",
+      "finish(",
+      "busy("
+    ],
+    "com.yagay.xhongguo.hooks.NativeHostRead": [
+      "canRead(",
+      "observe(",
+      "invoke("
+    ],
+    "com.yagay.xhongguo.hooks.RenderVerificationController": [
+      "begin(",
+      "cancel(",
+      "frame("
+    ],
+    "com.yagay.xhongguo.hooks.VideoRenderPolicy": [
+      "sameHost(",
+      "staleSmall(",
+      "coverage("
+    ],
+    "com.yagay.hook.CommonCandidatePool": [
+      "collect(",
+      "unique(",
+      "values("
+    ],
+    "com.yagay.hook.CommonDisplayCadence": [
+      "delay("
+    ],
+    "com.yagay.hook.CommonRenderGeometry": [
+      "fit(",
+      "scale("
     ]
   }
 }
