@@ -141,6 +141,18 @@
       "handleOwned(",
       "generation(",
       "repairAttempted("
+    ],
+    "com.yagay.hook.VerifiedResolution": [
+      "resolve(",
+      "uniqueRaw("
+    ],
+    "com.yagay.hook.VerifiedResolution$Result": [
+      "value(",
+      "source("
+    ],
+    "com.yagay.hook.VerifiedResolution$Rejected": [
+      "outcome(",
+      "candidateCount("
     ]
   }
 }
