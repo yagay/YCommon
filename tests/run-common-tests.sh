@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 find common-hook/src/main/java -name '*.java' -print > "$OUT/sources"
-javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java
+javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java tests/CommonFeatureDiagnosticsTest.java
 java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest
 java -cp "$OUT" com.yagay.hook.HookRepairEngineTest
 java -cp "$OUT" com.yagay.hook.VerifiedResolutionTest
@@ -14,3 +14,5 @@ java -cp "$OUT" com.yagay.hook.RuntimeOwnershipTest
 java -cp "$OUT" com.yagay.hook.KeyedLeasePoolTest
 java -cp "$OUT" com.yagay.hook.NativeInvocationBoundaryTest
 java -cp "$OUT" com.yagay.hook.VerifiedRepairTargetTest
+
+java -cp "$OUT" com.yagay.hook.CommonFeatureDiagnosticsTest

@@ -128,6 +128,20 @@
       "connection(",
       "copyExact(",
       "verifyDigest("
+    ],
+    "com.yagay.xhongguo.ui.CommonCatalogHost": [
+      "group(",
+      "toggle(",
+      "input(",
+      "saveDraft(",
+      "select(",
+      "finishCatalog("
+    ],
+    "com.yagay.common.CommonDiagnosticCheckpoint": [
+      "start(",
+      "checkpoint(",
+      "clearPrevious(",
+      "close("
     ]
   },
   "hook": {
@@ -633,6 +647,15 @@
     "com.yagay.hook.VerifiedRepairTarget": [
       "exact(",
       "replacement("
+    ],
+    "com.yagay.hook.CommonFeatureDiagnostics": [
+      "declared(",
+      "registered(",
+      "begin(",
+      "finish(",
+      "syncRegistry(",
+      "report(",
+      "clear("
     ]
   }
 }
