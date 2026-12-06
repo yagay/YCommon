@@ -158,6 +158,17 @@
       "valid(",
       "materialize(",
       "sameMember("
+    ],
+    "com.yagay.hook.SharedHookDispatch": [
+      "subscribe(",
+      "snapshot(",
+      "summary("
+    ],
+    "com.yagay.hook.SharedHookDispatch$Snapshot": [
+      "methods(",
+      "subscribers(",
+      "shared(",
+      "releaseUncertain("
     ]
   }
 }
