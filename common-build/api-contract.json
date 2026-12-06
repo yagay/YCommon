@@ -73,7 +73,8 @@
       "missingParents(",
       "parentsReady(",
       "detail(",
-      "interactive("
+      "interactive(",
+      "evaluate("
     ],
     "com.yagay.xhongguo.ui.CommonSettingsBindings": [
       "getUpdating(",
@@ -120,7 +121,9 @@
     "com.yagay.common.CommonConfigPlan": [
       "nextRevision(",
       "mirror(",
-      "changedKeys("
+      "changedKeys(",
+      "decode(",
+      "usable("
     ],
     "com.yagay.common.CommonReleaseValidation": [
       "validAsset(",
@@ -150,7 +153,9 @@
       "supports(",
       "setTypedValue(",
       "seedTypedValue(",
-      "rememberPosition("
+      "rememberPosition(",
+      "setDependencies(",
+      "setAvailability("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -182,6 +187,15 @@
     "com.yagay.xhongguo.ui.CommonSettingsPanel": [
       "attach(",
       "reloadPreferences("
+    ],
+    "com.yagay.common.CommonAtomicText": [
+      "write(",
+      "read("
+    ],
+    "com.yagay.common.CommonModuleNotification": [
+      "activityIntent(",
+      "post(",
+      "cancel("
     ]
   },
   "hook": {
@@ -554,6 +568,25 @@
       "structureChanged(",
       "memo(",
       "indexed("
+    ],
+    "com.yagay.hook.CommonSyncQueue": [
+      "request(",
+      "begin(",
+      "complete(",
+      "pending(",
+      "busy("
+    ],
+    "com.yagay.hook.ScopedReveal": [
+      "revealed(",
+      "toggle(",
+      "clear(",
+      "revision("
+    ],
+    "com.yagay.hook.CommonMenuInventory": [
+      "observe(",
+      "restore(",
+      "title(",
+      "entries("
     ]
   }
 }

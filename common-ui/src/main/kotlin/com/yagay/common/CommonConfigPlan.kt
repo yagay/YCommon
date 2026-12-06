@@ -22,4 +22,21 @@ object CommonConfigPlan {
         keys.addAll(incoming.keys)
         return keys.filter { key->known(key) && (current.containsKey(key)!=incoming.containsKey(key)||current[key]!=incoming[key]) }
     }
+
+    data class Snapshot(val revision:Long,val values:Map<String,Any>)
+    /** Strict per-key validation and whole-snapshot validation; unknown future keys ignored. */
+    @JvmStatic fun decode(raw:Map<String,*>,schemaKey:String,revisionKey:String,schema:Int,
+                          known:(String)->Boolean,valid:(String,Any?)->Boolean):Snapshot? {
+        if(raw[schemaKey]!=schema)return null
+        val revision=raw[revisionKey] as? Long ?: return null
+        if(revision<=0||revision==Long.MAX_VALUE)return null
+        val values=linkedMapOf<String,Any>()
+        for((key,value) in raw){
+            if(key==schemaKey||key==revisionKey||!known(key))continue
+            if(value==null||!valid(key,value))return null
+            values[key]=value
+        }
+        return Snapshot(revision,values.toMap())
+    }
+    @JvmStatic fun usable(snapshotRevision:Long,localRevision:Long)=snapshotRevision>0&&snapshotRevision<Long.MAX_VALUE&&snapshotRevision>=localRevision
 }

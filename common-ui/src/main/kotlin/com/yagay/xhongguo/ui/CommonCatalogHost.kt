@@ -49,6 +49,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var dirty=false
     private val bulkRefresh=ArrayList<()->Unit>()
     private val typedDraft=LinkedHashMap<String,Any>()
+    private val dependencies=LinkedHashMap<String,List<String>>()
+    private val availability=LinkedHashMap<String,com.yagay.common.CommonSettingRules.Availability>()
     private var rememberPosition=false
     private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
     private val intro=theme.column()
@@ -87,6 +89,26 @@ class CommonCatalogHost @JvmOverloads constructor(
         intro.addView(theme.pageSummary(subtitle))
     }
     fun supports(key:String)=capabilities.supports(key)
+    fun setDependencies(key:String,parents:List<String>){
+        require(key !in parents);dependencies[key]=parents.distinct();refreshRules()
+    }
+    fun setAvailability(key:String,state:com.yagay.common.CommonSettingRules.Availability){
+        availability[key]=state;refreshRules()
+    }
+    private fun ruleReady(key:String,seen:Set<String> = emptySet()):Boolean {
+        if(key in seen||!supports(key)||availability[key]==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED)return false
+        return dependencies[key].orEmpty().all { parent->items[parent]?.control?.isChecked==true&&ruleReady(parent,seen+key) }
+    }
+    private fun refreshRules(){
+        items.values.forEach { item->
+            val ready=ruleReady(item.key)
+            // Retain checked values and permit disabling even when a parent is off.
+            item.control?.let{it.isEnabled=ready||it.isChecked;favoriteControls[item.key]?.isEnabled=it.isEnabled}
+            item.field?.isEnabled=ready
+            item.view.alpha=if(ready)1f else .65f
+        }
+        bulkRefresh.forEach{it()}
+    }
     fun getView():LinearLayout=shell
     fun content(route:Int):LinearLayout=frames[route.coerceIn(0,3)].content
     fun select(route:Int){val i=route.coerceIn(0,3);if(nav.selectedItemId!=ids[i])nav.selectedItemId=ids[i] else show(i)}
@@ -207,6 +229,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
         row.infoButton("功能说明"){explain(name,hint)}
         row.row.setOnClickListener{
+            if(!value.isEnabled)return@setOnClickListener
             CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{raw->validate?.apply(raw)?:raw},{next->value.setText(next)})
         }
         update();components.divider(parent);parent.addView(row.row)
@@ -282,7 +305,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
     }
     fun finishCatalog(){groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE};updateCounts();refreshFavorites();renderSearch();restorePosition()}
-    private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();bulkRefresh.forEach{it()}}
+    private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();refreshRules()}
     private fun explain(title:String,description:String){CommonSettingsExplanation.show(theme,title,description+"\n\n配置开启不代表宿主已实际生效。")}
     private fun recent():List<String> = local.getString("common_catalog_recent","").orEmpty().split("\n").filter{it.isNotBlank()}
     private fun rememberQuery(){if(query.isNotBlank())local.edit().putString("common_catalog_recent",SettingsTools.recent(query,recent(),8).joinToString("\n")).apply()}
@@ -322,7 +345,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             row.detail(item.description);row.value("")
             row.infoButton("功能说明"){explain(item.title,item.description)}
             mirror.setOnCheckedChangeListener{_,value->if(!binding)item.control.isChecked=value}
-            row.row.setOnClickListener{reveal(item)};favoriteControls[item.key]=mirror
+            row.row.setOnClickListener{reveal(item)};favoriteControls[item.key]=mirror;mirror.isEnabled=item.control.isEnabled
             components.divider(card);card.addView(row.row)
         }
         components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在首页的功能","settings"){chooseFavorites()})

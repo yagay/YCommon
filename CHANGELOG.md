@@ -1,3 +1,7 @@
+## 0.2.5
+
+- Optional notification shortcuts; snapshot sync queue, bounded menu inventory and atomic storage; scoped temporary reveal; dependency/availability rules.
+
 ## 0.2.4
 
 - Shared backup diff planning and installed-module archive verification.
