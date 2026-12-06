@@ -56,6 +56,17 @@
     "com.yagay.xhongguo.ui.CommonScrollAnchor": [
       "capture(",
       "restore("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsRow": [
+      "booleanControl(",
+      "infoButton(",
+      "bindState("
+    ],
+    "com.yagay.xhongguo.ui.CommonSettingsSurface": [
+      "addToolbar(",
+      "attachList(",
+      "replaceContent(",
+      "groupSlot("
     ]
   },
   "hook": {
