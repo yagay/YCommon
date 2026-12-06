@@ -1,3 +1,8 @@
+## 0.2.11
+
+- Use explicit root system-bar/cutout/IME insets for target 35+ dashboard layouts.
+- Update group/category counters in place instead of rebuilding the feature tree for every toggle. Skip unchanged external widget writes.
+
 ## 0.2.10
 
 - Category reset hooks, live evidence notes, visible save feedback on nested pages, independent search scroll, searchable action eligibility.

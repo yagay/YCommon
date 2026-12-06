@@ -82,6 +82,9 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var statusLabel:TextView?=null
     private var statusCard:LinearLayout?=null
     private val directGroups=HashSet<String>()
+    private val groupCounters=LinkedHashMap<String,TextView>()
+    private val categoryCounters=LinkedHashMap<String,TextView>()
+    private var catalogReady=false
     private val cleanupKeys=HashSet<String>()
     private val summaries=LinkedHashMap<String,String>()
     private val intro=theme.column()
@@ -122,8 +125,14 @@ class CommonCatalogHost @JvmOverloads constructor(
         shell.addView(toolbar,0,LinearLayout.LayoutParams(-1,-2))
         saveBanner=theme.pageSummary("").apply{visibility=View.GONE}
         shell.addView(saveBanner,1,LinearLayout.LayoutParams(-1,-2))
-        shell.setOnApplyWindowInsetsListener{_,insets->insets}
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window,true)
+        // Target 35+ enforces edge-to-edge; consume the insets in this root, not each page.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window,false)
+        shell.setOnApplyWindowInsetsListener{view,insets->
+            val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            val ime=insets.getInsets(android.view.WindowInsets.Type.ime())
+            view.setPadding(bars.left,bars.top,bars.right,maxOf(bars.bottom,ime.bottom))
+            insets
+        }
         activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         content(0).removeAllViews()
         content(0).addView(intro)
@@ -347,6 +356,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         g.header.removeAllViews()
         val counted=items.values.filter{it.group===g&&it.control!=null}
         val count=if(dashboard&&counted.isEmpty())null else theme.counter(open).apply{text=counts(counted)}
+        groupCounters.remove(g.id);if(count!=null)groupCounters[g.id]=count
         g.header.addView(CommonGroupRenderer.header(theme,CommonGroupDescriptor(g.id,g.title,g.summary,g.icon),open,count){
             val target=frames[g.route].scroll;val root=content(g.route)
             val offset=CommonScrollAnchor.capture(target,root,g.header)
@@ -376,7 +386,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         val toggles=values.filter{supports(it.key)}.mapNotNull{it.control}
         return "${toggles.count{it.isChecked}}/${toggles.size}"
     }
+    private fun categoryItems(id:String):List<Item>{
+        fun under(candidate:String?):Boolean=candidate!=null&&(candidate==id||under(categoryParents[candidate]))
+        return items.values.filter{under(it.group?.page)}
+    }
     private fun refreshIndex(){
+        categoryCounters.clear()
         if(dashboard){
             fun available(id:String):Boolean=groups.values.any{it.page==id&&it.body.childCount>0}||categoryParents.any{(child,parent)->parent==id&&available(child)}
             childCards.forEach{(parent,card)->
@@ -392,7 +407,9 @@ class CommonCatalogHost @JvmOverloads constructor(
                 val card=components.card(featureIndex)
                 list.forEach{c->
                     components.divider(card)
-                    val count=if(items.values.any{it.group?.page==c.id&&it.key in cleanupKeys})theme.counter().apply{text=counts(items.values.filter{it.group?.page==c.id})} else null
+                    val eligible=categoryItems(c.id).filter{it.key in cleanupKeys}
+                    val count=if(eligible.isNotEmpty())theme.counter().apply{text=counts(eligible)} else null
+                    if(count!=null)categoryCounters[c.id]=count
                     card.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
                 }
             }
@@ -401,7 +418,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         indexCard.removeAllViews()
         for(c in categories.values.filter{c->groups.values.any{it.page==c.id&&it.body.childCount>0}}){
             components.divider(indexCard)
-            val count=theme.counter().apply{text=counts(items.values.filter{it.group?.page==c.id})}
+            val count=theme.counter().apply{text=counts(categoryItems(c.id))}
+            categoryCounters[c.id]=count
             indexCard.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
         }
     }
@@ -537,9 +555,17 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun finishCatalog(){
         groups.values.forEach{it.root.visibility=if(it.body.childCount>0)View.VISIBLE else View.GONE}
         if(dashboard)categories.values.forEach{it.card.visibility=if(it.card.childCount>0)View.VISIBLE else View.GONE}
+        groups.values.forEach(::renderHeader);refreshIndex();catalogReady=true
         updateCounts();refreshFavorites();renderSearch();restorePosition();updateToolbar()
     }
-    private fun updateCounts(){groups.values.forEach(::renderHeader);refreshIndex();refreshRules()}
+    private fun updateCounts(){
+        if(!catalogReady){groups.values.forEach(::renderHeader);refreshIndex()}
+        else {
+            groupCounters.forEach{(id,view)->val group=groups[id];val next=counts(items.values.filter{it.group===group});if(view.text.toString()!=next)view.text=next}
+            categoryCounters.forEach{(id,view)->val next=counts(categoryItems(id).filter{!dashboard||it.key in cleanupKeys});if(view.text.toString()!=next)view.text=next}
+        }
+        refreshRules()
+    }
     private fun explain(title:String,description:String){CommonSettingsExplanation.show(theme,title,description+"\n\n配置开启不代表宿主已实际生效。")}
     private fun recent():List<String> = local.getString("common_catalog_recent","").orEmpty().split("\n").filter{it.isNotBlank()}
     private fun rememberQuery(){if(query.isNotBlank())local.edit().putString("common_catalog_recent",SettingsTools.recent(query,recent(),8).joinToString("\n")).apply()}
@@ -600,16 +626,20 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun hasUnsavedChanges():Boolean=dirty||saveFailure
     fun syncExternal(values:Map<String,Any>,fields:Map<String,EditText>):Boolean{
         if(isSaving()||saveFailure)return false
+        var changed=false
         binding=true
         try{
             for((key,value) in values){
                 val item=items[key]
-                if(value is Boolean&&item?.control!=null){item.control.isChecked=value;favoriteControls[key]?.isChecked=value}
-                else if(value is String)fields[key]?.setText(value)
+                if(value is Boolean&&item?.control!=null){
+                    if(item.control.isChecked!=value){item.control.isChecked=value;favoriteControls[key]?.isChecked=value;changed=true}
+                }else if(value is String){
+                    fields[key]?.let{if(it.text.toString()!=value){it.setText(value);changed=true}}
+                }
                 committed[key]=value
             }
         }finally{binding=false}
-        updateCounts();return true
+        if(changed)updateCounts();return true
     }
     private fun showSaveState(){
         val message=if(saving)"正在保存设置…" else if(saveFailure)"保存失败或配置无效 · 请检查并重试" else "设置已保存"
