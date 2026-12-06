@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.view.View
 import android.widget.*
-import android.view.ViewGroup
-import java.util.function.Consumer
 
 /** Catalog-style settings host. Keeps draft controls alive across all four routes.
  * Applications supply only settings keys, descriptions, groups, callbacks and preference storage. */
@@ -39,6 +37,7 @@ class CommonCatalogHost(private val activity:Activity,private val theme:UiTheme,
             val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars())
             view.setPadding(bars.left,bars.top,bars.right,bars.bottom);insets
         }
+        SharedNavigation.render(nav,theme,ids[0])
         show(0)
     }
     fun getView():LinearLayout=shell
@@ -47,7 +46,7 @@ class CommonCatalogHost(private val activity:Activity,private val theme:UiTheme,
     private fun show(route:Int){
         selected=route
         frames.forEachIndexed { i,frame->frame.scroll.visibility=if(i==route)View.VISIBLE else View.GONE }
-        SharedNavigation.render(nav,theme,ids[route])
+        // The Material selection callback runs before checked state settles. Do not select again here.
         if(route==0)refreshFavorites()
     }
     fun back():Boolean{
