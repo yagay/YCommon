@@ -413,6 +413,16 @@
     "com.yagay.hook.CommonArtworkLoader$Subscription": [
       "cancel(",
       "getCancelled("
+    ],
+    "com.yagay.hook.NativeInvocationBoundary": [
+      "active(",
+      "invoke("
+    ],
+    "com.yagay.hook.NativeInvocationBoundary$Tracker": [
+      "proceed(",
+      "called(",
+      "result(",
+      "failure("
     ]
   }
 }
