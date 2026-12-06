@@ -29,3 +29,5 @@ Reusable settings panel container with caller-owned keys and content; optional r
 0.2.4 adds merge/replacement configuration diff keys, package/version/signer verification for already digest-checked APK updates, and allocation-free indexed-child cache hits. No new mandatory source pack.
 
 0.2.5: opt-in notification entry, coalesced configuration invalidations and typed revision validation, bounded menu inventory and atomic text persistence, scope-owned temporary reveal state, and declarative dependency/availability rules. Projects retain authorized transport, actual native control restoration, and permission/entry-point policy.
+
+0.2.7: opt-in standalone dashboard layout with fixed toolbar, common hero/dashboard cards, sectioned feature tree and separate search, hidden navigation on nested routes, direct cards, cleanup checkboxes and separate short/long descriptions. Existing catalog shell remains available.

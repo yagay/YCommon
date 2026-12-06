@@ -53,6 +53,16 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val availability=LinkedHashMap<String,com.yagay.common.CommonSettingRules.Availability>()
     private var rememberPosition=false
     private val changedTask=Runnable{if(dirty){dirty=false;changed?.run()}}
+    private var dashboard=false
+    private var searching=false
+    private var dashboardTitle=""
+    private var heroSwitch:LinearLayout?=null
+    private val toolbar=theme.column()
+    private val featureFavorites=theme.column()
+    private val categorySections=LinkedHashMap<String,String>()
+    private val directGroups=HashSet<String>()
+    private val cleanupKeys=HashSet<String>()
+    private val summaries=LinkedHashMap<String,String>()
     private val intro=theme.column()
     private val masterCard=theme.column()
     private val favorites=theme.column()
@@ -82,6 +92,81 @@ class CommonCatalogHost @JvmOverloads constructor(
             view.setPadding(bars.left,bars.top,bars.right,bars.bottom);insets
         }
         SharedNavigation.render(nav,theme,ids[0]);show(0)
+    }
+    /** Opt-in to the standalone dashboard + separate feature tree used by Xhongguo.
+     * Call before registering any settings. Keeps the original catalog layout available. */
+    fun useDashboardLayout(title:String){
+        require(items.isEmpty()&&categories.isEmpty()&&!dashboard)
+        dashboard=true;dashboardTitle=title
+        shell.addView(toolbar,0,LinearLayout.LayoutParams(-1,-2))
+        shell.setOnApplyWindowInsetsListener{_,insets->insets}
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window,true)
+        activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        content(0).removeAllViews()
+        content(0).addView(intro)
+        content(0).addView(masterCard)
+        content(1).removeView(search)
+        content(1).addView(featureFavorites,0)
+        featureFavorites.addView(theme.sectionTitle("常用功能"))
+        (favorites.parent as? LinearLayout)?.removeView(favorites)
+        featureFavorites.addView(favorites)
+        search.visibility=View.GONE
+        updateToolbar()
+    }
+    fun dashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
+                      host:String,hostVersion:String,open:Runnable,restart:Runnable,export:Runnable,refresh:Runnable){
+        require(dashboard)
+        intro.removeAllViews()
+        val cards=CommonDashboardCards(theme,intro)
+        val hero=cards.hero()
+        val row=theme.row()
+        if(icon!=0)row.addView(ImageView(activity).apply{setImageResource(icon);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription=name},
+            LinearLayout.LayoutParams(theme.dp(48),theme.dp(48)).apply{marginEnd=theme.dp(14)})
+        val identity=theme.column()
+        identity.addView(theme.label(name,20,theme.text,true))
+        identity.addView(theme.label(version,12,theme.secondary))
+        row.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
+        hero.addView(row,LinearLayout.LayoutParams(-1,-2));heroSwitch=row
+        hero.addView(theme.row().apply{setPadding(0,theme.dp(13),0,0);addView(theme.pill(status,if(connected)theme.success else theme.warning))})
+        cards.heading("运行概况")
+        val overview=cards.card()
+        cards.clientHeader(overview,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
+        cards.line(overview,"适配版本",hostVersion,"status")
+        cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
+        cards.heading("快捷操作")
+        cards.quickActions(listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()})))
+        cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
+    }
+    fun categorySection(id:String,section:String){categorySections[id]=section;refreshIndex()}
+    fun cleanupKeys(keys:Collection<String>){require(items.isEmpty());cleanupKeys.addAll(keys)}
+    private fun updateToolbar(){
+        if(!dashboard)return
+        toolbar.removeAllViews()
+        val feature=selected==1
+        nav.visibility=if(feature&&(page!=null||searching))View.GONE else View.VISIBLE
+        if(feature&&searching){
+            val bar=theme.row().apply{setPadding(theme.dp(theme.pagePadding),theme.dp(4),theme.dp(theme.pagePadding),theme.dp(4))}
+            bar.addView(components.iconButton("chevron-right","返回"){closeSearch()}.apply{rotation=180f},LinearLayout.LayoutParams(theme.dp(48),theme.dp(48)))
+            (search.parent as? LinearLayout)?.removeView(search)
+            bar.addView(search,LinearLayout.LayoutParams(0,theme.dp(48),1f).apply{marginStart=theme.dp(6);marginEnd=theme.dp(6)})
+            search.visibility=View.VISIBLE
+            bar.addView(theme.action("清除"){search.setText("")})
+            toolbar.addView(bar);return
+        }
+        val title=when(selected){0->dashboardTitle;1->categories[page]?.title?:"功能设置";2->"运行状态";else->"模块工具"}
+        val back: (()->Unit)?=if(feature&&page!=null){{back();Unit}} else null
+        val action=if(feature&&page==null)theme.action("搜索"){showSearch()} else null
+        toolbar.addView(components.toolbar(title,back,action),LinearLayout.LayoutParams(-1,-2))
+    }
+    private fun showSearch(){
+        if(!dashboard||selected!=1)return
+        searching=true;query="";search.setText("");updateToolbar();renderSearch()
+        UiMotion.enter(frames[1].scroll,UiMotion.Route.SEARCH)
+    }
+    private fun closeSearch(){
+        (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(search.windowToken,0)
+        rememberQuery();searching=false;query="";search.setText("");search.clearFocus()
+        updateToolbar();renderSearch();UiMotion.enter(frames[1].scroll,UiMotion.Route.BACK)
     }
     fun homeHeader(title:String,subtitle:String){
         intro.removeAllViews()
@@ -116,9 +201,11 @@ class CommonCatalogHost @JvmOverloads constructor(
         selected=route
         frames.forEachIndexed{i,frame->frame.scroll.visibility=if(i==route)View.VISIBLE else View.GONE}
         // Do not change selectedItemId inside Material's selection callback.
-        if(route==0)refreshFavorites()
+        if(route==0||route==1)refreshFavorites()
+        updateToolbar()
     }
     fun back():Boolean{
+        if(dashboard&&selected==1&&searching){closeSearch();return true}
         if(selected==1&&query.isNotEmpty()){rememberQuery();search.setText("");return true}
         if(selected==1&&page!=null){
             val p=page!!
@@ -130,7 +217,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun category(id:String,title:String,summary:String,icon:String){
         require(id.isNotBlank()&&id !in categories)
         val view=theme.column()
-        view.addView(components.toolbar(title,{openPage(null)},null))
+        if(!dashboard)view.addView(components.toolbar(title,{openPage(null)},null))
         view.addView(theme.pageSummary(summary+" · 数字为已选择/可选项"))
         val card=components.card(view)
         content(1).addView(view,LinearLayout.LayoutParams(-1,-2));view.visibility=View.GONE
@@ -140,6 +227,22 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun pageGroup(pageId:String,title:String,summary:String,icon:String):LinearLayout{
         val c=categories.getValue(pageId)
         return addGroup(1,pageId,c.card,title,summary,icon)
+    }
+    /** Non-collapsible card with an external section heading. */
+    fun directGroup(route:Int,title:String):LinearLayout {
+        val parent=content(route)
+        parent.addView(theme.sectionTitle(title))
+        return components.card(parent)
+    }
+    fun pageDirectGroup(pageId:String):LinearLayout {
+        val c=categories.getValue(pageId)
+        val card=components.card(c.view)
+        // Direct settings precede the continuous accordion card.
+        c.view.removeView(card);c.view.addView(card,c.view.indexOfChild(c.card))
+        val id=pageId+":direct"
+        val g=Group(id,"","",c.icon,1,pageId,card,theme.column(),card)
+        groups[id]=g;parentGroups[card]=g;directGroups.add(id)
+        return card
     }
     fun group(route:Int,title:String):LinearLayout{
         // Standalone status/tools groups retain their own page and card.
@@ -162,6 +265,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun scope(g:Group)=g.page?:"route:"+g.route
     private fun renderHeader(g:Group){
+        if(g.id in directGroups)return
         val open=positions.group(scope(g))==g.id
         g.body.visibility=if(open)View.VISIBLE else View.GONE
         g.header.removeAllViews()
@@ -181,11 +285,14 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(id!=null&&id !in categories)return
         val scroll=frames[1].scroll
         positions.setOffset(page?:"index",scroll.scrollY)
+        val prior=page
         page=id
+        if(dashboard)searching=false
         featureIndex.visibility=if(id==null&&query.isEmpty())View.VISIBLE else View.GONE
         categories.values.forEach{it.view.visibility=if(it.id==id)View.VISIBLE else View.GONE}
-        search.visibility=if(id==null)View.VISIBLE else View.GONE
+        search.visibility=if(!dashboard&&id==null)View.VISIBLE else View.GONE
         searchResults.visibility=if(id==null&&query.isNotEmpty())View.VISIBLE else View.GONE
+        if(dashboard){featureFavorites.visibility=if(id==null)View.VISIBLE else View.GONE;updateToolbar();if(prior!=id)UiMotion.enter(scroll,if(id==null)UiMotion.Route.BACK else UiMotion.Route.FORWARD)}
         scroll.post{if(page==id)scroll.scrollTo(0,positions.offset(id?:"index"))}
     }
     private fun counts(values:Collection<Item>):String{
@@ -193,6 +300,19 @@ class CommonCatalogHost @JvmOverloads constructor(
         return "${toggles.count{it.isChecked}}/${toggles.size}"
     }
     private fun refreshIndex(){
+        if(dashboard){
+            featureIndex.removeAllViews()
+            categories.values.filter{c->groups.values.any{it.page==c.id&&it.body.childCount>0}}.groupBy{categorySections[it.id]?:"功能"}.forEach{(section,list)->
+                featureIndex.addView(theme.sectionTitle(section))
+                val card=components.card(featureIndex)
+                list.forEach{c->
+                    components.divider(card)
+                    val count=if(items.values.any{it.group?.page==c.id&&it.key in cleanupKeys})theme.counter().apply{text=counts(items.values.filter{it.group?.page==c.id})} else null
+                    card.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
+                }
+            }
+            return
+        }
         indexCard.removeAllViews()
         for(c in categories.values.filter{c->groups.values.any{it.page==c.id&&it.body.childCount>0}}){
             components.divider(indexCard)
@@ -200,13 +320,24 @@ class CommonCatalogHost @JvmOverloads constructor(
             indexCard.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
         }
     }
-    fun toggle(parent:LinearLayout,key:String,title:String,description:String,checked:Boolean):CompoundButton{
+    @JvmOverloads fun toggle(parent:LinearLayout,key:String,title:String,description:String,checked:Boolean,summary:String=description):CompoundButton{
         val g=parentGroups[parent]
+        summaries[key]=summary
+        if(dashboard&&parent===content(0)&&key==masterKey&&heroSwitch!=null&&supports(key)){
+            val button=theme.toggle().apply{contentDescription=title;isChecked=checked}
+            heroSwitch!!.addView(button,LinearLayout.LayoutParams(-2,-2))
+            items[key]=Item(key,title,description,null,button,button,null);committed[key]=checked
+            button.setOnCheckedChangeListener{_,value->
+                if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
+            }
+            return button
+        }
         val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact,g!=null)
-        val button=row.booleanControl(false,title)
+        val button=row.booleanControl(dashboard&&key in cleanupKeys,title)
         if(!supports(key)){button.isChecked=checked;button.isEnabled=false;return button}
-        row.detail(description);row.value("")
-        row.infoButton("功能说明"){explain(title,description)}
+        row.detail(if(dashboard&&key in cleanupKeys)"" else summary);row.value("")
+        if(!dashboard||key !in cleanupKeys&&summary!=description)row.infoButton("功能说明"){explain(title,description)}
+        row.row.setOnLongClickListener{explain(title,description);true}
         button.isChecked=checked
         row.row.setOnClickListener{if(button.isEnabled)button.isChecked=!button.isChecked}
         val target=if(parent===content(0)&&key==masterKey){
@@ -227,7 +358,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         val name=displayTitle
         val row=CommonSettingsRow(theme,name,false,theme.compact,true)
         fun update(){row.value(if(value.text.isBlank())"未设置" else "已设置")}
-        row.infoButton("功能说明"){explain(name,hint)}
+        if(!dashboard)row.infoButton("功能说明"){explain(name,hint)}
+        row.row.setOnLongClickListener{explain(name,hint);true}
         row.row.setOnClickListener{
             if(!value.isEnabled)return@setOnClickListener
             CommonSettingsEditors.edit(theme,name,value.text.toString(),hint,false,{raw->validate?.apply(raw)?:raw},{next->value.setText(next)})
@@ -311,10 +443,12 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun rememberQuery(){if(query.isNotBlank())local.edit().putString("common_catalog_recent",SettingsTools.recent(query,recent(),8).joinToString("\n")).apply()}
     private fun renderSearch(){
         if(page!=null)return
-        featureIndex.visibility=if(query.isEmpty())View.VISIBLE else View.GONE
-        searchResults.visibility=if(query.isEmpty())View.GONE else View.VISIBLE
+        val active=if(dashboard)searching else query.isNotEmpty()
+        featureIndex.visibility=if(active)View.GONE else View.VISIBLE
+        if(dashboard)featureFavorites.visibility=if(active)View.GONE else View.VISIBLE
+        searchResults.visibility=if(active)View.VISIBLE else View.GONE
         searchResults.removeAllViews()
-        if(query.isEmpty())return
+        if(!active)return
         val result=items.values.filter{supports(it.key)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty()).joinToString(" "))}
         val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.title)}
         CommonSearchResults.render(theme,searchResults,query,recent(),entries,{text->search.setText(text);search.setSelection(text.length)},
@@ -323,7 +457,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun reveal(item:Item){
         val g=item.group?:return;val p=g.page?:return
         rememberQuery();(activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(search.windowToken,0)
-        search.setText("");select(1);openPage(p);expand(p,g.id)
+        if(dashboard)searching=false
+        search.setText("");select(1);openPage(p);if(g.id !in directGroups)expand(p,g.id)
         val scroll=frames[1].scroll;val root=content(1)
         CommonViewNavigation.reveal(scroll,root,item.view){selected==1&&page==p}
     }
@@ -338,14 +473,15 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun refreshFavorites(){
         favoriteControls.clear();favorites.removeAllViews()
         val card=components.card(favorites)
-        val chosen=items.values.filter{supports(it.key)&&it.key in savedFavorites()&&it.control!=null&&it.group?.page!=null}
+        val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
-            val row=CommonSettingsRow(theme,item.title,false,theme.compact,false)
-            val mirror=row.booleanControl(false,item.title);mirror.isChecked=item.control!!.isChecked
-            row.detail(item.description);row.value("")
-            row.infoButton("功能说明"){explain(item.title,item.description)}
+            val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact,false)
+            val mirror=row.booleanControl(dashboard&&item.key in cleanupKeys,item.title);mirror.isChecked=item.control!!.isChecked
+            row.detail(if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key]?:item.description);row.value("")
+            if(!dashboard||item.key !in cleanupKeys&&summaries[item.key]!=item.description)row.infoButton("功能说明"){explain(item.title,item.description)}
+            row.row.setOnLongClickListener{explain(item.title,item.description);true}
             mirror.setOnCheckedChangeListener{_,value->if(!binding)item.control.isChecked=value}
-            row.row.setOnClickListener{reveal(item)};favoriteControls[item.key]=mirror;mirror.isEnabled=item.control.isEnabled
+            row.row.setOnClickListener{if(dashboard&&item.key==masterKey){if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked}else reveal(item)};favoriteControls[item.key]=mirror;mirror.isEnabled=item.control.isEnabled
             components.divider(card);card.addView(row.row)
         }
         components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在首页的功能","settings"){chooseFavorites()})

@@ -1,3 +1,7 @@
+## 0.2.7
+
+- Match the Xhongguo standalone page structure using optional dashboard layout and shared primitives; preserve the legacy catalog mode.
+
 ## 0.2.6
 
 - Reuse bounded label-only discovery outbox merge/ack and multi-target availability aggregation where the existing Xhongguo adapters need them.

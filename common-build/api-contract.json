@@ -156,7 +156,13 @@
       "seedTypedValue(",
       "rememberPosition(",
       "setDependencies(",
-      "setAvailability("
+      "setAvailability(",
+      "useDashboardLayout(",
+      "dashboardHome(",
+      "categorySection(",
+      "cleanupKeys(",
+      "directGroup(",
+      "pageDirectGroup("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
