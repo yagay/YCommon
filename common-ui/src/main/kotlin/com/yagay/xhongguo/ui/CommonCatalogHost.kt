@@ -143,15 +143,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         shell.addView(toolbar,0,LinearLayout.LayoutParams(-1,-2))
         saveBanner=theme.pageSummary("").apply{visibility=View.GONE}
         shell.addView(saveBanner,1,LinearLayout.LayoutParams(-1,-2))
-        // Target 35+ enforces edge-to-edge; consume the insets in this root, not each page.
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window,false)
-        shell.setOnApplyWindowInsetsListener{view,insets->
-            val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-            val ime=insets.getInsets(android.view.WindowInsets.Type.ime())
-            view.setPadding(bars.left,bars.top,bars.right,maxOf(bars.bottom,ime.bottom))
-            insets
-        }
-        activity.window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // Shared standalone window policy; floating host panels never use this route.
+        CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark)
         content(0).removeAllViews()
         content(0).addView(intro)
         content(0).addView(masterCard)
@@ -174,6 +167,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         frames[1].scroll.visibility=View.GONE
         updateToolbar()
     }
+    /** Explicit refresh after Activity resume/focus, in addition to root attachment. */
+    fun refreshSystemBars(){if(dashboard)CommonSystemBars.refresh(activity.window,shell,theme.page,theme.dark)}
     fun externalFeatureRoot(root:Boolean){externalFeatureRoot=root;if(selected==1)updateToolbar()}
     fun onRouteChanged(listener:java.util.function.IntConsumer){routeListener=listener}
     fun dashboardOffset(route:Int):Int=frames[route.coerceIn(0,3)].scroll.scrollY

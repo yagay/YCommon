@@ -90,3 +90,6 @@
 
 ## 0.2.18
 - Shared complete status/tools dashboard templates; optional external feature renderer with shared navigation, back and inset ownership. Existing catalog consumers remain unchanged.
+
+## 0.2.19
+- CommonSystemBars owns the standalone edge-to-edge window backdrop, system bar icon contrast and root insets. Disable the platform three-button contrast scrim; refresh on attach/focus. No host or floating-window policy changes.

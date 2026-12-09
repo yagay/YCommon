@@ -35,3 +35,5 @@ java -cp "$OUT" com.yagay.hook.CommonFeatureReportTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/FirstFrameGuardTest.java
 java -ea -cp "$OUT" com.yagay.hook.FirstFrameGuardTest
+
+python3 tests/check-system-bars.py

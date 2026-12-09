@@ -191,7 +191,8 @@
       "externalFeatureRoot(",
       "onRouteChanged(",
       "dashboardOffset(",
-      "restoreDashboardOffset("
+      "restoreDashboardOffset(",
+      "refreshSystemBars("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -251,6 +252,10 @@
     "com.yagay.xhongguo.ui.CommonDashboardPages": [
       "status(",
       "tools("
+    ],
+    "com.yagay.xhongguo.ui.CommonSystemBars": [
+      "bind(",
+      "refresh("
     ]
   },
   "hook": {

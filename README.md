@@ -33,3 +33,5 @@ Reusable settings panel container with caller-owned keys and content; optional r
 0.2.7: opt-in standalone dashboard layout with fixed toolbar, common hero/dashboard cards, sectioned feature tree and separate search, hidden navigation on nested routes, direct cards, cleanup checkboxes and separate short/long descriptions. Existing catalog shell remains available.
 
 `CommonDashboardPages` provides the Xhongguo/YToutiao status and tools section layout. `CommonCatalogHost.attachExternalFeature` lets a consumer migrate only the dashboard routes while retaining its existing feature editor and storage validation.
+
+Standalone dashboards use `CommonSystemBars` via `CommonCatalogHost.useDashboardLayout`. The full root paints the selected theme's page color under transparent system bars. Both gesture and three-button navigation share the same policy, with one inset owner and attached-decor icon contrast updates. Do not call the legacy `UiTheme.window` on these windows.
