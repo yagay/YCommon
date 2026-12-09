@@ -96,3 +96,6 @@
 
 ## 0.2.20
 - Match the system navigation inset to the visible app bottom navigation surface using the same shared color accessor. When app navigation is hidden, restore the page background. No duplicated inset or changes to floating host windows.
+
+## 0.2.21
+- Shared Xhongguo-style responsive status metrics, explicit evidence expansion state, unchanged-snapshot deduplication, home evidence pill tint, stable tools section ordering, and tab motion. Configuration-only metrics remain distinct from actual Hook evidence.

@@ -193,7 +193,8 @@
       "onRouteChanged(",
       "dashboardOffset(",
       "restoreDashboardOffset(",
-      "refreshSystemBars("
+      "refreshSystemBars(",
+      "updateDashboardClient("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -252,12 +253,18 @@
     ],
     "com.yagay.xhongguo.ui.CommonDashboardPages": [
       "status(",
-      "tools("
+      "tools(",
+      "standardTools("
     ],
     "com.yagay.xhongguo.ui.CommonSystemBars": [
       "bind(",
       "refresh(",
       "refreshNavigationBackdrop("
+    ],
+    "com.yagay.xhongguo.ui.CommonDashboardCards": [
+      "metrics(",
+      "statusCounts(",
+      "evidenceGroups("
     ]
   },
   "hook": {

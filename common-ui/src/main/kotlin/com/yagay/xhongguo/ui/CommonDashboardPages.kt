@@ -9,6 +9,13 @@ object CommonDashboardPages {
     data class Section(val title:String,val rows:List<Action>)
     data class StatusSlots(val cards:CommonDashboardCards,val client:LinearLayout,val counts:LinearLayout,val evidence:LinearLayout,
         val root:CommonSettingsRow)
+    /** Consumer-owned actions in a stable cross-module order. Optional actions stay absent. */
+    @JvmStatic fun standardTools(theme:UiTheme,content:LinearLayout,versionTitle:String,version:List<Action>,
+        config:List<Action>,diagnostic:List<Action>,support:List<Action>,process:List<Action>,appearance:List<Action>){
+        tools(theme,content,listOf(Section(versionTitle,version),Section("配置管理",config),
+            Section("诊断工具",diagnostic),Section("关于与支持",support),Section("进程管理",process),
+            Section("模块外观",appearance)))
+    }
     @JvmStatic fun status(theme:UiTheme,content:LinearLayout,rootStatus:String,checkRoot:Runnable,
         moduleVersion:String,reference:String,note:String,details:List<Action>,diagnostics:List<Action>):StatusSlots{
         content.removeAllViews()

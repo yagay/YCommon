@@ -169,6 +169,11 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     /** Explicit refresh after Activity resume/focus, in addition to root attachment. */
     fun refreshSystemBars(){if(dashboard)CommonSystemBars.refresh(activity.window,shell,theme.page,theme.dark)}
+    /** Update installed host data without replacing the dashboard or losing scroll. */
+    fun updateDashboardClient(client:DashboardClient,status:String,connected:Boolean,observed:Boolean){
+        detailedClient=client
+        updateDashboardStatus(client.name,status,connected,observed)
+    }
     fun externalFeatureRoot(root:Boolean){externalFeatureRoot=root;if(selected==1)updateToolbar()}
     fun onRouteChanged(listener:java.util.function.IntConsumer){routeListener=listener}
     fun dashboardOffset(route:Int):Int=frames[route.coerceIn(0,3)].scroll.scrollY
@@ -198,7 +203,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         hero.addView(row,LinearLayout.LayoutParams(-1,-2));heroSwitch=row
         hero.addView(theme.row().apply{
             setPadding(0,theme.dp(13),0,0)
-            val pill=theme.pill(status,if(connected)theme.success else theme.warning);statusLabel=pill;addView(pill)
+            val pill=theme.pill(status,if(connected&&detailedClient==null)theme.accent else theme.warning);statusLabel=pill;addView(pill)
         })
         saveLabel=theme.label("",12,theme.secondary).apply{visibility=View.GONE}
         hero.addView(saveLabel)
@@ -238,7 +243,17 @@ class CommonCatalogHost @JvmOverloads constructor(
         CommonDashboardCards(theme,group).line(group,"检查更新",status,"refresh",action={action.run()})
     }
     fun updateDashboardStatus(host:String,status:String,connected:Boolean,observed:Boolean){
-        statusLabel?.apply{text=status;setTextColor(if(observed)theme.success else theme.warning)}
+        statusLabel?.let{old->
+            val parent=old.parent as? LinearLayout
+            if(parent!=null){
+                val color=if(observed)theme.success else theme.warning
+                if(old.text.toString()!=status||old.currentTextColor!=color){
+                    val index=parent.indexOfChild(old)
+                    val next=theme.pill(status,color)
+                    parent.removeView(old);parent.addView(next,index);statusLabel=next
+                }
+            }
+        }
         statusCard?.let{card->val client=detailedClient;if(client!=null)renderDetailedClient(card,client,status,connected,observed) else {card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}}
     }
     fun defaultFavorites(keys:Collection<String>){defaultFavorites=keys.toSet()}
@@ -352,6 +367,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun content(route:Int):LinearLayout=frames[route.coerceIn(0,3)].content
     fun select(route:Int){val i=route.coerceIn(0,3);if(nav.selectedItemId!=ids[i])nav.selectedItemId=ids[i] else show(i)}
     private fun show(route:Int){
+        val switching=selected!=route
+        if(switching){frames.forEach{UiMotion.reset(it.scroll)};externalFeature?.let(UiMotion::reset)}
         selected=route
         frames.forEachIndexed{i,frame->frame.scroll.visibility=if(i==route&&!(route==1&&externalFeature!=null))View.VISIBLE else View.GONE}
         externalFeature?.visibility=if(route==1)View.VISIBLE else View.GONE
@@ -359,6 +376,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(externalFeature==null&&(route==0||route==1))refreshFavorites()
         updateToolbar()
         routeListener?.accept(route)
+        if(switching)UiMotion.enter(if(route==1)externalFeature?:frames[route].scroll else frames[route].scroll,UiMotion.Route.TAB)
     }
     fun back():Boolean{
         if(selected==1&&externalFeature!=null&&externalFeatureBack?.asBoolean==true)return true

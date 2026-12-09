@@ -46,22 +46,60 @@ open class CommonDashboardCards(val theme: UiTheme, private val hostContainer: L
         line(group,title,summary,icon,danger,action?.let { task->{task.run()} })
     }
     fun section(title:String):LinearLayout { heading(title);return card() }
-    fun statusCounts(group:LinearLayout,counts:Map<String,Int>,note:String){
+    enum class Tone { SUCCESS, WARNING, DANGER, NEUTRAL }
+    data class Metric(val title:String,val count:Int,val tone:Tone)
+    private fun toneColor(tone:Tone):Int=when(tone){
+        Tone.SUCCESS->t.success;Tone.WARNING->t.warning;Tone.DANGER->t.danger;Tone.NEUTRAL->t.secondary
+    }
+    /** Xhongguo's compact two-column metrics; stack at narrow width or large font. */
+    fun metrics(group:LinearLayout,values:List<Metric>,note:String){
         if(note.isNotBlank())group.addView(t.pageSummary(note))
-        counts.forEach{(label,count)->line(group,label,count.toString()+" 项","status")}
+        for(pair in values.chunked(if(t.metricsStacked)1 else 2)){
+            val row=t.row()
+            for(metric in pair){
+                val tile=t.row().apply{
+                    setPadding(t.dp(12),t.dp(6),t.dp(12),t.dp(6))
+                    addView(t.label(metric.title,12,t.secondary),LinearLayout.LayoutParams(0,-2,1f))
+                    addView(t.label(metric.count.coerceAtLeast(0).toString(),16,toneColor(metric.tone),true))
+                }
+                row.addView(tile,LinearLayout.LayoutParams(0,-2,1f))
+            }
+            if(pair.size==1&&!t.metricsStacked)row.addView(View(ctx),LinearLayout.LayoutParams(0,0,1f))
+            group.addView(row,LinearLayout.LayoutParams(-1,-2))
+        }
+    }
+    /** Explicit labels retain their meaning; unknown/config-only counts are never reported as registered. */
+    fun statusCounts(group:LinearLayout,counts:Map<String,Int>,note:String){
+        metrics(group,counts.map{(label,count)->Metric(label,count,when(label){
+            "已注册","已观察","有操作证据"->Tone.SUCCESS
+            "部分支持","异常","已隔离"->Tone.WARNING
+            "不支持","注册失败"->Tone.DANGER
+            else->Tone.NEUTRAL
+        })},note)
     }
     data class EvidenceGroup(val title:String,val entries:List<CommonDetailDialogs.Detail>)
-    /** Keep expansion local to the status view; no transport or host knowledge in UI. */
-    fun evidenceGroups(group:LinearLayout,groups:List<EvidenceGroup>){
-        val ui=CommonUiComponents(t)
+    class EvidenceExpansion {
         var expanded:String?=null
+        internal var last:List<EvidenceGroup>?=null
+        internal var target:java.lang.ref.WeakReference<LinearLayout>?=null
+    }
+    private val expansion=EvidenceExpansion()
+    /** Preserve selected group and avoid rebuilding an unchanged evidence snapshot. */
+    fun evidenceGroups(group:LinearLayout,groups:List<EvidenceGroup>){
+        evidenceGroups(group,groups,expansion)
+    }
+    fun evidenceGroups(group:LinearLayout,groups:List<EvidenceGroup>,state:EvidenceExpansion){
+        if(state.target?.get()===group&&state.last==groups)return
+        state.target=java.lang.ref.WeakReference(group);state.last=groups.map{it.copy(entries=it.entries.toList())}
+        if(groups.none{it.title==state.expanded})state.expanded=null
+        val ui=CommonUiComponents(t)
         fun render(){
             group.removeAllViews()
             groups.forEach{g->
-                val open=expanded==g.title
+                val open=state.expanded==g.title
                 ui.divider(group)
                 group.addView(ui.groupRow(g.title,"status",open,t.label(g.entries.size.toString(),12,t.secondary),""){
-                    expanded=if(open)null else g.title;render()
+                    state.expanded=if(open)null else g.title;render()
                 })
                 if(open){
                     val body=ui.expandedBody(group)

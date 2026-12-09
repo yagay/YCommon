@@ -37,3 +37,5 @@ Reusable settings panel container with caller-owned keys and content; optional r
 Standalone dashboards use `CommonSystemBars` via `CommonCatalogHost.useDashboardLayout`. The full root paints the selected theme's page color under transparent system bars. Both gesture and three-button navigation share the same policy, with one inset owner and attached-decor icon contrast updates. Do not call the legacy `UiTheme.window` on these windows.
 
 The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColor(theme)` while the app navigation is visible, otherwise the page color. The status bar stays page-colored; actual navigation insets drive the painted region, not the keyboard height. This replaces the initial 0.2.19 single-color backdrop.
+
+`CommonDashboardCards.metrics` renders explicitly typed counts with narrow-screen fallback; `EvidenceExpansion` can be retained by a consumer across dashboard rebuilds. `CommonDashboardPages.standardTools` defines common section order without forcing unsupported operations. The home status pill uses observed evidence, not merely framework connectivity, for success styling.
