@@ -1,7 +1,6 @@
 package com.yagay.xhongguo.ui
 
 import android.content.SharedPreferences
-import java.util.function.Consumer
 
 /** One appearance policy/editor; consumers decide where the rows are placed and when to rebuild. */
 object CommonAppearance {
@@ -20,7 +19,7 @@ object CommonAppearance {
             Row("action_color","主题颜色","display",UiPalette.choice(theme.paletteId).name,Runnable{
                 CommonPaletteEditor.choose(theme,"主题颜色",theme.paletteId){id->
                     if(id==UiPalette.CUSTOM)CommonPaletteEditor.custom(theme,theme.customRgb){rgb,done->
-                        if(prefs.edit().putInt("ui_color",id).putInt("ui_custom_rgb",rgb).commit()){done();changed.run()}else failed.run()
+                        if(prefs.edit().putInt("ui_color",id).putInt("ui_custom_rgb",rgb).commit()){done.run();changed.run()}else failed.run()
                     }else set("ui_color",id)
                 }
             }),

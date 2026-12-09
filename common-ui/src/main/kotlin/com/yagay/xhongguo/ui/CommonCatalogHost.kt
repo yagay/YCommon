@@ -599,7 +599,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(!ruleReady(key)||saving)return@setOnClickListener
             val original=typedDraft[key]?:return@setOnClickListener
             editor.accept(original,Consumer{next->
-                if(!activity.isFinishing&&!activity.isDestroyed&&ruleReady(key)&&!saving&&typedDraft[key]==original&&typed(next)){
+                if(shell.isAttachedToWindow&&!activity.isFinishing&&!activity.isDestroyed&&ruleReady(key)&&!saving&&typedDraft[key]==original&&typed(next)){
                     setTypedValue(key,next);row.value(formatter.apply(next));favoriteRows[key]?.value(formatter.apply(next))
                 }
             })

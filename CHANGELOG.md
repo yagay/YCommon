@@ -105,3 +105,6 @@
 
 ## 0.2.23
 - Catalog supports typed host-validated settings, favorites and location. Validated writer lifecycle leaves native validation in the consumer. CommonAppearance owns theme, density, palette and reset actions.
+
+## 0.2.24
+- Correct custom color Runnable invocation and reject callbacks from detached catalog views.
