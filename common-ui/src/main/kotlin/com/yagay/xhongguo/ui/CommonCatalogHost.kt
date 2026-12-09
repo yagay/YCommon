@@ -192,34 +192,18 @@ class CommonCatalogHost @JvmOverloads constructor(
         require(dashboard)
         intro.removeAllViews()
         val cards=CommonDashboardCards(theme,intro)
-        val hero=cards.hero()
-        val row=theme.row()
-        if(icon!=0)row.addView(ImageView(activity).apply{setImageResource(icon);scaleType=ImageView.ScaleType.FIT_CENTER;contentDescription=name},
-            LinearLayout.LayoutParams(theme.dp(48),theme.dp(48)).apply{marginEnd=theme.dp(14)})
-        val identity=theme.column()
-        identity.addView(theme.label(name,20,theme.text,true))
-        identity.addView(theme.label(version,12,theme.secondary))
-        row.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
-        hero.addView(row,LinearLayout.LayoutParams(-1,-2));heroSwitch=row
-        hero.addView(theme.row().apply{
-            setPadding(0,theme.dp(13),0,0)
-            val pill=theme.pill(status,if(connected&&detailedClient==null)theme.accent else theme.warning);statusLabel=pill;addView(pill)
-        })
-        saveLabel=theme.label("",12,theme.secondary).apply{visibility=View.GONE}
-        hero.addView(saveLabel)
-        cards.heading("运行概况")
-        val overview=cards.card()
-        val header=theme.column();statusCard=header;overview.addView(header)
         val client=detailedClient
-        if(client!=null)renderDetailedClient(header,client,status,connected,false)
-        else cards.clientHeader(header,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
-        cards.line(overview,if(detailedClient!=null)"参考适配版本" else if(compactDashboard)"适配状态" else "适配版本",hostVersion,"status")
-        cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
-        cards.heading("快捷操作")
-        val shortcuts=if(compactDashboard&&detailedClient==null)listOf(Triple("打开"+host,"play",{open.run()}))
-            else listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()}))
-        cards.quickActions(shortcuts)
-        if(detailedClient!=null){updateRow=cards.card()}else cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
+        val actions=if(compactDashboard&&client==null)listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open))
+            else listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open),
+                CommonDashboardPages.Action("重新启动"+host,"","refresh",false,restart),CommonDashboardPages.Action("导出日志","","file",false,export))
+        val footer=if(client!=null)null else CommonDashboardPages.Action("刷新连接","重新读取框架连接状态","refresh",false,refresh)
+        val slots=CommonDashboardPages.home(cards,name,version,icon,status,
+            if(connected&&client==null)theme.accent else theme.warning,
+            if(client!=null)"参考适配版本" else if(compactDashboard)"适配状态" else "适配版本",hostVersion,
+            Runnable{select(2)},actions,footer)
+        heroSwitch=slots.masterRow;statusLabel=slots.statusLabel;saveLabel=slots.saveLabel;statusCard=slots.client
+        if(client!=null){renderDetailedClient(slots.client,client,status,connected,false);updateRow=slots.footer}
+        else{cards.clientHeader(slots.client,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning);updateRow=null}
     }
     /** Full dashboard shared with Xhongguo's layout; keeps the legacy compact API unchanged. */
     fun detailedDashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,

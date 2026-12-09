@@ -99,3 +99,6 @@
 
 ## 0.2.21
 - Shared Xhongguo-style responsive status metrics, explicit evidence expansion state, unchanged-snapshot deduplication, home evidence pill tint, stable tools section ordering, and tab motion. Configuration-only metrics remain distinct from actual Hook evidence.
+
+## 0.2.22
+- Extract complete shared home renderer and reusable device/client status sections, including multiple-client support and optional connection row. Keep host-specific master callbacks, evidence and updater policy.

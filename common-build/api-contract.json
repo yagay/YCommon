@@ -254,7 +254,10 @@
     "com.yagay.xhongguo.ui.CommonDashboardPages": [
       "status(",
       "tools(",
-      "standardTools("
+      "standardTools(",
+      "home(",
+      "statusDevice(",
+      "statusClient("
     ],
     "com.yagay.xhongguo.ui.CommonSystemBars": [
       "bind(",

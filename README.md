@@ -39,3 +39,5 @@ Standalone dashboards use `CommonSystemBars` via `CommonCatalogHost.useDashboard
 The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColor(theme)` while the app navigation is visible, otherwise the page color. The status bar stays page-colored; actual navigation insets drive the painted region, not the keyboard height. This replaces the initial 0.2.19 single-color backdrop.
 
 `CommonDashboardCards.metrics` renders explicitly typed counts with narrow-screen fallback; `EvidenceExpansion` can be retained by a consumer across dashboard rebuilds. `CommonDashboardPages.standardTools` defines common section order without forcing unsupported operations. The home status pill uses observed evidence, not merely framework connectivity, for success styling.
+
+`CommonDashboardPages.home` now owns the full hero, overview, shortcuts and footer layout. `statusDevice` and `statusClient` can also be called by multi-client consumers. `CommonCatalogHost` delegates to the same renderer.

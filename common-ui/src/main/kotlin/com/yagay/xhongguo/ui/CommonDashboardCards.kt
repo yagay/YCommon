@@ -26,6 +26,9 @@ open class CommonDashboardCards(val theme: UiTheme, private val hostContainer: L
     }
     /** Shared full client summary, reused by Home and Status. */
     fun clientSummary(group:LinearLayout,name:String,packageName:String,installed:Boolean,version:String,compatibility:String,status:String,connected:Boolean,observed:Boolean){
+        clientSummary(group,name,packageName,installed,version,compatibility,status,connected,observed,true)
+    }
+    fun clientSummary(group:LinearLayout,name:String,packageName:String,installed:Boolean,version:String,compatibility:String,status:String,connected:Boolean,observed:Boolean,showConnection:Boolean){
         val block=t.column().apply {
             setPadding(t.dp(t.metrics.horizontalInset),t.dp(t.metrics.rowVertical),t.dp(t.metrics.horizontalInset),t.dp(t.metrics.rowVertical))
         }
@@ -39,7 +42,7 @@ open class CommonDashboardCards(val theme: UiTheme, private val hostContainer: L
             block.addView(t.label(compatibility,12,t.secondary))
         }
         block.addView(t.label(packageName,12,t.secondary).apply{setPadding(0,t.dp(3),0,0)})
-        block.addView(t.label(if(connected)status else "LSPosed 未连接",12,t.secondary))
+        if(showConnection)block.addView(t.label(if(connected)status else "LSPosed 未连接",12,t.secondary))
     }
     /** Same action row and separators for the module tools and status pages. */
     fun action(group:LinearLayout,title:String,summary:String,icon:String,danger:Boolean,action:Runnable?){

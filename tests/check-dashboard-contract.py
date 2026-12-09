@@ -13,3 +13,6 @@ assert 'fun updateDashboardClient(' in host
 assert 'fun standardTools(' in pages
 assert 'Section("配置管理",config),\n            Section("诊断工具",diagnostic),Section("关于与支持",support),Section("进程管理",process)' in pages
 print('Common dashboard layout and state contract checks passed')
+
+assert 'fun home(' in pages and 'fun statusDevice(' in pages and 'fun statusClient(' in pages
+assert 'CommonDashboardPages.home(cards,name,version,icon,status,' in host
