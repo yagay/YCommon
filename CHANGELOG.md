@@ -108,3 +108,6 @@
 
 ## 0.2.24
 - Correct custom color Runnable invocation and reject callbacks from detached catalog views.
+
+## 0.2.25
+- Common bounded runtime evidence snapshot format, current-package/build validation, explicit Root fallback, and shared feature status names/counter descriptions.

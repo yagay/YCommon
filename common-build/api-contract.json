@@ -686,6 +686,13 @@
     "com.yagay.hook.CommonEarlyConfig": [
       "flag(",
       "text("
+    ],
+    "com.yagay.hook.CommonRuntimeSnapshot": [
+      "encode(",
+      "parse(",
+      "readRoot(",
+      "title(",
+      "describe("
     ]
   }
 }

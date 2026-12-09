@@ -43,3 +43,5 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 `CommonDashboardPages.home` now owns the full hero, overview, shortcuts and footer layout. `statusDevice` and `statusClient` can also be called by multi-client consumers. `CommonCatalogHost` delegates to the same renderer.
 
 `managedValue` and `draftChanges` allow a typed catalog consumer to use its original validated writer. `CommonAppearance.rows` provides reusable settings actions; the consumer owns persistence scope and UI rebuild.
+
+`CommonRuntimeSnapshot` provides a content-free runtime snapshot for consumers with no framework evidence bridge. The consumer explicitly chooses a Root read of a known current-user host directory. Host/build and timestamp are validated; records are historical evidence rather than a live-effect guarantee.
