@@ -89,6 +89,11 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val evidenceNotes=LinkedHashMap<String,String>()
     private var statusLabel:TextView?=null
     private var statusCard:LinearLayout?=null
+    private var detailedClient:DashboardClient?=null
+    private var dashboardRefresh:Runnable?=null
+    private var updateRow:LinearLayout?=null
+    private var updateAction:Runnable?=null
+    data class DashboardClient(val name:String,val packageName:String,val installed:Boolean,val version:String,val compatibility:String)
     private val directGroups=HashSet<String>()
     private val groupCounters=LinkedHashMap<String,TextView>()
     private val categoryCounters=LinkedHashMap<String,TextView>()
@@ -182,18 +187,52 @@ class CommonCatalogHost @JvmOverloads constructor(
         cards.heading("运行概况")
         val overview=cards.card()
         val header=theme.column();statusCard=header;overview.addView(header)
-        cards.clientHeader(header,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
-        cards.line(overview,if(compactDashboard)"适配状态" else "适配版本",hostVersion,"status")
+        val client=detailedClient
+        if(client!=null)renderDetailedClient(header,client,status,connected,false)
+        else cards.clientHeader(header,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning)
+        cards.line(overview,if(detailedClient!=null)"参考适配版本" else if(compactDashboard)"适配状态" else "适配版本",hostVersion,"status")
         cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={select(2)})
         cards.heading("快捷操作")
-        val shortcuts=if(compactDashboard)listOf(Triple("打开"+host,"play",{open.run()}))
+        val shortcuts=if(compactDashboard&&detailedClient==null)listOf(Triple("打开"+host,"play",{open.run()}))
             else listOf(Triple("打开"+host,"play",{open.run()}),Triple("重新启动"+host,"refresh",{restart.run()}),Triple("导出日志","file",{export.run()}))
         cards.quickActions(shortcuts)
-        cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
+        if(detailedClient!=null){updateRow=cards.card()}else cards.line(cards.card(),"刷新连接","重新读取框架连接状态","refresh",action={refresh.run()})
+    }
+    /** Full dashboard shared with Xhongguo's layout; keeps the legacy compact API unchanged. */
+    fun detailedDashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
+        client:DashboardClient,reference:String,open:Runnable,restart:Runnable,export:Runnable,
+        refresh:Runnable,checkUpdate:Runnable,updateStatus:String){
+        detailedClient=client;dashboardRefresh=refresh;updateAction=checkUpdate
+        dashboardHome(name,version,icon,status,connected,client.name,reference,open,restart,export,refresh)
+        updateToolbar()
+        updateDashboardUpdate(updateStatus)
+    }
+    private fun renderDetailedClient(card:LinearLayout,client:DashboardClient,status:String,connected:Boolean,observed:Boolean){
+        card.removeAllViews()
+        val block=theme.column().apply{
+            setPadding(theme.dp(theme.metrics.horizontalInset),theme.dp(theme.metrics.rowVertical),theme.dp(theme.metrics.horizontalInset),theme.dp(theme.metrics.rowVertical))
+        }
+        card.addView(block,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,theme.dp(4),0,theme.dp(4))})
+        val row=theme.row()
+        row.addView(theme.label(client.name,15,theme.text,true),LinearLayout.LayoutParams(0,-2,1f))
+        row.addView(theme.pill(if(!client.installed)"未安装／无法读取" else if(observed)"已观察" else "待验证",if(observed&&client.installed)theme.success else if(client.installed)theme.warning else theme.secondary))
+        block.addView(row)
+        if(client.installed){
+            block.addView(theme.label("当前版本 "+client.version,13,theme.text).apply{setPadding(0,theme.dp(7),0,0)})
+            block.addView(theme.label(client.compatibility,12,theme.secondary))
+        }
+        block.addView(theme.label(client.packageName,12,theme.secondary).apply{setPadding(0,theme.dp(3),0,0)})
+        block.addView(theme.label(if(connected)status else "LSPosed 未连接",12,theme.secondary))
+    }
+    fun updateDashboardUpdate(status:String){
+        val group=updateRow?:return
+        val action=updateAction?:return
+        group.removeAllViews()
+        CommonDashboardCards(theme,group).line(group,"检查更新",status,"refresh",action={action.run()})
     }
     fun updateDashboardStatus(host:String,status:String,connected:Boolean,observed:Boolean){
         statusLabel?.apply{text=status;setTextColor(if(observed)theme.success else theme.warning)}
-        statusCard?.let{card->card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}
+        statusCard?.let{card->val client=detailedClient;if(client!=null)renderDetailedClient(card,client,status,connected,observed) else {card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}}
     }
     fun defaultFavorites(keys:Collection<String>){defaultFavorites=keys.toSet()}
     fun featureMeta(key:String,searchAliases:String,notice:String){
@@ -228,6 +267,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val title=when(selected){0->dashboardTitle;1->categories[page]?.title?:"功能设置";2->"运行状态";else->"模块工具"}
         val back: (()->Unit)?=if(feature&&page!=null){{back();Unit}} else null
         val action=when{
+            selected==0&&dashboardRefresh!=null->theme.action("刷新"){dashboardRefresh?.run()}
             feature&&page==null->theme.action("搜索"){showSearch()}
             feature&&page!=null&&editingEnabled&&resetAction!=null&&categoryKeys(page!!).isNotEmpty()->theme.action("重置"){page?.let{resetAction?.accept(it)}}
             else->null
