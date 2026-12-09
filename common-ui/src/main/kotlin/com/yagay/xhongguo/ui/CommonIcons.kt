@@ -103,15 +103,16 @@ object CommonIcons {
             canvas.scale(size/24f,size/24f);canvas.drawPath(path,paint);canvas.restoreToCount(save)
         }
         private var tintList:ColorStateList?=null
-        private var tintMode=PorterDuff.Mode.SRC_IN
+        private var tintMode:PorterDuff.Mode?=PorterDuff.Mode.SRC_IN
         private var explicitFilter:ColorFilter?=null
         private fun applyTint(){
             val list=tintList
-            paint.colorFilter=explicitFilter ?: list?.let{PorterDuffColorFilter(it.getColorForState(state,it.defaultColor),tintMode)}
+            val mode=tintMode
+            paint.colorFilter=explicitFilter ?: if(mode!=null)list?.let{PorterDuffColorFilter(it.getColorForState(state,it.defaultColor),mode)} else null
             invalidateSelf()
         }
         override fun setTintList(tint:ColorStateList?){tintList=tint;applyTint()}
-        override fun setTintMode(tintMode:PorterDuff.Mode){this.tintMode=tintMode;applyTint()}
+        override fun setTintMode(tintMode:PorterDuff.Mode?){this.tintMode=tintMode;applyTint()}
         override fun isStateful():Boolean=tintList?.isStateful==true||super.isStateful()
         override fun onStateChange(state:IntArray):Boolean{applyTint();return true}
         override fun setAlpha(alpha:Int){paint.alpha=alpha;invalidateSelf()}

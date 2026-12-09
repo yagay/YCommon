@@ -123,3 +123,6 @@
 
 ## 0.2.29
 - Common category and action glyphs use 24dp standard / 20dp compact geometry; navigation remains 24dp. Keep existing touch targets and semantic aliases.
+
+## 0.2.30
+- Correct SDK 37 nullable tint mode signature and disabled-tint handling.
