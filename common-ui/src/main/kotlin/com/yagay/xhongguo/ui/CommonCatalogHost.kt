@@ -144,7 +144,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         saveBanner=theme.pageSummary("").apply{visibility=View.GONE}
         shell.addView(saveBanner,1,LinearLayout.LayoutParams(-1,-2))
         // Shared standalone window policy; floating host panels never use this route.
-        CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark)
+        CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark,nav,SharedNavigation.backgroundColor(theme))
         content(0).removeAllViews()
         content(0).addView(intro)
         content(0).addView(masterCard)
@@ -268,10 +268,12 @@ class CommonCatalogHost @JvmOverloads constructor(
         toolbar.removeAllViews()
         val feature=selected==1
         if(feature&&externalFeature!=null){
-            toolbar.visibility=View.GONE;nav.visibility=if(externalFeatureRoot)View.VISIBLE else View.GONE;return
+            toolbar.visibility=View.GONE;nav.visibility=if(externalFeatureRoot)View.VISIBLE else View.GONE
+            CommonSystemBars.refreshNavigationBackdrop(shell);return
         }
         toolbar.visibility=View.VISIBLE
         nav.visibility=if(feature&&(page!=null||searching))View.GONE else View.VISIBLE
+        CommonSystemBars.refreshNavigationBackdrop(shell)
         if(feature&&searching){
             val bar=theme.row().apply{setPadding(theme.dp(theme.pagePadding),theme.dp(4),theme.dp(theme.pagePadding),theme.dp(4))}
             bar.addView(components.iconButton("chevron-right","返回"){closeSearch()}.apply{rotation=180f},LinearLayout.LayoutParams(theme.dp(48),theme.dp(48)))

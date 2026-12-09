@@ -93,3 +93,6 @@
 
 ## 0.2.19
 - CommonSystemBars owns the standalone edge-to-edge window backdrop, system bar icon contrast and root insets. Disable the platform three-button contrast scrim; refresh on attach/focus. No host or floating-window policy changes.
+
+## 0.2.20
+- Match the system navigation inset to the visible app bottom navigation surface using the same shared color accessor. When app navigation is hidden, restore the page background. No duplicated inset or changes to floating host windows.

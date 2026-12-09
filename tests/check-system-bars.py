@@ -4,9 +4,18 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/xhongguo/ui'
 bars=(root/'CommonSystemBars.kt').read_text()
 host=(root/'CommonCatalogHost.kt').read_text()
-assert 'CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark)' in host
+assert 'CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark,nav,SharedNavigation.backgroundColor(theme))' in host
 assert 'CommonSystemBars.refresh(activity.window,shell,theme.page,theme.dark)' in host
-assert 'root.setBackgroundColor(page)' in bars
+assert 'root.background=background' in bars
+assert 'paint.color=page' in bars
+assert 'paint.color=navigationColor' in bars
+assert 'if(navigation?.visibility!=View.VISIBLE)return' in bars
+assert 'background.insets(nav.bottom,nav.left,nav.right,bars.top)' in bars
+assert 'WindowInsetsCompat.Type.navigationBars()' in bars
+assert host.count('CommonSystemBars.refreshNavigationBackdrop(shell)')==2
+nav=(root/'SharedNavigation.kt').read_text()
+assert 'backgroundColor(theme:UiTheme):Int=theme.surface' in nav
+assert 'ColorStateList.valueOf(backgroundColor(theme))' in nav
 assert 'window.setBackgroundDrawable(ColorDrawable(page))' in bars
 assert 'window.isNavigationBarContrastEnforced=false' in bars
 assert 'window.navigationBarColor=Color.TRANSPARENT' in bars

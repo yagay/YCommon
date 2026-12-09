@@ -1,6 +1,11 @@
 package com.yagay.xhongguo.ui
 
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.View
@@ -13,13 +18,18 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Standalone dashboard system bars, not an immersive-mode or host-window hook.
- * The full-window root paints theme.page under both transparent bars. Inset
+ * The full-window root paints the page under the status bar and the same surface
+ * as the visible app navigation under the system navigation bar. Inset
  * padding belongs only to that root; the three-button platform scrim is disabled.
  * Apply icon contrast only to an attached decor (API 37 PhoneWindow safety).
  */
 object CommonSystemBars {
     @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean){
-        root.setBackgroundColor(page)
+        bind(window,root,page,dark,null,page)
+    }
+    @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean,navigation:View?,navigationColor:Int){
+        val background=NavigationBackdrop(page,navigationColor,navigation)
+        root.background=background
         // No controller access at setup time. The root may not yet be attached.
         WindowCompat.setDecorFitsSystemWindows(window,false)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -28,6 +38,8 @@ object CommonSystemBars {
             val bars=insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime=insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left,bars.top,bars.right,maxOf(bars.bottom,ime.bottom))
+            val nav=insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            background.insets(nav.bottom,nav.left,nav.right,bars.top)
             insets
         }
         val listener=object:View.OnAttachStateChangeListener {
@@ -49,6 +61,39 @@ object CommonSystemBars {
         root.addOnAttachStateChangeListener(listener)
         if(root.isAttachedToWindow)listener.onViewAttachedToWindow(root)
     }
+    /** Only changes painting, never padding, so route transitions do not double insets. */
+    @JvmStatic fun refreshNavigationBackdrop(root:View){
+        (root.background as? NavigationBackdrop)?.invalidateSelf()
+    }
+    private class NavigationBackdrop(private val page:Int,private val navigationColor:Int,
+        private val navigation:View?):Drawable(){
+        private val paint=Paint()
+        private var bottom=0
+        private var left=0
+        private var right=0
+        private var top=0
+        private var opacity=255
+        fun insets(bottom:Int,left:Int,right:Int,top:Int){
+            if(this.bottom==bottom&&this.left==left&&this.right==right&&this.top==top)return
+            this.bottom=bottom;this.left=left;this.right=right;this.top=top
+            invalidateSelf()
+        }
+        override fun draw(canvas:Canvas){
+            val b=bounds
+            paint.color=page;paint.alpha=opacity
+            canvas.drawRect(b,paint)
+            if(navigation?.visibility!=View.VISIBLE)return
+            paint.color=navigationColor;paint.alpha=opacity
+            if(bottom>0)canvas.drawRect(b.left.toFloat(),(b.bottom-bottom).coerceAtLeast(b.top).toFloat(),b.right.toFloat(),b.bottom.toFloat(),paint)
+            val start=(b.top+top).coerceAtMost(b.bottom).toFloat()
+            if(left>0)canvas.drawRect(b.left.toFloat(),start,(b.left+left).coerceAtMost(b.right).toFloat(),b.bottom.toFloat(),paint)
+            if(right>0)canvas.drawRect((b.right-right).coerceAtLeast(b.left).toFloat(),start,b.right.toFloat(),b.bottom.toFloat(),paint)
+        }
+        override fun setAlpha(alpha:Int){opacity=alpha.coerceIn(0,255);invalidateSelf()}
+        override fun setColorFilter(filter:ColorFilter?){paint.colorFilter=filter;invalidateSelf()}
+        @Suppress("DEPRECATION")
+        override fun getOpacity():Int=if(opacity==255)PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
+    }
     @Suppress("DEPRECATION")
     private fun backdrop(window:Window,page:Int){
         window.setBackgroundDrawable(ColorDrawable(page))
@@ -69,6 +114,7 @@ object CommonSystemBars {
         if(!decor.isAttachedToWindow||root.rootView!==decor.rootView)return
         runCatching{
             backdrop(window,page)
+            refreshNavigationBackdrop(root)
             val controller=WindowCompat.getInsetsController(window,decor)
             controller.isAppearanceLightStatusBars=!dark
             controller.isAppearanceLightNavigationBars=!dark

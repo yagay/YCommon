@@ -9,6 +9,7 @@ import com.google.android.material.navigation.NavigationBarView
 
 /** Shared Material 3 navigation factory; applications supply only route IDs and icons. */
 object SharedNavigation {
+    @JvmStatic fun backgroundColor(theme:UiTheme):Int=theme.surface
     @JvmStatic fun create(context:Context,theme:UiTheme,ids:IntArray,icons:IntArray,select:(Int)->Unit):BottomNavigationView {
         return create(context,theme,ids,icons,arrayOf("首页","功能","状态","工具"),select)
     }
@@ -31,7 +32,7 @@ object SharedNavigation {
     }
     @JvmStatic fun render(navigation:BottomNavigationView,theme:UiTheme,selectedId:Int){
         val colors=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(theme.accent,theme.secondary))
-        navigation.backgroundTintList=ColorStateList.valueOf(theme.surface)
+        navigation.backgroundTintList=ColorStateList.valueOf(backgroundColor(theme))
         navigation.itemIconTintList=colors
         navigation.itemTextColor=colors
         navigation.itemActiveIndicatorColor=ColorStateList.valueOf(theme.accentSoft)

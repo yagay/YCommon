@@ -7,7 +7,8 @@
     ],
     "com.yagay.xhongguo.ui.SharedNavigation": [
       "create(",
-      "render("
+      "render(",
+      "backgroundColor("
     ],
     "com.yagay.xhongguo.ui.CommonSettingsPage": [
       "content(",
@@ -255,7 +256,8 @@
     ],
     "com.yagay.xhongguo.ui.CommonSystemBars": [
       "bind(",
-      "refresh("
+      "refresh(",
+      "refreshNavigationBackdrop("
     ]
   },
   "hook": {
