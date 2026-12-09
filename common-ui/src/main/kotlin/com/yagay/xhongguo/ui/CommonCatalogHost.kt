@@ -99,6 +99,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val categoryCounters=LinkedHashMap<String,TextView>()
     private var catalogReady=false
     private val cleanupKeys=HashSet<String>()
+    private var listCheckboxKeys:Set<String>?=null
     private val summaries=LinkedHashMap<String,String>()
     private val intro=theme.column()
     private val masterCard=theme.column()
@@ -239,6 +240,12 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun openCategory(id:String){select(1);openPage(id)}
     fun categorySection(id:String,section:String){categorySections[id]=section;refreshIndex()}
     fun cleanupKeys(keys:Collection<String>){require(items.isEmpty());cleanupKeys.addAll(keys)}
+    /** Independent of batch/count eligibility. A saved favorite always uses a standard switch. */
+    fun checkboxKeys(keys:Collection<String>){require(items.isEmpty());listCheckboxKeys=keys.toSet()}
+    private fun checkbox(key:String,favorite:Boolean=false)=CommonCatalogPresentation.checkbox(dashboard,key in (listCheckboxKeys?:cleanupKeys),favorite,key==masterKey)
+    private fun counted(values:Collection<Item>)=values.filter{it.control!=null&&supports(it.key)&&(!dashboard||it.key in cleanupKeys)}
+    private fun explanation(item:Item)=listOf(item.description,metadata[item.key].orEmpty(),evidenceNotes[item.key].orEmpty()).filter{it.isNotBlank()}.distinct().joinToString("\n\n")
+    private fun explainSetting(key:String,title:String,description:String){explain(title,items[key]?.let(::explanation)?:description)}
     private fun updateToolbar(){
         if(!dashboard)return
         toolbar.removeAllViews()
@@ -308,11 +315,12 @@ class CommonCatalogHost @JvmOverloads constructor(
                 state==com.yagay.common.CommonSettingRules.Availability.UNSUPPORTED->"当前版本不支持 · 原配置保留"
                 !ready->"需开启上级功能 · 原配置保留"
                 state==com.yagay.common.CommonSettingRules.Availability.PARTIAL->"部分适配 · 实际效果待验证"
-                else->metadata[item.key].orEmpty()
+                else->if(!dashboard||metadata[item.key].orEmpty().contains("重启"))metadata[item.key].orEmpty() else ""
             }
-            val summary=if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key].orEmpty()
-            val description=listOf(summary,note,evidenceNotes[item.key].orEmpty()).filter{it.isNotBlank()}.distinct().joinToString("\n")
-            rowBindings[item.key]?.detail(description);favoriteRows[item.key]?.detail(description)
+            val summary=summaries[item.key].orEmpty()
+            val evidence=evidenceNotes[item.key].orEmpty()
+            rowBindings[item.key]?.detail(CommonCatalogPresentation.detail(checkbox(item.key),false,summary,item.description,note,evidence))
+            favoriteRows[item.key]?.detail(CommonCatalogPresentation.detail(false,true,summary,item.description,note,evidence))
             item.view.alpha=if(ready)1f else .85f
         }
         bulkRefresh.forEach{it()}
@@ -352,7 +360,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         require(id.isNotBlank()&&id !in categories)
         val view=theme.column()
         if(!dashboard)view.addView(components.toolbar(title,{openPage(null)},null))
-        view.addView(theme.pageSummary(summary+" · 数字为已选择/可选项"))
+        if(summary.isNotBlank())view.addView(theme.pageSummary(summary))
         val card=components.card(view)
         content(1).addView(view,LinearLayout.LayoutParams(-1,-2));view.visibility=View.GONE
         categories[id]=Category(id,title,summary,icon,view,card)
@@ -409,8 +417,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         val open=positions.group(scope(g))==g.id
         g.body.visibility=if(open)View.VISIBLE else View.GONE
         g.header.removeAllViews()
-        val counted=items.values.filter{it.group===g&&it.control!=null}
-        val count=if(dashboard&&counted.isEmpty())null else theme.counter(open).apply{text=counts(counted)}
+        val eligible=counted(items.values.filter{it.group===g})
+        val count=if(dashboard&&eligible.isEmpty())null else theme.counter(open).apply{text=counts(eligible)}
         groupCounters.remove(g.id);if(count!=null)groupCounters[g.id]=count
         g.header.addView(CommonGroupRenderer.header(theme,CommonGroupDescriptor(g.id,g.title,g.summary,g.icon),open,count){
             val target=frames[g.route].scroll;val root=content(g.route)
@@ -452,7 +460,10 @@ class CommonCatalogHost @JvmOverloads constructor(
             childCards.forEach{(parent,card)->
                 card.removeAllViews()
                 categories.values.filter{categoryParents[it.id]==parent&&available(it.id)}.forEach{c->
-                    components.divider(card);card.addView(components.navigationRow(c.title,c.summary,c.icon,null){openPage(c.id)})
+                    val eligible=counted(categoryItems(c.id))
+                    val count=if(eligible.isEmpty())null else theme.counter().apply{text=counts(eligible)}
+                    if(count!=null)categoryCounters[c.id]=count
+                    components.divider(card);card.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
                 }
                 card.visibility=if(card.childCount==0)View.GONE else View.VISIBLE
             }
@@ -462,7 +473,7 @@ class CommonCatalogHost @JvmOverloads constructor(
                 val card=components.card(featureIndex)
                 list.forEach{c->
                     components.divider(card)
-                    val eligible=categoryItems(c.id).filter{it.key in cleanupKeys}
+                    val eligible=counted(categoryItems(c.id))
                     val count=if(eligible.isNotEmpty())theme.counter().apply{text=counts(eligible)} else null
                     if(count!=null)categoryCounters[c.id]=count
                     card.addView(components.navigationRow(c.title,c.summary,c.icon,count){openPage(c.id)})
@@ -491,12 +502,13 @@ class CommonCatalogHost @JvmOverloads constructor(
             }
             return button
         }
-        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact||dashboard&&key in cleanupKeys,if(dashboard)parent is SettingsSectionRenderer.Body else g!=null)
-        val button=row.booleanControl(dashboard&&key in cleanupKeys,title)
+        val compactChoice=checkbox(key)
+        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact||compactChoice,if(dashboard)parent is SettingsSectionRenderer.Body else g!=null)
+        val button=row.booleanControl(compactChoice,title)
         if(!supports(key)){button.isChecked=checked;button.isEnabled=false;return button}
-        row.detail(if(dashboard&&key in cleanupKeys)"" else summary);row.value("")
-        if(!dashboard||key !in cleanupKeys&&key!=masterKey&&(summary.isNotBlank()||title.contains("实验")))row.infoButton("功能说明"){explain(title,description)}
-        row.row.setOnLongClickListener{explain(title,description);true}
+        row.detail(if(compactChoice)"" else summary);row.value("")
+        if(!dashboard||!compactChoice)row.infoButton(title+"的说明"){explainSetting(key,title,description)}
+        row.row.setOnLongClickListener{explainSetting(key,title,description);true}
         button.isChecked=checked
         row.row.setOnClickListener{if(button.isEnabled)button.isChecked=!button.isChecked}
         val target=if(parent===content(0)&&key==masterKey){
@@ -640,8 +652,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun updateCounts(){
         if(!catalogReady){groups.values.forEach(::renderHeader);refreshIndex()}
         else {
-            groupCounters.forEach{(id,view)->val group=groups[id];val next=counts(items.values.filter{it.group===group});if(view.text.toString()!=next)view.text=next}
-            categoryCounters.forEach{(id,view)->val next=counts(categoryItems(id).filter{!dashboard||it.key in cleanupKeys});if(view.text.toString()!=next)view.text=next}
+            groupCounters.forEach{(id,view)->val group=groups[id];val next=counts(counted(items.values.filter{it.group===group}));if(view.text.toString()!=next)view.text=next}
+            categoryCounters.forEach{(id,view)->val next=counts(counted(categoryItems(id)));if(view.text.toString()!=next)view.text=next}
         }
         refreshRules()
     }
@@ -685,16 +697,16 @@ class CommonCatalogHost @JvmOverloads constructor(
         val card=components.card(favorites)
         val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&!compactDashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
-            val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact||dashboard&&item.key in cleanupKeys,false)
-            val mirror=row.booleanControl(dashboard&&item.key in cleanupKeys,item.title);mirror.isChecked=item.control!!.isChecked
-            row.detail(if(dashboard&&item.key in cleanupKeys)"" else summaries[item.key]?:item.description);row.value("")
-            if(!dashboard||item.key !in cleanupKeys&&item.key!=masterKey&&(!summaries[item.key].isNullOrBlank()||item.title.contains("实验")))row.infoButton("功能说明"){explain(item.title,item.description)}
-            row.row.setOnLongClickListener{explain(item.title,item.description);true}
+            val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact,false)
+            val mirror=row.booleanControl(false,item.title);mirror.isChecked=item.control!!.isChecked
+            row.detail(summaries[item.key].orEmpty().ifBlank{item.description});row.value("")
+            row.infoButton(item.title+"的说明"){explainSetting(item.key,item.title,item.description)}
+            row.row.setOnLongClickListener{explainSetting(item.key,item.title,item.description);true}
             mirror.setOnCheckedChangeListener{_,value->if(!binding)item.control.isChecked=value}
-            row.row.setOnClickListener{if(dashboard&&item.key==masterKey){if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked}else reveal(item)};favoriteControls[item.key]=mirror;favoriteRows[item.key]=row;mirror.isEnabled=item.control.isEnabled
+            row.row.setOnClickListener{if(mirror.isEnabled)mirror.isChecked=!mirror.isChecked};favoriteControls[item.key]=mirror;favoriteRows[item.key]=row;mirror.isEnabled=item.control.isEnabled
             components.divider(card);card.addView(row.row)
         }
-        components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在常用功能的设置","settings"){chooseFavorites()})
+        components.divider(card);card.addView(components.actionRow("管理常用功能","选择固定在常用功能的设置","tune"){chooseFavorites()})
         refreshRules()
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}

@@ -1,3 +1,8 @@
+## 0.2.16
+
+- Separate favorite switches, ordinary switches and cleanup-list checkboxes; independent checkbox/count/bulk policy, aligned explanations, and direct favorite toggling. Keep feature notices in explanations; preserve unsupported/dependency/restart state.
+- Add child-category counters, omit irrelevant count hints, and support semantic category icons/aliases.
+
 ## 0.2.13
 
 - Direct titled page sections, duplicate-key and structural reachability checks, stale text editor guards, guarded asynchronous writes and contextual retry action.

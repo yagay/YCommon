@@ -6,7 +6,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.view.View
 
-class UiIcon(context: Context, private val kind: String, tint: Int, private val visualDp:Int?=null) : View(context) {
+class UiIcon(context: Context, kind: String, tint: Int, private val visualDp:Int?=null) : View(context) {
+    private val kind=CommonCatalogPresentation.icon(kind)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = tint; style = Paint.Style.STROKE; strokeWidth = 1.8f
         strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
@@ -28,6 +29,31 @@ class UiIcon(context: Context, private val kind: String, tint: Int, private val 
         val s=size/24f
         canvas.save(); canvas.translate((width - 24*s)/2, (height - 24*s)/2); canvas.scale(s,s)
         when (kind) {
+            "shield" -> canvas.drawPath(Path().apply {
+                moveTo(12f,2.8f);lineTo(20f,6f);lineTo(20f,12f);quadTo(19f,18f,12f,21f);quadTo(5f,18f,4f,12f);lineTo(4f,6f);close()
+                moveTo(8.5f,12f);lineTo(11f,14.5f);lineTo(16f,9.5f)
+            },paint)
+            "filter" -> canvas.drawPath(Path().apply {
+                moveTo(3f,4f);lineTo(21f,4f);lineTo(14f,12f);lineTo(14f,20f);lineTo(10f,18f);lineTo(10f,12f);close()
+            },paint)
+            "text" -> {
+                canvas.drawLine(4f,5f,20f,5f,paint);canvas.drawLine(12f,5f,12f,20f,paint)
+                canvas.drawLine(8f,20f,16f,20f,paint);canvas.drawLine(4f,5f,4f,8f,paint);canvas.drawLine(20f,5f,20f,8f,paint)
+            }
+            "book" -> canvas.drawPath(Path().apply{
+                moveTo(12f,6f);quadTo(7f,3f,3f,5f);lineTo(3f,19f);quadTo(7f,17f,12f,20f);quadTo(17f,17f,21f,19f);lineTo(21f,5f);quadTo(17f,3f,12f,6f);lineTo(12f,20f)
+            },paint)
+            "message-circle" -> canvas.drawPath(Path().apply{
+                moveTo(20.5f,11f);cubicTo(20.5f,16f,16f,19.5f,12f,19.5f);lineTo(9f,19f);lineTo(4f,21f);lineTo(5f,16f);cubicTo(0f,8f,7f,3f,12f,3f);cubicTo(17f,3f,20.5f,6f,20.5f,11f);close()
+            },paint)
+            "video" -> {
+                canvas.drawRoundRect(3f,6f,15f,18f,2f,2f,paint)
+                canvas.drawPath(Path().apply{moveTo(15f,10f);lineTo(21f,6.5f);lineTo(21f,17.5f);lineTo(15f,14f)},paint)
+            }
+            "user" -> {
+                canvas.drawCircle(12f,7f,4f,paint)
+                canvas.drawPath(Path().apply{moveTo(4f,21f);lineTo(4f,19f);quadTo(4f,14f,12f,14f);quadTo(20f,14f,20f,19f);lineTo(20f,21f)},paint)
+            }
             "search" -> { canvas.drawCircle(10.5f,10.5f,6.5f,paint);canvas.drawLine(15.2f,15.2f,21f,21f,paint) }
             "close" -> { canvas.drawLine(5f,5f,19f,19f,paint);canvas.drawLine(19f,5f,5f,19f,paint) }
             "chevron-down", "chevron-up", "chevron-right" -> {

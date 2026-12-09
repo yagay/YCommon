@@ -185,7 +185,8 @@
       "pageSection(",
       "unreachableSettingKeys(",
       "setWriteGuard(",
-      "onRetrySave("
+      "onRetrySave(",
+      "checkboxKeys("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -236,6 +237,11 @@
     "com.yagay.common.CommonReleaseCheck": [
       "compare(",
       "check("
+    ],
+    "com.yagay.xhongguo.ui.CommonCatalogPresentation": [
+      "checkbox(",
+      "detail(",
+      "icon("
     ]
   },
   "hook": {
