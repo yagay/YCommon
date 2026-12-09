@@ -198,7 +198,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val client=detailedClient
         val actions=if(compactDashboard&&client==null)listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open))
             else listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open),
-                CommonDashboardPages.Action("重新启动"+host,"","refresh",false,restart),CommonDashboardPages.Action("导出日志","","file",false,export))
+                CommonDashboardPages.Action("重新启动"+host,"","refresh",false,restart),CommonDashboardPages.Action("导出日志","","export",false,export))
         val footer=if(client!=null)null else CommonDashboardPages.Action("刷新连接","重新读取框架连接状态","refresh",false,refresh)
         val slots=CommonDashboardPages.home(cards,name,version,icon,status,
             if(connected&&client==null)theme.accent else theme.warning,

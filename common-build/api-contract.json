@@ -287,6 +287,12 @@
       "refresh(",
       "handle(",
       "launcherVisibility("
+    ],
+    "com.yagay.xhongguo.ui.CommonIcons": [
+      "ids(",
+      "supports(",
+      "drawable(",
+      "notificationIcon("
     ]
   },
   "hook": {

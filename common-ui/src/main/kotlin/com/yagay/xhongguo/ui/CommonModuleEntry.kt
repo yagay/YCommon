@@ -44,10 +44,10 @@ class CommonModuleEntry(private val activity:Activity,private val prefs:SharedPr
         val open=intent("SETTINGS",noticeId)
         val text=if(!connected.asBoolean)"等待 LSPosed 连接" else if(enabled.asBoolean)"模块已启用" else "模块已停用"
         val result=CommonModuleNotification.post(activity,"module_shortcut","$name 快捷入口",noticeId,
-            android.R.drawable.ic_menu_manage,"$name 模块",text,open,listOf(
-                CommonModuleNotification.Action("设置",open,android.R.drawable.ic_menu_edit),
-                CommonModuleNotification.Action("启停模块",intent("TOGGLE",noticeId+1),android.R.drawable.ic_menu_view),
-                CommonModuleNotification.Action("重启宿主",intent("RESTART",noticeId+2),android.R.drawable.ic_menu_close_clear_cancel)))
+            CommonIcons.notificationIcon(activity,"yc_notice_module",android.R.drawable.ic_menu_manage),"$name 模块",text,open,listOf(
+                CommonModuleNotification.Action("设置",open,CommonIcons.notificationIcon(activity,"ic_nav_features",android.R.drawable.ic_menu_edit)),
+                CommonModuleNotification.Action("启停模块",intent("TOGGLE",noticeId+1),CommonIcons.notificationIcon(activity,"yc_notice_power",android.R.drawable.ic_menu_view)),
+                CommonModuleNotification.Action("重启宿主",intent("RESTART",noticeId+2),CommonIcons.notificationIcon(activity,"yc_notice_refresh",android.R.drawable.ic_menu_close_clear_cancel))))
         if(feedback)toast(if(result==CommonModuleNotification.Result.POSTED)"快捷入口已显示" else "通知不可用："+result.name)
     }
     fun handle(source:Intent?){

@@ -24,6 +24,17 @@ object CommonCatalogPresentation {
         "play-circle" -> "play"
         "account","profile" -> "user"
         "briefcase","toolbox" -> "tools"
+        "circle-play" -> "play"
+        "share-2" -> "share"
+        "app-window" -> "window"
+        "archive-restore" -> "restore"
+        "rotate-ccw" -> "reset"
+        "file-output" -> "export"
+        "cloud-download" -> "update"
+        "refresh-cw" -> "refresh"
+        "sun-moon" -> "theme"
+        "key-round" -> "key"
+        "user-round" -> "user"
         else -> name
     }
 }

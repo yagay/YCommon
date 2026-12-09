@@ -47,3 +47,6 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 `CommonRuntimeSnapshot` provides a content-free runtime snapshot for consumers with no framework evidence bridge. The consumer explicitly chooses a Root read of a known current-user host directory. Host/build and timestamp are validated; records are historical evidence rather than a live-effect guarantee.
 
 `CommonModuleEntry` handles opt-in notification entry points and launcher aliases with explicit confirmation and no resident service. A module provides its own safe configuration and restart callbacks. The external feature surface can be mounted in the same dashboard shell using `setHomeRefresh` and `setStatusRefresh`.
+
+### Icon design contract
+`CommonIcons` is the canonical glyph registry for UI and dashboard navigation. Use semantic IDs, not host-specific copies; `supports` checks names. Unknown icons use a visible help glyph and diagnostic warning. Legacy navigation XML is kept in sync for existing resource consumers; notification small icons are monochrome. Launcher brand assets belong to each app.

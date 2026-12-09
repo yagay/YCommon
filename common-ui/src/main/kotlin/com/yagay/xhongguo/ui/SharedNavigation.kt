@@ -21,7 +21,12 @@ object SharedNavigation {
             itemIconSize=theme.dp(24)
             isItemActiveIndicatorEnabled=true
             elevation=0f
-            ids.indices.forEach { i->menu.add(0,ids[i],i,titles[i]).setIcon(icons[i]) }
+            val common=titles.contentEquals(arrayOf("首页","功能","状态","工具"))
+            val glyphs=arrayOf("home","tune","status","tools")
+            ids.indices.forEach { i->
+                val item=menu.add(0,ids[i],i,titles[i])
+                if(common)item.setIcon(CommonIcons.drawable(glyphs[i])) else item.setIcon(icons[i])
+            }
             setOnItemSelectedListener { item->
                 val index=ids.indexOf(item.itemId)
                 if(index<0)false else {select(index);true}

@@ -114,3 +114,6 @@
 
 ## 0.2.26
 - Shared module entry notification/launcher management, parent master row geometry, batch controls after leading master rows, external-dashboard home refresh, typed catalog reachability, and actual diagnostic-state metric colors.
+
+## 0.2.27
+- One shared semantic 24-unit icon registry, consistent 1.8 stroke and explicit unknown-icon fallback. Dashboard navigation uses the same registry. Shared notification icon and action resources; distinct appearance/diagnostic icons.

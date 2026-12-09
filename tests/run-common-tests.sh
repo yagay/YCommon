@@ -39,3 +39,5 @@ java -ea -cp "$OUT" com.yagay.hook.FirstFrameGuardTest
 python3 tests/check-system-bars.py
 
 python3 tests/check-dashboard-contract.py
+
+python3 tests/check-icons.py

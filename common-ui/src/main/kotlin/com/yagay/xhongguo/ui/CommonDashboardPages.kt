@@ -28,7 +28,7 @@ object CommonDashboardPages {
         val saveLabel=theme.label("",12,theme.secondary).apply{visibility=View.GONE};hero.addView(saveLabel)
         cards.heading("运行概况")
         val overview=cards.card();val client=theme.column();overview.addView(client)
-        cards.line(overview,referenceTitle,reference,"status")
+        cards.line(overview,referenceTitle,reference,"info")
         cards.line(overview,"查看运行状态","Hook 与功能可用性检测","status",action={viewStatus.run()})
         cards.heading("快捷操作")
         cards.quickActions(shortcuts.mapNotNull{a->a.run?.let{Triple(a.title,a.icon,{it.run()})}})
@@ -45,9 +45,9 @@ object CommonDashboardPages {
         val device=cards.section("设备与模块")
         val root=CommonSettingsRow(cards.theme,"Root 权限",false,cards.theme.compact,false)
         root.value(rootStatus);root.row.setOnClickListener{checkRoot.run()};device.addView(root.row)
-        cards.action(device,"模块版本",moduleVersion,"file",false,null)
-        cards.action(device,referenceTitle,reference,"status",false,null)
-        cards.action(device,"验证说明",note,"file",false,null)
+        cards.action(device,"模块版本",moduleVersion,"info",false,null)
+        cards.action(device,referenceTitle,reference,"info",false,null)
+        cards.action(device,"验证说明",note,"info",false,null)
         return DeviceSlots(root)
     }
     fun statusClient(cards:CommonDashboardCards,details:List<Action>):ClientSlots{
