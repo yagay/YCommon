@@ -209,21 +209,10 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun renderDetailedClient(card:LinearLayout,client:DashboardClient,status:String,connected:Boolean,observed:Boolean){
         card.removeAllViews()
-        val block=theme.column().apply{
-            setPadding(theme.dp(theme.metrics.horizontalInset),theme.dp(theme.metrics.rowVertical),theme.dp(theme.metrics.horizontalInset),theme.dp(theme.metrics.rowVertical))
-        }
-        card.addView(block,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,theme.dp(4),0,theme.dp(4))})
-        val row=theme.row()
-        row.addView(theme.label(client.name,15,theme.text,true),LinearLayout.LayoutParams(0,-2,1f))
-        row.addView(theme.pill(if(!client.installed)"未安装／无法读取" else if(observed)"已观察" else "待验证",if(observed&&client.installed)theme.success else if(client.installed)theme.warning else theme.secondary))
-        block.addView(row)
-        if(client.installed){
-            block.addView(theme.label("当前版本 "+client.version,13,theme.text).apply{setPadding(0,theme.dp(7),0,0)})
-            block.addView(theme.label(client.compatibility,12,theme.secondary))
-        }
-        block.addView(theme.label(client.packageName,12,theme.secondary).apply{setPadding(0,theme.dp(3),0,0)})
-        block.addView(theme.label(if(connected)status else "LSPosed 未连接",12,theme.secondary))
+        CommonDashboardCards(theme,card).clientSummary(card,client.name,client.packageName,client.installed,client.version,client.compatibility,status,connected,observed)
     }
+    private var statusRefresh:Runnable?=null
+    fun setStatusRefresh(action:Runnable){statusRefresh=action;updateToolbar()}
     fun updateDashboardUpdate(status:String){
         val group=updateRow?:return
         val action=updateAction?:return
@@ -268,6 +257,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         val back: (()->Unit)?=if(feature&&page!=null){{back();Unit}} else null
         val action=when{
             selected==0&&dashboardRefresh!=null->theme.action("刷新"){dashboardRefresh?.run()}
+            selected==2&&statusRefresh!=null->theme.action("刷新"){statusRefresh?.run()}
             feature&&page==null->theme.action("搜索"){showSearch()}
             feature&&page!=null&&editingEnabled&&resetAction!=null&&categoryKeys(page!!).isNotEmpty()->theme.action("重置"){page?.let{resetAction?.accept(it)}}
             else->null

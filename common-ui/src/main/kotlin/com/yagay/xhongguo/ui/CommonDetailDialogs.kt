@@ -24,7 +24,7 @@ object CommonDetailDialogs {
         }
         if(filter&&groups.isNotEmpty()){
             val spinner=Spinner(theme.dialogContext())
-            spinner.adapter=ArrayAdapter(theme.dialogContext(),android.R.layout.simple_spinner_item,listOf("全部状态")+groups).apply{setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
+            spinner.adapter=ArrayAdapter(theme.dialogContext(),android.R.layout.simple_spinner_item,listOf("全部状态 · "+entries.size)+groups.map{g->g+" · "+entries.count{it.group==g}}).apply{setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
             spinner.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
                 override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){render(position)}
                 override fun onNothingSelected(parent:AdapterView<*>?){render(0)}
