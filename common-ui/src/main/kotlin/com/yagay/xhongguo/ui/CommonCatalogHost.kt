@@ -80,6 +80,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private val metadata=LinkedHashMap<String,String>()
     private val actions=LinkedHashMap<String,()->Unit>()
+    private val managed=LinkedHashMap<String,java.util.function.Function<Any,String>>()
     private var defaultFavorites:Set<String> = emptySet()
     private var saving=false
     private var saveFailure=false
@@ -241,6 +242,11 @@ class CommonCatalogHost @JvmOverloads constructor(
         statusCard?.let{card->val client=detailedClient;if(client!=null)renderDetailedClient(card,client,status,connected,observed) else {card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}}
     }
     fun defaultFavorites(keys:Collection<String>){defaultFavorites=keys.toSet()}
+    fun locateSetting(key:String){items[key]?.let{select(1);reveal(it)}}
+    fun restoreCategory(id:String?){if(id!=null&&id in categories)openCategory(id)}
+    fun migrateFavorites(keys:Collection<String>){
+        if(!local.contains("common_catalog_favorites"))local.edit().putStringSet("common_catalog_favorites",keys.toSet()).apply()
+    }
     fun featureMeta(key:String,searchAliases:String,notice:String){
         aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
     }
@@ -331,6 +337,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             item.control?.let{it.isEnabled=editingEnabled&&(ready||it.isChecked);favoriteControls[item.key]?.isEnabled=it.isEnabled}
             if(item.key in actions){item.view.isEnabled=ready;item.view.isClickable=ready}
             item.field?.isEnabled=ready
+            if(item.key in managed){item.view.isEnabled=ready;item.view.isClickable=ready}
             val state=availability[item.key]
             val note=when{
                 !editingEnabled&&(item.key !in actions||item.key in requiresEditing)->readOnlyReason
@@ -578,6 +585,42 @@ class CommonCatalogHost @JvmOverloads constructor(
         })
         return value
     }
+    /** Typed settings use the same page/index/search/favorite structure as switches.
+     * The consumer supplies the editor and validates the returned native value. */
+    fun managedValue(parent:LinearLayout,key:String,title:String,description:String,initial:Any,
+        formatter:java.util.function.Function<Any,String>,editor:java.util.function.BiConsumer<Any,Consumer<Any>>){
+        require(key !in items&&supports(key)&&typed(initial))
+        val row=CommonSettingsRow(theme,title,false,theme.compact,parent is SettingsSectionRenderer.Body)
+        managed[key]=formatter;typedDraft[key]=initial;committed[key]=initial;summaries[key]=description
+        row.value(formatter.apply(initial));row.detail(description)
+        row.infoButton(title+"的说明"){explainSetting(key,title,description)}
+        row.row.setOnLongClickListener{explainSetting(key,title,description);true}
+        row.row.setOnClickListener{
+            if(!ruleReady(key)||saving)return@setOnClickListener
+            val original=typedDraft[key]?:return@setOnClickListener
+            editor.accept(original,Consumer{next->
+                if(!activity.isFinishing&&!activity.isDestroyed&&ruleReady(key)&&!saving&&typedDraft[key]==original&&typed(next)){
+                    setTypedValue(key,next);row.value(formatter.apply(next));favoriteRows[key]?.value(formatter.apply(next))
+                }
+            })
+        }
+        components.divider(parent);parent.addView(row.row)
+        items[key]=Item(key,title,description,parentGroups[parent],row.row,null,null);rowBindings[key]=row
+        refreshRules()
+    }
+    /** Validated consumer writer path. No direct preference write or type coercion. */
+    fun draftChanges():Map<String,Any>{
+        val result=LinkedHashMap<String,Any>()
+        typedDraft.forEach{(key,value)->if(supports(key)&&committed[key]!=value)result[key]=value}
+        items.values.forEach{item->item.control?.let{if(supports(item.key)&&committed[item.key]!=it.isChecked)result[item.key]=it.isChecked}}
+        return result
+    }
+    fun validatedSaveStarted(){saving=true;saveFailure=false;showSaveState()}
+    fun validatedSaveFinished(success:Boolean,actual:Map<String,Any>){
+        saving=false;saveFailure=false;dirty=false;shell.removeCallbacks(changedTask)
+        syncExternal(actual,emptyMap());showSaveState()
+        if(!success){saveLabel?.apply{text="保存失败 · 已恢复最近读取的配置";visibility=View.VISIBLE}}
+    }
     /** Host chooses eligible cleanup flags; never implicitly batch a master or policy. */
     fun bulkActions(parent:LinearLayout,keys:List<String>){
         val eligible=keys.distinct().mapNotNull{key->items[key]?.control?.let{key to it}}.toMap()
@@ -714,7 +757,7 @@ class CommonCatalogHost @JvmOverloads constructor(
     }
     private fun savedFavorites():Set<String> = local.getStringSet("common_catalog_favorites",defaultFavorites)?.toSet().orEmpty()
     private fun chooseFavorites(){
-        val options=items.values.filter{supports(it.key)&&it.group?.page!=null&&it.control!=null}.map{CommonSettingsPage.Option(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.icon)}
+        val options=items.values.filter{supports(it.key)&&it.group?.page!=null&&(it.control!=null||it.key in managed)}.map{CommonSettingsPage.Option(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),it.group.icon)}
         CommonSettingsPage.favorites(theme,options,savedFavorites()){selected->
             val next=SettingsCollections.replaceFavorites(savedFavorites(),options.map{it.key},selected)
             local.edit().putStringSet("common_catalog_favorites",next).apply();refreshFavorites()
@@ -723,9 +766,16 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun refreshFavorites(){
         favoriteControls.clear();favoriteRows.clear();favorites.removeAllViews()
         val card=components.card(favorites)
-        val chosen=items.values.filter{supports(it.key)&&it.control!=null&&((dashboard&&!compactDashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
+        val chosen=items.values.filter{supports(it.key)&&(it.control!=null||it.key in managed)&&((dashboard&&!compactDashboard&&it.key==masterKey)||(it.key in savedFavorites()&&it.group?.page!=null))}
         chosen.forEach{item->
             val row=CommonSettingsRow(theme,item.title,item.key==masterKey,theme.compact,false)
+            if(item.key in managed){
+                row.detail(item.description);typedDraft[item.key]?.let{v->managed[item.key]?.apply(v)?.let(row::value)}
+                row.infoButton(item.title+"的说明"){explainSetting(item.key,item.title,item.description)}
+                row.row.setOnClickListener{if(ruleReady(item.key)&&!saving)item.view.performClick()}
+                favoriteRows[item.key]=row;components.divider(card);card.addView(row.row)
+                return@forEach
+            }
             val mirror=row.booleanControl(false,item.title);mirror.isChecked=item.control!!.isChecked
             row.detail(summaries[item.key].orEmpty().ifBlank{item.description});row.value("")
             row.infoButton(item.title+"的说明"){explainSetting(item.key,item.title,item.description)}
@@ -752,6 +802,9 @@ class CommonCatalogHost @JvmOverloads constructor(
                 val item=items[key]
                 if(value is Boolean&&item?.control!=null){
                     if(item.control.isChecked!=value){item.control.isChecked=value;favoriteControls[key]?.isChecked=value;changed=true}
+                }else if(key in managed&&typed(value)){
+                    if(typedDraft[key]!=value){typedDraft[key]=value;changed=true}
+                    managed[key]?.apply(value)?.let{formatted->rowBindings[key]?.value(formatted);favoriteRows[key]?.value(formatted)}
                 }else if(value is String){
                     fields[key]?.let{if(it.text.toString()!=value){it.setText(value);changed=true}}
                 }

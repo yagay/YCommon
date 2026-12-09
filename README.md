@@ -41,3 +41,5 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 `CommonDashboardCards.metrics` renders explicitly typed counts with narrow-screen fallback; `EvidenceExpansion` can be retained by a consumer across dashboard rebuilds. `CommonDashboardPages.standardTools` defines common section order without forcing unsupported operations. The home status pill uses observed evidence, not merely framework connectivity, for success styling.
 
 `CommonDashboardPages.home` now owns the full hero, overview, shortcuts and footer layout. `statusDevice` and `statusClient` can also be called by multi-client consumers. `CommonCatalogHost` delegates to the same renderer.
+
+`managedValue` and `draftChanges` allow a typed catalog consumer to use its original validated writer. `CommonAppearance.rows` provides reusable settings actions; the consumer owns persistence scope and UI rebuild.

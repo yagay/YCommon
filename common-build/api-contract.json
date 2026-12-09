@@ -194,7 +194,14 @@
       "dashboardOffset(",
       "restoreDashboardOffset(",
       "refreshSystemBars(",
-      "updateDashboardClient("
+      "updateDashboardClient(",
+      "managedValue(",
+      "draftChanges(",
+      "validatedSaveStarted(",
+      "validatedSaveFinished(",
+      "locateSetting(",
+      "restoreCategory(",
+      "migrateFavorites("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -268,6 +275,9 @@
       "metrics(",
       "statusCounts(",
       "evidenceGroups("
+    ],
+    "com.yagay.xhongguo.ui.CommonAppearance": [
+      "rows("
     ]
   },
   "hook": {

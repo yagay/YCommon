@@ -102,3 +102,6 @@
 
 ## 0.2.22
 - Extract complete shared home renderer and reusable device/client status sections, including multiple-client support and optional connection row. Keep host-specific master callbacks, evidence and updater policy.
+
+## 0.2.23
+- Catalog supports typed host-validated settings, favorites and location. Validated writer lifecycle leaves native validation in the consumer. CommonAppearance owns theme, density, palette and reset actions.
