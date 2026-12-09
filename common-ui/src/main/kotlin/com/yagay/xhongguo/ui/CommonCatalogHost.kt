@@ -58,6 +58,10 @@ class CommonCatalogHost @JvmOverloads constructor(
     private val requiresEditing=HashSet<String>()
     private var compactDashboard=false
     private var dashboard=false
+    private var externalFeature:View?=null
+    private var externalFeatureBack:java.util.function.BooleanSupplier?=null
+    private var externalFeatureRoot=true
+    private var routeListener:java.util.function.IntConsumer?=null
     private var searching=false
     private var dashboardTitle=""
     private var heroSwitch:LinearLayout?=null
@@ -159,6 +163,24 @@ class CommonCatalogHost @JvmOverloads constructor(
         search.visibility=View.GONE
         updateToolbar()
     }
+    /** Optional dedicated feature renderer for consumers migrating only dashboard routes.
+     * Own navigation/insets in this shell; feature view owns its toolbar, scroll and back stack.
+     * Existing catalog consumers keep their original route behavior. */
+    fun attachExternalFeature(view:View,back:java.util.function.BooleanSupplier){
+        require(dashboard&&externalFeature==null&&categories.isEmpty())
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        externalFeature=view;externalFeatureBack=back
+        body.addView(view,FrameLayout.LayoutParams(-1,-1));view.visibility=if(selected==1)View.VISIBLE else View.GONE
+        frames[1].scroll.visibility=View.GONE
+        updateToolbar()
+    }
+    fun externalFeatureRoot(root:Boolean){externalFeatureRoot=root;if(selected==1)updateToolbar()}
+    fun onRouteChanged(listener:java.util.function.IntConsumer){routeListener=listener}
+    fun dashboardOffset(route:Int):Int=frames[route.coerceIn(0,3)].scroll.scrollY
+    fun restoreDashboardOffset(route:Int,offset:Int){
+        val scroll=frames[route.coerceIn(0,3)].scroll
+        scroll.post{scroll.scrollTo(0,offset.coerceAtLeast(0))}
+    }
     /** Optional single-location policy: keep process management and exports in their dedicated route. */
     fun compactDashboard(enabled:Boolean){compactDashboard=enabled}
     fun setEditingEnabled(enabled:Boolean,reason:String){
@@ -250,6 +272,10 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(!dashboard)return
         toolbar.removeAllViews()
         val feature=selected==1
+        if(feature&&externalFeature!=null){
+            toolbar.visibility=View.GONE;nav.visibility=if(externalFeatureRoot)View.VISIBLE else View.GONE;return
+        }
+        toolbar.visibility=View.VISIBLE
         nav.visibility=if(feature&&(page!=null||searching))View.GONE else View.VISIBLE
         if(feature&&searching){
             val bar=theme.row().apply{setPadding(theme.dp(theme.pagePadding),theme.dp(4),theme.dp(theme.pagePadding),theme.dp(4))}
@@ -330,12 +356,15 @@ class CommonCatalogHost @JvmOverloads constructor(
     fun select(route:Int){val i=route.coerceIn(0,3);if(nav.selectedItemId!=ids[i])nav.selectedItemId=ids[i] else show(i)}
     private fun show(route:Int){
         selected=route
-        frames.forEachIndexed{i,frame->frame.scroll.visibility=if(i==route)View.VISIBLE else View.GONE}
+        frames.forEachIndexed{i,frame->frame.scroll.visibility=if(i==route&&!(route==1&&externalFeature!=null))View.VISIBLE else View.GONE}
+        externalFeature?.visibility=if(route==1)View.VISIBLE else View.GONE
         // Do not change selectedItemId inside Material's selection callback.
-        if(route==0||route==1)refreshFavorites()
+        if(externalFeature==null&&(route==0||route==1))refreshFavorites()
         updateToolbar()
+        routeListener?.accept(route)
     }
     fun back():Boolean{
+        if(selected==1&&externalFeature!=null&&externalFeatureBack?.asBoolean==true)return true
         if(dashboard&&selected==1&&searching){closeSearch();return true}
         if(selected==1&&query.isNotEmpty()){rememberQuery();search.setText("");return true}
         if(selected==1&&page!=null){

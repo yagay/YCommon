@@ -87,3 +87,6 @@
 - Independent Gradle wrapper, AAR compilation, API inventory and JVM safety regressions.
 - Local AAR provenance and checksums; tagged release workflow.
 - Consumer migration deliberately deferred pending private-repository access and AAR compatibility checks.
+
+## 0.2.18
+- Shared complete status/tools dashboard templates; optional external feature renderer with shared navigation, back and inset ownership. Existing catalog consumers remain unchanged.

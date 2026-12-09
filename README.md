@@ -31,3 +31,5 @@ Reusable settings panel container with caller-owned keys and content; optional r
 0.2.5: opt-in notification entry, coalesced configuration invalidations and typed revision validation, bounded menu inventory and atomic text persistence, scope-owned temporary reveal state, and declarative dependency/availability rules. Projects retain authorized transport, actual native control restoration, and permission/entry-point policy.
 
 0.2.7: opt-in standalone dashboard layout with fixed toolbar, common hero/dashboard cards, sectioned feature tree and separate search, hidden navigation on nested routes, direct cards, cleanup checkboxes and separate short/long descriptions. Existing catalog shell remains available.
+
+`CommonDashboardPages` provides the Xhongguo/YToutiao status and tools section layout. `CommonCatalogHost.attachExternalFeature` lets a consumer migrate only the dashboard routes while retaining its existing feature editor and storage validation.

@@ -186,7 +186,12 @@
       "unreachableSettingKeys(",
       "setWriteGuard(",
       "onRetrySave(",
-      "checkboxKeys("
+      "checkboxKeys(",
+      "attachExternalFeature(",
+      "externalFeatureRoot(",
+      "onRouteChanged(",
+      "dashboardOffset(",
+      "restoreDashboardOffset("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -242,6 +247,10 @@
       "checkbox(",
       "detail(",
       "icon("
+    ],
+    "com.yagay.xhongguo.ui.CommonDashboardPages": [
+      "status(",
+      "tools("
     ]
   },
   "hook": {
