@@ -638,6 +638,18 @@
     ],
     "com.yagay.hook.CommonFeatureReport": [
       "parse("
+    ],
+    "com.yagay.hook.CommonFirstFrameBudget": [
+      "allowDraw(",
+      "reset("
+    ],
+    "com.yagay.hook.CommonVisibilityGuard": [
+      "watch(",
+      "unwatch("
+    ],
+    "com.yagay.hook.CommonEarlyConfig": [
+      "flag(",
+      "text("
     ]
   }
 }

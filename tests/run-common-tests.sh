@@ -32,3 +32,6 @@ java -cp "$OUT" com.yagay.hook.CommonManagementTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/CommonFeatureReportTest.java
 java -cp "$OUT" com.yagay.hook.CommonFeatureReportTest
+
+javac --release 17 -cp "$OUT" -d "$OUT" tests/FirstFrameGuardTest.java
+java -ea -cp "$OUT" com.yagay.hook.FirstFrameGuardTest

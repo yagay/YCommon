@@ -1,3 +1,7 @@
+## 0.2.17
+
+- Bounded pre-draw deferral, explicit weak view ownership guard and immutable typed startup configuration snapshot; no global visibility hook.
+
 ## 0.2.16
 
 - Separate favorite switches, ordinary switches and cleanup-list checkboxes; independent checkbox/count/bulk policy, aligned explanations, and direct favorite toggling. Keep feature notices in explanations; preserve unsupported/dependency/restart state.
