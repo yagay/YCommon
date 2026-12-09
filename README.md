@@ -50,3 +50,5 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 
 ### Icon design contract
 `CommonIcons` is the canonical glyph registry for UI and dashboard navigation. Use semantic IDs, not host-specific copies; `supports` checks names. Unknown icons use a visible help glyph and diagnostic warning. Legacy navigation XML is kept in sync for existing resource consumers; notification small icons are monochrome. Launcher brand assets belong to each app.
+
+`CommonCategories` supplies the common primary taxonomy. Consumers register only categories they support; `validate` checks canonical route coverage and duplicate keys. Presentation changes must not rewrite stored values or dependency policies.

@@ -293,6 +293,12 @@
       "supports(",
       "drawable(",
       "notificationIcon("
+    ],
+    "com.yagay.xhongguo.ui.CommonCategories": [
+      "ordered(",
+      "get(",
+      "register(",
+      "validate("
     ]
   },
   "hook": {

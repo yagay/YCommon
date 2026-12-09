@@ -126,3 +126,6 @@
 
 ## 0.2.30
 - Correct SDK 37 nullable tint mode signature and disabled-tint handling.
+
+## 0.2.31
+- Shared ordered category IDs, titles, icons and sections. Consumers keep local setting keys, use only supported categories and can validate one canonical route per setting.
