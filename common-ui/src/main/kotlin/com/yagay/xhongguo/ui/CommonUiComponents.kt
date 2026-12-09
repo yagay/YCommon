@@ -28,7 +28,7 @@ open class CommonUiComponents(protected val t:UiTheme) {
         if(parent.childCount>0)parent.addView(View(t.context).apply { setBackgroundColor(if(parent is SettingsSectionRenderer.Body)parent.lineColor else if((parent.background as? android.graphics.drawable.ColorDrawable)?.color==t.expandedBodyColor)t.expandedDividerColor else if(subtle)t.separatorColor else t.outline) },
             LinearLayout.LayoutParams(-1,t.dp(1)).apply { marginStart=t.dp(12);marginEnd=t.dp(12) })
     }
-    fun arrow(kind:String="chevron-right",selected:Boolean=false)=UiIcon(t.context,kind,if(selected)t.expandedTitleColor else t.secondary).apply {
+    fun arrow(kind:String="chevron-right",selected:Boolean=false)=UiIcon(t.context,kind,if(selected)t.expandedTitleColor else t.secondary,t.metrics.arrowSize).apply {
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     fun listRow(compact:Boolean=false,nested:Boolean=false,interactive:Boolean=true,stacked:Boolean=false):LinearLayout=t.row().apply {
@@ -45,7 +45,7 @@ open class CommonUiComponents(protected val t:UiTheme) {
         gravity=Gravity.END or Gravity.CENTER_VERTICAL
         setPaddingRelative(t.dp(4),t.dp(3),t.dp(2),t.dp(3))
     }
-    fun symbol(icon:String,tint:Int=t.secondary)=UiIcon(t.context,icon,tint).apply {
+    fun symbol(icon:String,tint:Int=t.secondary)=UiIcon(t.context,icon,tint,if(t.compact)20 else 24).apply {
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     fun addSymbol(row:LinearLayout,icon:String,tint:Int=t.secondary) {

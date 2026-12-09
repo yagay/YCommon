@@ -120,3 +120,6 @@
 
 ## 0.2.28
 - Honor Material state-list tint in shared glyph drawables, keeping checked/unselected navigation colors correct in every theme.
+
+## 0.2.29
+- Common category and action glyphs use 24dp standard / 20dp compact geometry; navigation remains 24dp. Keep existing touch targets and semantic aliases.

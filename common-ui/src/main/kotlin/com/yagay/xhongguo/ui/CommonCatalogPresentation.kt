@@ -14,7 +14,7 @@ object CommonCatalogPresentation {
         return listOf(label,state,evidence).filter { it.isNotBlank() }.distinct().joinToString("\n")
     }
 
-    /** Unknown icon names use the neutral tool symbol; known aliases remain stable across consumers. */
+    /** Known aliases remain stable; CommonIcons validates and renders the canonical ID. */
     @JvmStatic fun icon(name:String):String=when(name) {
         "settings","settings-2","sliders-horizontal","preferences" -> "tune"
         "layout-grid","apps" -> "grid"

@@ -19,3 +19,5 @@ print('Shared icon registry, navigation geometry and monochrome notification res
 
 assert 'override fun setTintList' in (src/'CommonIcons.kt').read_text()
 assert 'override fun onStateChange' in (src/'CommonIcons.kt').read_text()
+
+assert 'UiIcon(t.context,icon,tint,if(t.compact)20 else 24)' in (src/'CommonUiComponents.kt').read_text()
