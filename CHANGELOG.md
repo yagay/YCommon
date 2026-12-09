@@ -111,3 +111,6 @@
 
 ## 0.2.25
 - Common bounded runtime evidence snapshot format, current-package/build validation, explicit Root fallback, and shared feature status names/counter descriptions.
+
+## 0.2.26
+- Shared module entry notification/launcher management, parent master row geometry, batch controls after leading master rows, external-dashboard home refresh, typed catalog reachability, and actual diagnostic-state metric colors.

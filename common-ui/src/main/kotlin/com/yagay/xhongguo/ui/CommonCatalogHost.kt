@@ -105,6 +105,8 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var catalogReady=false
     private val cleanupKeys=HashSet<String>()
     private var listCheckboxKeys:Set<String>?=null
+    private val parentMasterKeys=HashSet<String>()
+    fun parentMasterKeys(keys:Collection<String>){require(items.isEmpty());parentMasterKeys.addAll(keys)}
     private val summaries=LinkedHashMap<String,String>()
     private val intro=theme.column()
     private val masterCard=theme.column()
@@ -220,6 +222,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         CommonDashboardCards(theme,card).clientSummary(card,client.name,client.packageName,client.installed,client.version,client.compatibility,status,connected,observed)
     }
     private var statusRefresh:Runnable?=null
+    fun setHomeRefresh(action:Runnable){dashboardRefresh=action;updateToolbar()}
     fun setStatusRefresh(action:Runnable){statusRefresh=action;updateToolbar()}
     fun updateDashboardUpdate(status:String){
         val group=updateRow?:return
@@ -538,7 +541,8 @@ class CommonCatalogHost @JvmOverloads constructor(
             return button
         }
         val compactChoice=checkbox(key)
-        val row=CommonSettingsRow(theme,title,key==masterKey,theme.compact||compactChoice,if(dashboard)parent is SettingsSectionRenderer.Body else g!=null)
+        val master=key==masterKey||key in parentMasterKeys
+        val row=CommonSettingsRow(theme,title,master,!master&&(theme.compact||compactChoice),if(dashboard)parent is SettingsSectionRenderer.Body else g!=null)
         val button=row.booleanControl(compactChoice,title)
         if(!supports(key)){button.isChecked=checked;button.isEnabled=false;return button}
         row.detail(if(compactChoice)"" else summary);row.value("")
@@ -622,7 +626,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(!success){saveLabel?.apply{text="保存失败 · 已恢复最近读取的配置";visibility=View.VISIBLE}}
     }
     /** Host chooses eligible cleanup flags; never implicitly batch a master or policy. */
-    fun bulkActions(parent:LinearLayout,keys:List<String>){
+    @JvmOverloads fun bulkActions(parent:LinearLayout,keys:List<String>,afterLeadingRows:Int=0){
         val eligible=keys.distinct().mapNotNull{key->items[key]?.control?.let{key to it}}.toMap()
         if(eligible.size<3)return
         fun modes()=eligible.filterValues{it.isEnabled}.mapValues{if(it.value.isChecked)2 else 0}
@@ -633,7 +637,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             try{plan.forEach{(key,mode)->eligible[key]?.isChecked=mode!=0;favoriteControls[key]?.isChecked=mode!=0}}finally{binding=false}
             updateCounts();notifyChanged()
         }
-        parent.addView(controls.row,0,LinearLayout.LayoutParams(-1,-2))
+        parent.addView(controls.row,afterLeadingRows.coerceIn(0,parent.childCount),LinearLayout.LayoutParams(-1,-2))
         bulkRefresh.add{
             val current=modes()
             controls.buttons.forEach{(action,button)->
@@ -697,7 +701,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         }
     }
     /** Consumer coverage audit: registered real settings, not synthetic action IDs. */
-    fun registeredSettingKeys():Set<String> = items.values.filter{it.control!=null||it.field!=null}.map{it.key}.toSet()
+    fun registeredSettingKeys():Set<String> = items.values.filter{it.control!=null||it.field!=null||it.key in managed}.map{it.key}.toSet()
     /** Structural reachability, independent of current expansion and connection state. */
     fun unreachableSettingKeys():Set<String>{
         fun ancestor(view:View,root:View):Boolean {

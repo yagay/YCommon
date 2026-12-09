@@ -201,7 +201,9 @@
       "validatedSaveFinished(",
       "locateSetting(",
       "restoreCategory(",
-      "migrateFavorites("
+      "migrateFavorites(",
+      "setHomeRefresh(",
+      "parentMasterKeys("
     ],
     "com.yagay.common.CommonDiagnosticCheckpoint": [
       "start(",
@@ -278,6 +280,13 @@
     ],
     "com.yagay.xhongguo.ui.CommonAppearance": [
       "rows("
+    ],
+    "com.yagay.xhongguo.ui.CommonModuleEntry": [
+      "configure(",
+      "permissionResult(",
+      "refresh(",
+      "handle(",
+      "launcherVisibility("
     ]
   },
   "hook": {

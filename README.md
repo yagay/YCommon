@@ -45,3 +45,5 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 `managedValue` and `draftChanges` allow a typed catalog consumer to use its original validated writer. `CommonAppearance.rows` provides reusable settings actions; the consumer owns persistence scope and UI rebuild.
 
 `CommonRuntimeSnapshot` provides a content-free runtime snapshot for consumers with no framework evidence bridge. The consumer explicitly chooses a Root read of a known current-user host directory. Host/build and timestamp are validated; records are historical evidence rather than a live-effect guarantee.
+
+`CommonModuleEntry` handles opt-in notification entry points and launcher aliases with explicit confirmation and no resident service. A module provides its own safe configuration and restart callbacks. The external feature surface can be mounted in the same dashboard shell using `setHomeRefresh` and `setStatusRefresh`.

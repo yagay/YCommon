@@ -74,9 +74,9 @@ open class CommonDashboardCards(val theme: UiTheme, private val hostContainer: L
     /** Explicit labels retain their meaning; unknown/config-only counts are never reported as registered. */
     fun statusCounts(group:LinearLayout,counts:Map<String,Int>,note:String){
         metrics(group,counts.map{(label,count)->Metric(label,count,when(label){
-            "已注册","已观察","有操作证据"->Tone.SUCCESS
-            "部分支持","异常","已隔离"->Tone.WARNING
-            "不支持","注册失败"->Tone.DANGER
+            "已注册","已观察","有操作证据","已观察模块操作","已注册，尚未触发"->Tone.SUCCESS
+            "部分支持","异常","已隔离","已触发，未记录改变","异常，未记录改变"->Tone.WARNING
+            "不支持","注册失败","未匹配或注册失败"->Tone.DANGER
             else->Tone.NEUTRAL
         })},note)
     }
