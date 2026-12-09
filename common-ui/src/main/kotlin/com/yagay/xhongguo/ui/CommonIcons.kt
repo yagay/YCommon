@@ -1,6 +1,9 @@
 package com.yagay.xhongguo.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
@@ -99,8 +102,20 @@ object CommonIcons {
             canvas.translate(bounds.exactCenterX()-size/2,bounds.exactCenterY()-size/2)
             canvas.scale(size/24f,size/24f);canvas.drawPath(path,paint);canvas.restoreToCount(save)
         }
+        private var tintList:ColorStateList?=null
+        private var tintMode=PorterDuff.Mode.SRC_IN
+        private var explicitFilter:ColorFilter?=null
+        private fun applyTint(){
+            val list=tintList
+            paint.colorFilter=explicitFilter ?: list?.let{PorterDuffColorFilter(it.getColorForState(state,it.defaultColor),tintMode)}
+            invalidateSelf()
+        }
+        override fun setTintList(tint:ColorStateList?){tintList=tint;applyTint()}
+        override fun setTintMode(tintMode:PorterDuff.Mode){this.tintMode=tintMode;applyTint()}
+        override fun isStateful():Boolean=tintList?.isStateful==true||super.isStateful()
+        override fun onStateChange(state:IntArray):Boolean{applyTint();return true}
         override fun setAlpha(alpha:Int){paint.alpha=alpha;invalidateSelf()}
-        override fun setColorFilter(filter:ColorFilter?){paint.colorFilter=filter;invalidateSelf()}
+        override fun setColorFilter(filter:ColorFilter?){explicitFilter=filter;applyTint()}
         @Suppress("DEPRECATION")
         override fun getOpacity():Int=PixelFormat.TRANSLUCENT
         override fun getIntrinsicWidth():Int=24

@@ -16,3 +16,6 @@ assert 'paths.getValue("help")' in (src/'CommonIcons.kt').read_text()
 for name in ('module','power','refresh'):
     ET.parse(root/f'res/drawable/yc_notice_{name}.xml')
 print('Shared icon registry, navigation geometry and monochrome notification resources passed')
+
+assert 'override fun setTintList' in (src/'CommonIcons.kt').read_text()
+assert 'override fun onStateChange' in (src/'CommonIcons.kt').read_text()

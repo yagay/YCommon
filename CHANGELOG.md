@@ -117,3 +117,6 @@
 
 ## 0.2.27
 - One shared semantic 24-unit icon registry, consistent 1.8 stroke and explicit unknown-icon fallback. Dashboard navigation uses the same registry. Shared notification icon and action resources; distinct appearance/diagnostic icons.
+
+## 0.2.28
+- Honor Material state-list tint in shared glyph drawables, keeping checked/unselected navigation colors correct in every theme.
