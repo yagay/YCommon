@@ -55,3 +55,6 @@ The dashboard's system navigation backdrop uses `SharedNavigation.backgroundColo
 
 ## YDexEngine
 The opt-in hybrid DEX discovery and dynamic hook management engine lives in the existing hook artifact. See [consumer integration and boundaries](common-hook/README.md#ydexengine-opt-in-source-and-hook-aar). No migration of existing consumers is required.
+
+## YLogEngine
+The shared JVM logging runtime and Android diagnostic screen provide bounded, privacy-conscious process logs, lifecycle, crash records, hook/DexKit stages, task/privilege/network metadata, feature report providers, multi-process export, search and confirmed clearing. See [integration and privacy boundaries](common-hook/README.md#ylogengine--standard-diagnostics-for-all-y-apps). Existing consumers opt in without a breaking API migration.

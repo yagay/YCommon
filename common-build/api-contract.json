@@ -299,6 +299,15 @@
       "get(",
       "register(",
       "validate("
+    ],
+    "com.yagay.common.CommonDiagnosticPanel": [
+      "show(",
+      "createExportIntent(",
+      "writeExport("
+    ],
+    "com.yagay.common.CommonLogLifecycle": [
+      "start(",
+      "close("
     ]
   },
   "hook": {
@@ -737,6 +746,30 @@
       "write(",
       "erase(",
       "fingerprint("
+    ],
+    "com.yagay.hook.log.YLogEngine": [
+      "configure(",
+      "event(",
+      "lifecycle(",
+      "network(",
+      "task(",
+      "privilege(",
+      "setting(",
+      "hookDiagnostic(",
+      "registerSection(",
+      "installCrashCapture(",
+      "snapshot(",
+      "clearHistory(",
+      "awaitClosed(",
+      "close("
+    ],
+    "com.yagay.hook.CommonProcessLog": [
+      "record(",
+      "redact(",
+      "collect(",
+      "flush(",
+      "awaitClosed(",
+      "close("
     ]
   }
 }

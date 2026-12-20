@@ -44,3 +44,6 @@ python3 tests/check-icons.py
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java
 java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest
+
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YLogEngineTest.java
+java -cp "$OUT" com.yagay.hook.log.YLogEngineTest

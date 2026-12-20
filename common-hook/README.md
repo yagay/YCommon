@@ -49,3 +49,23 @@ CallbackBoundary classifies recoverable module errors and isolates diagnostic fa
 7. The action reports true only on explicit feature effect evidence; the engine never calls host methods or guesses visible results. Host owns actual pre-render mutation, rollback of applied UI changes, configuration transport/authentication and device validation. Fuse isolates recoverable module callback exceptions, not process-level native crashes, VM errors or original host exceptions. An unchanged isolated rule remains latched until disabled, revision changed or force reset.
 
 See `tests/YDexEngineTest.java` for the full executable fake backend and registration adapter. The DexKit native implementation and LSPosed runtime integration require device validation; JVM tests do not provide that evidence.
+
+## YLogEngine — standard diagnostics for all Y apps
+
+The opt-in `com.yagay.hook.log.YLogEngine` is JVM-only; no LSPosed, root, Shizuku, or native dependency is loaded by ordinary apps. It reuses CommonProcessLog, CommonDiagnosticText, and existing diagnostic stages. Legacy constructors and methods remain. See `tests/YLogEngineTest.java`.
+
+### Consumer integration
+
+- Initialize one engine per process with a dedicated app-private root, project ID, process ID and PID. Logs live in the `ylog-v1` subdirectory. Use the same authorized directory for processes of the same project/UID. Cross-UID host logs require a separately authorized consumer-owned transport; the library never reads another app's private directory by itself.
+- Call `installCrashCapture()` where the application owns default-handler registration. The previous handler is always delegated to; synchronous crash records omit messages and store only exception classes and stack frame identifiers. Native crashes, ANRs, forced kills, disk exhaustion, OOM and unfinished asynchronous writes are not guaranteed recoverable. Do not replace an existing framework handler without checking its contract.
+- In Android apps, use `CommonLogLifecycle(application, engine::lifecycle).start()` for lifecycle events. Explicitly close it when its owner ends. Process stop is best effort, not a guaranteed Android callback.
+- Log only code-defined event IDs and numeric results: `task`, `network`, `privilege`, `setting` or `event`. Actual instrumented operation results are supplied by the consumer. Do not supply input text, credentials, clipboard, HTTP headers/bodies, URLs or file contents. INFO/WARN/ERROR enabled by default; DEBUG and NETWORK metadata are separately opt-in through `configure`.
+- For LSPosed use `engine.hookDiagnostic()` as YDexEngine's Diagnostic argument. The adapter records discovery/match/registration/trigger/effect/error stages and selected safe cache/scan status. Register `CommonFeatureDiagnostics.report(...)` and `CommonRuntimeSnapshot` as content-free report providers with `registerSection`. No visible feature success is inferred from hook registration.
+- Use `engine.snapshot()` on a worker thread for ZIP and viewing. It flushes accepted local queue entries (not fsync), collects at most 32 recent per-process 128 KiB tails, merges up to 4000 timestamped lines into a 256 KiB timeline, and attaches up to 16 explicitly registered 128 KiB report sections. Each active session rotates at roughly 2 MiB per part, retaining up to eight files; older logs are cleaned on writer startup/rotation after 24 hours. A report includes flush status; multi-process snapshots are best-effort, not transactional.
+- Use `engine.clearHistory()` for explicitly confirmed history deletion. It flushes the current process then deletes matching logs in the dedicated directory; other processes may concurrently write new records. Do not treat it as a secure erasure mechanism. Close the engine and optionally wait with `awaitClosed` on a worker.
+
+### Shared diagnostic screen / ZIP
+
+In the UI artifact, call `CommonDiagnosticPanel.show(theme, engine::snapshot, engine::clearHistory, exportCallback)`. It includes report selection, severity filter, text search, refresh and confirmed clear. The callback launches `CommonDiagnosticPanel.createExportIntent()`; on user-selected content URI, call `CommonDiagnosticPanel.writeExport(context, uri, engine::snapshot)` on a worker and report success/failure. This uses the existing ReportZip implementation. The UI AAR remains independent of the hook AAR via functional ports. Existing host settings and UI remain unchanged.
+
+The generic library cannot automatically instrument arbitrary HTTP clients, root/shizuku operations, or arbitrary background tasks: project adapters supply operation IDs/results. No global logcat scraping or sensitive payload capture. Textual redaction is defense in depth, not an anonymization guarantee.
