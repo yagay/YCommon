@@ -70,17 +70,18 @@ public final class YLogEngine implements AutoCloseable {
                 else if(detail.startsWith("NO_MATCH"))suffix=".no_match";
                 else if(detail.startsWith("MATCHED candidates="))suffix=".candidates";
             }
-            long duration=0;
+            long duration=0;long value=count;
             if(detail!=null&&detail.matches("elapsed_us=[0-9]{1,16}"))duration=Long.parseLong(detail.substring(11))/1000;
-            if(rule.length()+stage.name().length()+suffix.length()>100)rule=rule.substring(0,Math.min(64,rule.length()));
-            event(level,category,rule+"."+stage.name()+suffix,Outcome.OBSERVED,count,duration,null);
+            if(detail!=null&&detail.matches("[A-Z_]+ candidates=[0-9]{1,8}"))value=Long.parseLong(detail.substring(detail.indexOf("candidates=")+11));
+            if(rule.length()+stage.name().length()+suffix.length()+1>100)rule=rule.substring(0,Math.min(64,rule.length()));
+            event(level,category,rule+"."+stage.name()+suffix,Outcome.OBSERVED,value,duration,null);
         };
     }
     /** Runtime snapshot and feature report providers must return content-free diagnostics.
      * Explicit registration only; never attach clipboard, keystrokes, request bodies or raw databases. */
     public synchronized void registerSection(String name,Supplier<String> source){
         id(name);
-        if(name.contains(":")||name.equals(".")||name.equals("..")||(!sections.containsKey(name)&&sections.size()>=16))
+        if(name.length()>96||name.contains(":")||name.equals(".")||name.equals("..")||(!sections.containsKey(name)&&sections.size()>=16))
             throw new IllegalArgumentException("invalid section");
         sections.put(name,Objects.requireNonNull(source));
     }
@@ -134,7 +135,7 @@ public final class YLogEngine implements AutoCloseable {
             int count=0;long now=System.currentTimeMillis();
             for(File file:files){
                 if(count>=32)break;
-                if(!file.isFile()||!file.getName().matches("[A-Za-z0-9._-]{1,100}\\.log")||now-file.lastModified()>86_400_000L||Files.isSymbolicLink(file.toPath()))continue;
+                if(!file.isFile()||!file.getName().matches("[A-Za-z0-9._-]{1,96}\\.log")||now-file.lastModified()>86_400_000L||Files.isSymbolicLink(file.toPath()))continue;
                 try{
                     String content=CommonDiagnosticText.redact(CommonDiagnosticText.fileTail(file,128*1024));
                     result.put("process/"+file.getName(),content);count++;

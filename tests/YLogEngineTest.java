@@ -26,6 +26,10 @@ public final class YLogEngineTest {
                 app.setting("show_controls");
                 app.hookDiagnostic().record("feature",CommonFeatureDiagnostics.Stage.MATCHED,"elapsed_us=12000",1);
                 app.hookDiagnostic().record("feature",CommonFeatureDiagnostics.Stage.OBSERVED,"cache hit",1);
+                app.hookDiagnostic().record("feature",CommonFeatureDiagnostics.Stage.OBSERVED,"MATCHED candidates=7",1);
+                boolean invalidName=false;
+                try{app.registerSection("x".repeat(97),()->"");}catch(IllegalArgumentException expected){invalidName=true;}
+                check(invalidName);
                 app.registerSection("feature-status",()->"password=hidden-secret\nstate=ok\nhttps://private.invalid/path");
                 app.registerSection("broken",()->{throw new IllegalStateException("hidden-user-content");});
                 host.lifecycle("host.started");
@@ -37,7 +41,7 @@ public final class YLogEngineTest {
                 check(all.contains("local_flush=true"));
                 check(all.contains("activity.created")&&all.contains("host.started"));
                 check(!all.contains("request.disabled")&&all.contains("request.enabled")&&all.contains("duration_ms=42"));
-                check(all.contains("category=DEX")&&all.contains("cache_hit")&&all.contains("duration_ms=12"));
+                check(all.contains("value=7")&&all.contains("category=DEX")&&all.contains("cache_hit")&&all.contains("duration_ms=12"));
                 check(all.contains("category=CRASH")&&all.contains("event=uncaught"));
                 check(!all.contains("hidden-secret")&&!all.contains("private.invalid")&&!all.contains("hidden-crash-message")&&!all.contains("hidden-user-content"));
                 check(report.get("timeline.txt").contains("host.started")&&report.get("timeline.txt").contains("activity.created"));
