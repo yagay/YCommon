@@ -41,3 +41,6 @@ python3 tests/check-system-bars.py
 python3 tests/check-dashboard-contract.py
 
 python3 tests/check-icons.py
+
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java
+java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest

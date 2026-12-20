@@ -21,3 +21,31 @@ EvidenceAssessment separates observed discovery/registration/trigger/effect from
 IdentitySlot owns exact reference requests across replacement and death callbacks, preserving host/service-specific selection policies. ConfigDelta compares snapshot key presence and values and supports exact/prefix subscriptions. Xhongguo uses both in the optional overlay; YDouyin uses IdentitySlot in its optional framework service adapter. Storage ownership and remote replica policy remain separate.
 
 CallbackBoundary classifies recoverable module errors and isolates diagnostic failures. It must never surround a native call. Caller-owned fuse thresholds, retry scheduling, cleanup and registration remain separate.
+
+## YDexEngine (opt-in, source and hook AAR)
+
+`com.yagay.hook.dex` adds one process/classloader-scoped engine while retaining all existing APIs. No new native library or mandatory Android/LSPosed dependency is bundled. The host must supply its installed DexKit 2.x dependency, initialize its native library, provide the DexKit classloader and a framework-specific registration adapter. The existing `ApkInventory`, `SharedHookDispatch`, `RegistrationGate`, `FailureFuse`, `CallbackBoundary`, and `CommonFeatureDiagnostics.Stage` remain the primitives.
+
+| Responsibility | Implementation |
+| --- | --- |
+| DexCore | one lazy session per code APK (base/splits, all classes*.dex); reuse across rules, close after reload |
+| DexMatcher | independent structural evidence categories, weighted candidates, threshold and winning margin, duplicate rejection |
+| DexCache | private atomic per-rule descriptor file, APK/backend/rule identity, exact live validation, force rescan |
+| HookManager | universal resolver first, dynamic method lookup second; one physical registration per exact Method |
+| HookVerifier | live validator, explicit trigger and effect counts (not inferred from registration) |
+| HotReload | replace/disable/remove rule snapshots; same revision keeps live lease; forced reload rescans |
+| CrashGuard | per-rule consecutive recoverable failure fuse, gated old callbacks, uncertain release blocks replacement |
+| DexDiagnostics | existing diagnostic stages, cache/scan duration/outcome, snapshot, CommonProcessLog adapter |
+| ProjectAdapter | process/project identity, loader and bounded APK inventory |
+
+### Consumer integration
+
+1. Construct `YDexEngine.ProjectAdapter.inspect(...)` on the installed target APK path and its splitSourceDirs; use a private cache directory. Construct another adapter/engine when target APK identity or target classloader changes. Metadata fingerprints detect normal package changes, not malicious modifications.
+2. Load DexKit native library in the consumer and construct `DexCore.dexKit(moduleClassLoader, actualDexKitVersion)`. Supply actual DexKit `FindMethod` query objects. An alternate self-developed parser can implement `DexCore.Backend`; it must provide complete results or throw. No parser fallback is silently assumed.
+3. Prefer `DexCore.Query.byFeatures(primary, probes)`: every probe is a real independent query keyed by a verified structural feature (e.g. SIGNATURE, CALL_GRAPH, OPCODE, FIELD_ACCESS). Each query must be narrowed to a relevant component; a bounded overflow is an error, not a partial match. Alternatively `new DexCore.Query(query, data -> evidence)` lets a consumer inspect actual MethodData. Never award evidence for a feature not inspected or matched.
+4. Create a `DexMatcher.Policy` requiring at least two independent structural categories, threshold and winning margin. Each rule also needs an exact runtime method predicate (owner/loader, parameter and return types, modifiers, etc.). Strings alone cannot satisfy the core policy. Use a stable universal resolver for genuinely stable APIs.
+5. Construct `YDexEngine<C>` with the adapter, backend, cache, installer, diagnostic sink, candidate limit and consecutive failure limit. The installer bridges the supplied callback to the desired LSPosed before/after phase. It must not call the original method through the engine: original invocation remains framework-owned. Use separate phase-specific engine scopes/adapters where necessary. Return a real unhook handle; if installation throws it must not leave a physical hook behind. Never expose private host content in diagnostics.
+6. Feed a trusted collection of `YDexEngine.Rule<C>` into `reload(rules, false)`. Revision is an explicit contract: change it whenever query, structural validation, scoring, priority or action semantics change. Rule IDs must be unique per engine. Disable/remove a rule to gate it immediately; use `reload(rules,true)` for a forced rescan or explicit fuse reset. Sync calls may scan: schedule off UI thread unless the host requires early registration. Already-running callbacks cannot be rolled back.
+7. The action reports true only on explicit feature effect evidence; the engine never calls host methods or guesses visible results. Host owns actual pre-render mutation, rollback of applied UI changes, configuration transport/authentication and device validation. Fuse isolates recoverable module callback exceptions, not process-level native crashes, VM errors or original host exceptions. An unchanged isolated rule remains latched until disabled, revision changed or force reset.
+
+See `tests/YDexEngineTest.java` for the full executable fake backend and registration adapter. The DexKit native implementation and LSPosed runtime integration require device validation; JVM tests do not provide that evidence.

@@ -714,6 +714,29 @@
       "readRoot(",
       "title(",
       "describe("
+    ],
+    "com.yagay.hook.dex.YDexEngine": [
+      "reload(",
+      "snapshot(",
+      "registrations(",
+      "close(",
+      "processLog("
+    ],
+    "com.yagay.hook.dex.DexCore": [
+      "scan(",
+      "dexKit(",
+      "close("
+    ],
+    "com.yagay.hook.dex.DexMatcher": [
+      "select(",
+      "descriptor(",
+      "resolve("
+    ],
+    "com.yagay.hook.dex.DexCache": [
+      "read(",
+      "write(",
+      "erase(",
+      "fingerprint("
     ]
   }
 }
