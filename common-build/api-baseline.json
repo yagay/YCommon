@@ -307,7 +307,7 @@
       ],
       "com.yagay.hook.ModuleCallbackGuard": [
         "()Lcom/yagay/hook/ModuleCallbackGuard$Snapshot; public synchronized com.yagay.hook.ModuleCallbackGuard$Snapshot snapshot()",
-        "()V public synchronized void close()",
+        "()V public void close()",
         "()Z public synchronized boolean active()",
         "(ILjava/lang/Runnable;Lcom/yagay/hook/ModuleCallbackGuard$Reporter;)V public com.yagay.hook.ModuleCallbackGuard(int, java.lang.Runnable, com.yagay.hook.ModuleCallbackGuard$Reporter)",
         "(Lcom/yagay/hook/ModuleCallbackGuard$CheckedSupplier;Ljava/lang/Object;)Ljava/lang/Object; public synchronized <T> T call(com.yagay.hook.ModuleCallbackGuard$CheckedSupplier<T>, T)",
@@ -419,7 +419,7 @@
         "()Lcom/yagay/hook/SharedHookDispatch$Snapshot; public synchronized com.yagay.hook.SharedHookDispatch$Snapshot snapshot()",
         "()Ljava/lang/String; public java.lang.String summary()",
         "(Lcom/yagay/hook/SharedHookDispatch$Installer;Lcom/yagay/hook/SharedHookDispatch$Dispatcher;)V public com.yagay.hook.SharedHookDispatch(com.yagay.hook.SharedHookDispatch$Installer<K, C>, com.yagay.hook.SharedHookDispatch$Dispatcher<H, C>)",
-        "(Ljava/lang/Object;ILjava/lang/Object;)Lcom/yagay/hook/SharedHookDispatch$Handle; public synchronized com.yagay.hook.SharedHookDispatch$Handle subscribe(K, int, H)",
+        "(Ljava/lang/Object;ILjava/lang/Object;)Lcom/yagay/hook/SharedHookDispatch$Handle; public com.yagay.hook.SharedHookDispatch$Handle subscribe(K, int, H)",
         "type public final class com.yagay.hook.SharedHookDispatch<K, H, C>"
       ],
       "com.yagay.hook.SharedHookDispatch$Snapshot": [
@@ -504,18 +504,18 @@
         "type public final class com.yagay.hook.dex.DexMatcher"
       ],
       "com.yagay.hook.dex.YDexEngine": [
-        "()Lcom/yagay/hook/SharedHookDispatch$Snapshot; public synchronized com.yagay.hook.SharedHookDispatch$Snapshot registrations()",
-        "()Ljava/util/Map; public synchronized java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> snapshot()",
-        "()V public synchronized void close()",
+        "()Lcom/yagay/hook/SharedHookDispatch$Snapshot; public com.yagay.hook.SharedHookDispatch$Snapshot registrations()",
+        "()Ljava/util/Map; public java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> snapshot()",
+        "()V public void close()",
         "(Lcom/yagay/hook/CommonProcessLog;)Lcom/yagay/hook/dex/YDexEngine$Diagnostic; public static com.yagay.hook.dex.YDexEngine$Diagnostic processLog(com.yagay.hook.CommonProcessLog)",
         "(Lcom/yagay/hook/dex/YDexEngine$ProjectAdapter;Lcom/yagay/hook/dex/DexCore$Backend;Lcom/yagay/hook/dex/DexCache;Lcom/yagay/hook/dex/YDexEngine$Installer;Lcom/yagay/hook/dex/YDexEngine$Diagnostic;II)V public com.yagay.hook.dex.YDexEngine(com.yagay.hook.dex.YDexEngine$ProjectAdapter, com.yagay.hook.dex.DexCore$Backend, com.yagay.hook.dex.DexCache, com.yagay.hook.dex.YDexEngine$Installer<C>, com.yagay.hook.dex.YDexEngine$Diagnostic, int, int)",
-        "(Ljava/util/Collection;Z)Ljava/util/Map; public synchronized java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> reload(java.util.Collection<com.yagay.hook.dex.YDexEngine$Rule<C>>, boolean)",
+        "(Ljava/util/Collection;Z)Ljava/util/Map; public java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> reload(java.util.Collection<com.yagay.hook.dex.YDexEngine$Rule<C>>, boolean)",
         "type public final class com.yagay.hook.dex.YDexEngine<C> implements java.lang.AutoCloseable"
       ],
       "com.yagay.hook.log.YLogEngine": [
         "()Lcom/yagay/hook/dex/YDexEngine$Diagnostic; public com.yagay.hook.dex.YDexEngine$Diagnostic hookDiagnostic()",
         "()Ljava/util/Map; public java.util.Map<java.lang.String, java.lang.String> snapshot()",
-        "()V public synchronized void close()",
+        "()V public void close()",
         "()V public synchronized void installCrashCapture()",
         "()Z public boolean clearHistory()",
         "(J)Z public boolean awaitClosed(long)",

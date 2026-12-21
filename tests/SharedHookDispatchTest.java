@@ -28,6 +28,27 @@ public final class SharedHookDispatchTest {
         var retry=new SharedHookDispatch<String,String,String>((key,call)->{if(retryCount.incrementAndGet()==1)throw new IllegalStateException();return ()->{};},(hooks,chain)->null);
         try{retry.subscribe("k",0,"a");throw new AssertionError("install");}catch(IllegalStateException expected){checks++;}
         check(retry.snapshot().methods()==0);retry.subscribe("k",0,"a").unhook();check(retryCount.get()==2);
+        // Framework installation must not hold the registry monitor.
+        var entered=new java.util.concurrent.CountDownLatch(1);
+        var finish=new java.util.concurrent.CountDownLatch(1);
+        var race=new SharedHookDispatch<String,String,String>((key,call)->{
+            entered.countDown();
+            try{if(!finish.await(5,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("install timed out");}
+            catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}
+            return ()->{};
+        },(hooks,chain)->null);
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try{
+            var install=pool.submit(()->race.subscribe("key",0,"first"));
+            check(entered.await(2,java.util.concurrent.TimeUnit.SECONDS));
+            var snapshot=pool.submit(race::snapshot);
+            check(snapshot.get(2,java.util.concurrent.TimeUnit.SECONDS).methods()==1);
+            var rejected=pool.submit(()->{
+                try{race.subscribe("key",0,"second");return false;}catch(IllegalStateException expected){return true;}
+            });
+            check(rejected.get(2,java.util.concurrent.TimeUnit.SECONDS));
+            finish.countDown();install.get(2,java.util.concurrent.TimeUnit.SECONDS).unhook();
+        }finally{finish.countDown();pool.shutdownNow();}
         System.out.println(checks+" shared dispatch checks passed");
     }
 }

@@ -94,3 +94,10 @@ Log full-history export is opt-in and bounded by explicit byte budget; quick exp
 unchanged. Use ownSection to release report suppliers. Use generated trace IDs and
 code-defined operation IDs; never log user content. Full export and persistence are
 worker-only. Native crash, ANR and cross-UID transport remain consumer responsibilities.
+
+The five published methods SharedHookDispatch.subscribe and YDexEngine.reload,
+snapshot, registrations and close intentionally no longer carry the JVM synchronized
+modifier. Their descriptors and return types are unchanged. Registry transitions use
+explicit reservations; overlapping transitions fail rather than wait on external framework
+work. Callers must not rely on locking the engine object's monitor. The ABI inventory
+records this narrow intentional change, while continuing to protect all other declarations.
