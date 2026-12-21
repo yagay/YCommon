@@ -21,6 +21,8 @@ public final class YLogEngine implements AutoCloseable {
     private final CommonProcessLog writer;
     private final Map<String,Supplier<String>> sections=new LinkedHashMap<>();
     private volatile boolean debug,network,closed;
+    private record BuildInfo(String appVersion,String appBuild,String libraryVersion){}
+    private volatile BuildInfo buildInfo=new BuildInfo("unknown","unknown","unknown");
     private Thread.UncaughtExceptionHandler crashHandler,previousHandler;
     private final ThreadLocal<Boolean> crashing=new ThreadLocal<>();
     public YLogEngine(File privateRoot,String project,String process,int pid){
@@ -36,6 +38,10 @@ public final class YLogEngine implements AutoCloseable {
     public void configure(boolean debug,boolean network){
         this.debug=debug;this.network=network;
         event(Level.INFO,Category.SETTINGS,"logging.config",Outcome.OBSERVED,debug?1:0,network?1:0,null);
+    }
+    /** Optional compile-time identifiers; do not supply user or device identifiers. */
+    public void setBuildInfo(String appVersion,String appBuild,String libraryVersion){
+        buildInfo=new BuildInfo(id(appVersion),id(appBuild),id(libraryVersion));
     }
     /** Numeric fields: count/status/progress and duration, not raw content. */
     public void event(Level level,Category category,String event,Outcome outcome,long value,long durationMs,Throwable error){
@@ -127,33 +133,63 @@ public final class YLogEngine implements AutoCloseable {
     public Map<String,String> snapshot(){
         boolean flushed=writer.flush(1500);
         Map<String,String> result=new LinkedHashMap<>();
-        result.put("manifest.txt","YLogEngine v1\nproject="+project+"\nprocess="+process+"\npid="+pid+"\ncreated="+Instant.now()+"\nlocal_flush="+flushed+"\nnetwork_enabled="+network+"\ndebug_enabled="+debug+"\n"
-            +"Logs are bounded tails; other processes may still have pending writes.\n");
-        File[] files=directory.listFiles();List<String> timeline=new ArrayList<>();
+        result.put("manifest.txt",""); // Replace below without changing report order.
+        File[] files=directory.listFiles();
+        List<String> timeline=new ArrayList<>();
+        int eligible=0,included=0,omittedLimit=0,unreadable=0,tailLimited=0;
         if(files!=null){
-            Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());
-            int count=0;long now=System.currentTimeMillis();
+            Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
+            long now=System.currentTimeMillis();
             for(File file:files){
-                if(count>=32)break;
                 if(!file.isFile()||!file.getName().matches("[A-Za-z0-9._-]{1,96}\\.log")||now-file.lastModified()>86_400_000L||Files.isSymbolicLink(file.toPath()))continue;
+                eligible++;
+                if(included>=32){omittedLimit++;continue;}
                 try{
+                    boolean limited=file.length()>128*1024;
                     String content=CommonDiagnosticText.redact(CommonDiagnosticText.fileTail(file,128*1024));
-                    result.put("process/"+file.getName(),content);count++;
+                    result.put("process/"+file.getName(),content);
+                    included++;
+                    if(limited)tailLimited++;
                     for(String line:content.split("\\R"))if(line.matches("^\\d{4}-\\d{2}-\\d{2}T.*\\[\\d+\\].*level=.*"))timeline.add(line);
-                }catch(IOException|RuntimeException ignored){}
+                }catch(IOException|RuntimeException ignored){unreadable++;}
             }
         }
         timeline.sort(Comparator.comparing(YLogEngine::timestamp));
-        String merged=String.join("\n",timeline.subList(Math.max(0,timeline.size()-4000),timeline.size()));
-        result.put("timeline.txt",merged.substring(Math.max(0,merged.length()-256*1024)));
+        int timelineOmitted=Math.max(0,timeline.size()-4000);
+        String merged=String.join("\n",timeline.subList(timelineOmitted,timeline.size()));
+        int timelineTrimmed=Math.max(0,merged.length()-256*1024);
+        if(timelineTrimmed>0&&Character.isLowSurrogate(merged.charAt(timelineTrimmed)))timelineTrimmed++;
+        result.put("timeline.txt",merged.substring(timelineTrimmed));
         Map<String,Supplier<String>> providers;
         synchronized(this){providers=new LinkedHashMap<>(sections);}
+        int reportErrors=0,reportLimited=0;
         for(var entry:providers.entrySet()){
             try{
                 String raw=Objects.requireNonNull(entry.getValue().get());
-                result.put("reports/"+entry.getKey()+".txt",CommonDiagnosticText.redact(raw.substring(0,Math.min(raw.length(),128*1024))));
-            }catch(Exception|LinkageError error){result.put("reports/"+entry.getKey()+".txt","Unavailable: "+error.getClass().getSimpleName());}
+                int take=Math.min(raw.length(),128*1024);
+                if(raw.length()>take){
+                    reportLimited++;
+                    if(Character.isHighSurrogate(raw.charAt(take-1)))take--;
+                }
+                result.put("reports/"+entry.getKey()+".txt",CommonDiagnosticText.redact(raw.substring(0,take)));
+            }catch(Exception|LinkageError error){
+                reportErrors++;
+                result.put("reports/"+entry.getKey()+".txt","Unavailable: "+error.getClass().getSimpleName());
+            }
         }
+        BuildInfo build=buildInfo;
+        result.put("manifest.txt","YLogEngine v1\nproject="+project+"\nprocess="+process+"\npid="+pid+"\ncreated="+Instant.now()
+            +"\napp_version="+build.appVersion()+"\napp_build="+build.appBuild()+"\nycommon_version="+build.libraryVersion()
+            +"\nlocal_flush="+flushed+"\nremote_flush=not_requested"
+            +"\nlocal_queue_rejected_since_start="+writer.queueRejectedCount()
+            +"\nlocal_write_unconfirmed_since_start="+writer.writeUnconfirmedCount()
+            +"\nlog_directory_listed="+(files!=null)
+            +"\nlog_files_eligible="+eligible+"\nlog_files_included="+included
+            +"\nlog_files_omitted_limit="+omittedLimit+"\nlog_files_unreadable="+unreadable+"\nlog_files_tail_limited="+tailLimited
+            +"\ntimeline_lines_omitted_limit="+timelineOmitted+"\ntimeline_chars_trimmed="+timelineTrimmed
+            +"\nreport_errors="+reportErrors+"\nreports_truncated="+reportLimited
+            +"\nnetwork_enabled="+network+"\ndebug_enabled="+debug
+            +"\nLogs are bounded tails; other processes may still have pending writes.\n");
         return Collections.unmodifiableMap(result);
     }
     private static Instant timestamp(String line){

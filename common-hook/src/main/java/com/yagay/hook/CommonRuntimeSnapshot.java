@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.*;
 
 /** Bounded, content-free runtime evidence. File access and consent remain consumer owned. */
@@ -7,7 +9,7 @@ public final class CommonRuntimeSnapshot {
     private CommonRuntimeSnapshot(){}
     public static final int LIMIT=128*1024;
     private static final String MAGIC="YCommon runtime evidence v1";
-    private static final List<String> COUNTERS=List.of("registered","missing","callbacks","change_evidence","errors","isolated");
+    private static final List<String> COUNTERS=Api29.list("registered","missing","callbacks","change_evidence","errors","isolated");
     public record Snapshot(String pkg,long build,long time,List<CommonFeatureReport.Row> rows){}
     public static String encode(String pkg,long build,long time,List<CommonFeatureReport.Row> rows){
         if(!CommonRootCommand.validPackage(pkg)||build<=0||time<=0||rows.size()>512)throw new IllegalArgumentException("snapshot identity");
@@ -32,7 +34,7 @@ public final class CommonRuntimeSnapshot {
             long time=Long.parseLong(raw.substring(prefix.length(),end));
             if(time<=0||time>System.currentTimeMillis()+300_000)return null;
             var rows=CommonFeatureReport.parse(raw,known);
-            return rows.isEmpty()?null:new Snapshot(pkg,build,time,List.copyOf(rows));
+            return rows.isEmpty()?null:new Snapshot(pkg,build,time,Api29.copyList(rows));
         }catch(IllegalArgumentException invalid){return null;}
     }
     /** Explicit Root fallback, for the current user's known installed host directory. */

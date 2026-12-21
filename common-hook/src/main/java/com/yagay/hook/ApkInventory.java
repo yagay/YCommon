@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -19,13 +21,13 @@ public final class ApkInventory {
     public record Dex(String path,String name,long size,long crc) {}
     public record Snapshot(List<String> paths,List<Dex> dex,String fingerprint) {}
     public static List<String> paths(String base,String[] splits) {
-        if(base==null||base.isBlank())throw new IllegalArgumentException("Missing base APK");
+        if(base==null||Api29.blank(base))throw new IllegalArgumentException("Missing base APK");
         var paths=new LinkedHashSet<String>();paths.add(new File(base).getAbsolutePath());
         if(splits!=null)for(String split:splits){
-            if(split==null||split.isBlank())throw new IllegalArgumentException("Invalid split APK");
+            if(split==null||Api29.blank(split))throw new IllegalArgumentException("Invalid split APK");
             paths.add(new File(split).getAbsolutePath());
         }
-        return List.copyOf(paths);
+        return Api29.copyList(paths);
     }
     public static boolean dexName(String name){return name.matches("classes[0-9]*\\.dex");}
     public static Snapshot inspect(List<String> input,String schema,String pkg,long version,long updated,String reset,
@@ -59,7 +61,7 @@ public final class ApkInventory {
         }
         if(entries.isEmpty())throw new IOException("No DEX entries");
         var hex=new StringBuilder(64);for(byte b:digest.digest()){int n=b&255;hex.append("0123456789abcdef".charAt(n>>>4)).append("0123456789abcdef".charAt(n&15));}
-        return new Snapshot(List.copyOf(ordered),List.copyOf(entries),hex.toString());
+        return new Snapshot(Api29.copyList(ordered),Api29.copyList(entries),hex.toString());
     }
     private static void add(MessageDigest digest,String value){
         byte[] data=value.getBytes(StandardCharsets.UTF_8);

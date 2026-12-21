@@ -129,3 +129,8 @@
 
 ## 0.2.31
 - Shared ordered category IDs, titles, icons and sections. Consumers keep local setting keys, use only supported categories and can validate one canonical route per setting.
+
+## 0.2.32
+- Keep the API 29 runtime floor without requiring downstream core-library desugaring for updated Java collection and whitespace calls.
+- Report log file coverage, limits, local queue losses and optional build identity in existing diagnostic ZIPs.
+- Protect existing AAR signatures, exercise API 29 settings/logging/APK inventory in CI, and build the pinned YDouyin consumer against candidate source and AAR.

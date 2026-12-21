@@ -17,6 +17,7 @@ public final class YLogEngineTest {
             var app=new YLogEngine(root.toFile(),"sample","app",123);
             var host=new YLogEngine(root.toFile(),"sample","host",124);
             try {
+                app.setBuildInfo("1.2.3", "abc123", "0.2.32");
                 app.lifecycle("activity.created");
                 app.network("request.disabled",200,12);
                 app.configure(true,true);
@@ -39,6 +40,8 @@ public final class YLogEngineTest {
                 check(delegated.get()==1);
                 var report=app.snapshot();String all=String.join("\n",report.values());
                 check(all.contains("local_flush=true"));
+                check(all.contains("app_version=1.2.3")&&all.contains("app_build=abc123")&&all.contains("ycommon_version=0.2.32"));
+                check(all.contains("local_queue_rejected_since_start=0")&&all.contains("report_errors=1"));
                 check(all.contains("activity.created")&&all.contains("host.started"));
                 check(!all.contains("request.disabled")&&all.contains("request.enabled")&&all.contains("duration_ms=42"));
                 check(all.contains("value=7")&&all.contains("category=DEX")&&all.contains("cache_hit")&&all.contains("duration_ms=12"));
@@ -46,6 +49,15 @@ public final class YLogEngineTest {
                 check(!all.contains("hidden-secret")&&!all.contains("private.invalid")&&!all.contains("hidden-crash-message")&&!all.contains("hidden-user-content"));
                 check(report.get("timeline.txt").contains("host.started")&&report.get("timeline.txt").contains("activity.created"));
                 check(report.containsKey("reports/feature-status.txt"));
+                check(report.get("manifest.txt").contains("log_files_included=3"));
+                check(report.get("manifest.txt").contains("remote_flush=not_requested"));
+                for (int i=0;i<34;i++) {
+                    Files.writeString(root.resolve("ylog-v1").resolve("fixture_"+i+".log"),"fixture");
+                }
+                var limited=app.snapshot();
+                check(limited.get("manifest.txt").contains("log_files_eligible=37"));
+                check(limited.get("manifest.txt").contains("log_files_included=32"));
+                check(limited.get("manifest.txt").contains("log_files_omitted_limit=5"));
                 check(app.clearHistory());
                 check(!app.snapshot().get("timeline.txt").contains("host.started"));
             }finally{

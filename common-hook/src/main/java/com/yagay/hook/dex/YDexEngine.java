@@ -1,5 +1,7 @@
 package com.yagay.hook.dex;
 
+import com.yagay.hook.internal.Api29;
+
 import com.yagay.hook.*;
 import java.lang.reflect.Method;
 import java.util.*;
@@ -23,7 +25,7 @@ public final class YDexEngine<C> implements AutoCloseable {
                           Universal universal,DexCore.Query query,DexMatcher.Policy policy,
                           Predicate<Method> validator,Action<C> action) {
         public Rule {
-            if(id==null||!id.matches("[A-Za-z0-9_.-]{1,100}")||revision==null||revision.isBlank()||revision.length()>200)
+            if(id==null||!id.matches("[A-Za-z0-9_.-]{1,100}")||revision==null||Api29.blank(revision)||revision.length()>200)
                 throw new IllegalArgumentException("rule identity");
             if(universal==null&&query==null)throw new IllegalArgumentException("missing resolver");
             if(query!=null)Objects.requireNonNull(policy);
@@ -39,7 +41,7 @@ public final class YDexEngine<C> implements AutoCloseable {
     public record Status(String revision,String phase,long triggers,long effects,long errors,boolean isolated) {}
     public record ProjectAdapter(String project,String process,ClassLoader loader,ApkInventory.Snapshot apk) {
         public ProjectAdapter {
-            if(project==null||project.isBlank()||process==null||process.isBlank())throw new IllegalArgumentException("scope");
+            if(project==null||Api29.blank(project)||process==null||Api29.blank(process))throw new IllegalArgumentException("scope");
             Objects.requireNonNull(apk);
         }
         /** Build the multi-DEX and split APK inventory with explicit bounded limits.

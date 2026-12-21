@@ -14,6 +14,7 @@ public final class CommonProcessLog implements AutoCloseable {
     private final int maxFiles;
     private final Object admission=new Object();
     private final AtomicLong dropped=new AtomicLong();
+    private final AtomicLong queueRejected=new AtomicLong(), writeUnconfirmed=new AtomicLong();
     private final File directory;
     private final String prefix;
     private final Thread worker;
@@ -43,7 +44,12 @@ public final class CommonProcessLog implements AutoCloseable {
             int frames=0;for(StackTraceElement frame:cause.getStackTrace()){if(frames++>=80)break;out.append("\n at ").append(frame);}
         }}
         String line=out.length()>16384?out.substring(0,16384):out.toString();
-        synchronized(admission){if(!closed&&!queue.offer(line))dropped.incrementAndGet();}
+        synchronized(admission){
+            if(!closed&&!queue.offer(line)){
+                dropped.incrementAndGet();
+                queueRejected.incrementAndGet();
+            }
+        }
     }
     private void cleanup(){
         File[] files=directory.listFiles();if(files==null)return;
@@ -86,12 +92,21 @@ public final class CommonProcessLog implements AutoCloseable {
         finally{for(Object item:queue)if(item instanceof Barrier b)b.done().countDown();}
     }
     private boolean writeBatch(File file,List<String> lines){
+        long lost=0;
         try(var out=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file,true),StandardCharsets.UTF_8))){
-            long lost=dropped.getAndSet(0);if(lost>0){out.write("Dropped="+lost);out.newLine();}
+            lost=dropped.getAndSet(0);if(lost>0){out.write("Dropped="+lost);out.newLine();}
             for(String line:lines){out.write(line);out.newLine();}
             return true;
-        }catch(IOException|SecurityException e){dropped.addAndGet(lines.size());return false;}
+        }catch(IOException|SecurityException e){
+            dropped.addAndGet(lost+lines.size());
+            writeUnconfirmed.addAndGet(lines.size());
+            return false;
+        }
     }
+    /** Cumulative since this writer was created; concurrent writers are not counted. */
+    public long queueRejectedCount(){return queueRejected.get();}
+    /** Records from failed write batches; some records in a batch may already be on disk. */
+    public long writeUnconfirmedCount(){return writeUnconfirmed.get();}
     /** Wait for preceding accepted records to be written, not an fsync guarantee. Worker only. */
     public boolean flush(long timeoutMillis){
         if(timeoutMillis<1||Thread.currentThread()==worker)return false;

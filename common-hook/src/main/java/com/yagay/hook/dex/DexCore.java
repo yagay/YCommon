@@ -1,5 +1,7 @@
 package com.yagay.hook.dex;
 
+import com.yagay.hook.internal.Api29;
+
 import com.yagay.hook.ApkInventory;
 import java.lang.reflect.*;
 import java.util.*;
@@ -21,13 +23,13 @@ public final class DexCore implements AutoCloseable {
     public record Query(Object request, Evidence evidence, Map<DexMatcher.Feature,Object> probes) {
         public Query {
             Objects.requireNonNull(request); Objects.requireNonNull(evidence);
-            probes=Map.copyOf(probes);
+            probes=Api29.copyMap(probes);
         }
-        public Query(Object request,Evidence evidence){this(request,evidence,Map.of());}
+        public Query(Object request,Evidence evidence){this(request,evidence,Collections.emptyMap());}
         /** Each probe is an actual independent DexKit FindMethod query. The primary and
          * all probes should be narrowed to the relevant component to bound result sizes. */
         public static Query byFeatures(Object primary,Map<DexMatcher.Feature,Object> probes){
-            return new Query(primary,data->Set.of(),probes);
+            return new Query(primary,data->Api29.set(),probes);
         }
     }
     private final Backend backend;
@@ -68,7 +70,7 @@ public final class DexCore implements AutoCloseable {
                 out.add(new DexMatcher.Candidate(descriptor,evidence));
             }
         }
-        return List.copyOf(out);
+        return Api29.copyList(out);
     }
     @Override public void close() throws Exception {
         closed = true;
@@ -87,7 +89,7 @@ public final class DexCore implements AutoCloseable {
      * classloader, and loads the native library before opening a scan. No mandatory JNI in YCommon. */
     public static Backend dexKit(ClassLoader loader, String dexKitVersion) {
         Objects.requireNonNull(loader);
-        if (dexKitVersion == null || dexKitVersion.isBlank()) throw new IllegalArgumentException("version");
+        if (dexKitVersion == null || Api29.blank(dexKitVersion)) throw new IllegalArgumentException("version");
         return new Backend() {
             public String identity() { return "dexkit-2:"+dexKitVersion; }
             public Session open(String apk) throws Exception {

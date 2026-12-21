@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,7 +14,7 @@ public final class VerifiedGroup {
         if(members==null||max<1||members.isEmpty()||members.size()>max)return false;
         var seen=new HashSet<T>();
         for(T member:members)if(member==null||!seen.add(member)||!memberValid.test(member))return false;
-        return groupValid.test(List.copyOf(members));
+        return groupValid.test(Api29.copyList(members));
     }
     public static <C,T> List<T> materialize(List<C> raw,int max,VerifiedResolution.Materialize<C,T> resolver,
             Predicate<T> memberValid,Predicate<List<T>> groupValid)throws ReflectiveOperationException{
@@ -23,7 +25,7 @@ public final class VerifiedGroup {
             members.add(resolver.resolve(candidate));
         }
         if(!valid(members,max,memberValid,groupValid))throw new NoSuchMethodException("incomplete, duplicate or invalid group");
-        return List.copyOf(members);
+        return Api29.copyList(members);
     }
     /** Repair only the same logical member of an unchanged, verified group.
      * Order may differ; membership may not. No remapping to another candidate. */

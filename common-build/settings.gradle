@@ -7,3 +7,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'YCommon'
 include ':ui', ':hook'
+
+// Test fixture only. Not an exported YCommon artifact.
+include ':compat-smoke'

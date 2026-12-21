@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parent
 checkout=root.parent
 def git(*args):
     return subprocess.check_output(["git","-C",str(checkout),*args],text=True).strip()
-if git("status","--porcelain","--untracked-files=all","--","common-ui/src","common-hook/src","common-build/ui/build.gradle","common-build/hook/build.gradle","common-version.json"):
+if git("status","--porcelain","--untracked-files=all","--","common-ui/src","common-hook/src","common-build/ui/build.gradle","common-build/hook/build.gradle","common-build/settings.gradle","common-build/build.gradle","common-build/gradle.properties","gradle/wrapper","common-version.json"):
     raise SystemExit("Common sources or build definitions are modified")
 metadata=json.loads((checkout/"common-version.json").read_text())
 files={m:root/m/"build/outputs/aar"/(m+"-release.aar") for m in ("ui","hook")}

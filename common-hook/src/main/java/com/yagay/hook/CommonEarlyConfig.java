@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.Map;
 import java.util.HashMap;
 
@@ -9,7 +11,7 @@ public final class CommonEarlyConfig {
     public CommonEarlyConfig(Map<String,?> source){
         Map<String,Object> copy=new HashMap<>();
         source.forEach((key,value)->{if(key!=null&&(value instanceof Boolean||value instanceof String))copy.put(key,value);});
-        values=Map.copyOf(copy);
+        values=Api29.copyMap(copy);
     }
     public boolean flag(String key,boolean fallback){Object v=values.get(key);return v instanceof Boolean b?b:fallback;}
     public String text(String key,String fallback){Object v=values.get(key);return v instanceof String s?s:fallback;}

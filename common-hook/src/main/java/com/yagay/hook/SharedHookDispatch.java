@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -22,14 +24,14 @@ public final class SharedHookDispatch<K,H,C> {
     private final RegistrationGate<K> gate=new RegistrationGate<>();
     private long sequence;
     private final class Slot {
-        volatile List<Entry<H>> entries=List.of();
+        volatile List<Entry<H>> entries=Api29.list();
         Handle physical;
         boolean releaseUncertain;
         Object invoke(C chain)throws Throwable{
             var snapshot=entries;
             var hooks=new ArrayList<H>(snapshot.size());
             for(var entry:snapshot)hooks.add(entry.hook());
-            return dispatcher.dispatch(List.copyOf(hooks),chain);
+            return dispatcher.dispatch(Api29.copyList(hooks),chain);
         }
     }
     public SharedHookDispatch(Installer<K,C> installer,Dispatcher<H,C> dispatcher){
@@ -42,19 +44,19 @@ public final class SharedHookDispatch<K,H,C> {
         if(slot==null){
             if(gate.begin(key)!=RegistrationGate.Result.RESERVED)
                 throw new IllegalStateException("physical registration pending or installed");
-            slot=new Slot();slot.entries=List.of(entry);
+            slot=new Slot();slot.entries=Api29.list(entry);
             try{
                 slot.physical=Objects.requireNonNull(installer.install(key,slot::invoke));
                 gate.commit(key);slots.put(key,slot);
             }catch(RuntimeException|LinkageError failure){
-                slot.entries=List.of();
+                slot.entries=Api29.list();
                 throw failure;
             }finally{gate.abort(key);}
         }else{
             if(slot.releaseUncertain)throw new IllegalStateException("physical release status unknown");
             var copy=new ArrayList<>(slot.entries);copy.add(entry);
             copy.sort(Comparator.comparingInt(Entry<H>::priority).thenComparingLong(Entry<H>::sequence));
-            slot.entries=List.copyOf(copy);
+            slot.entries=Api29.copyList(copy);
         }
         Slot owner=slot;
         return ()->remove(key,owner,entry);
@@ -64,9 +66,9 @@ public final class SharedHookDispatch<K,H,C> {
         if(slot.entries.size()==1){
             // Preserve ownership after an uncertain release; never create a duplicate hook.
             try{slot.physical.unhook();}catch(RuntimeException|LinkageError failure){slot.releaseUncertain=true;throw failure;}
-            slot.entries=List.of();slots.remove(key,slot);gate.released(key);
+            slot.entries=Api29.list();slots.remove(key,slot);gate.released(key);
         }else{
-            var copy=new ArrayList<>(slot.entries);copy.remove(entry);slot.entries=List.copyOf(copy);
+            var copy=new ArrayList<>(slot.entries);copy.remove(entry);slot.entries=Api29.copyList(copy);
         }
     }
     public synchronized Snapshot snapshot(){

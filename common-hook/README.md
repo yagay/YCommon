@@ -69,3 +69,13 @@ The opt-in `com.yagay.hook.log.YLogEngine` is JVM-only; no LSPosed, root, Shizuk
 In the UI artifact, call `CommonDiagnosticPanel.show(theme, engine::snapshot, engine::clearHistory, exportCallback)`. It includes report selection, severity filter, text search, refresh and confirmed clear. The callback launches `CommonDiagnosticPanel.createExportIntent()`; on user-selected content URI, call `CommonDiagnosticPanel.writeExport(context, uri, engine::snapshot)` on a worker and report success/failure. This uses the existing ReportZip implementation. The UI AAR remains independent of the hook AAR via functional ports. Existing host settings and UI remain unchanged.
 
 The generic library cannot automatically instrument arbitrary HTTP clients, root/shizuku operations, or arbitrary background tasks: project adapters supply operation IDs/results. No global logcat scraping or sensitive payload capture. Textual redaction is defense in depth, not an anonymization guarantee.
+
+### Diagnostic export coverage (0.2.32+)
+
+Call `setBuildInfo(appVersion, appBuild, libraryVersion)` with stable
+compile-time identifiers if available; existing callers export `unknown`.
+The ZIP manifest reports eligible, included, capped, unreadable and
+tail-limited log files, timeline/report cutoffs, and cumulative local queue
+rejections or unconfirmed disk writes. `local_flush=true` does not mean
+that all records were captured; remote writers are not flushed by this operation.
+Consumers must never supply user/device identifiers as build metadata.

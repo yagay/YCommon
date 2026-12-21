@@ -1,5 +1,7 @@
 package com.yagay.hook.dex;
 
+import com.yagay.hook.internal.Api29;
+
 import java.lang.reflect.Method;
 import java.util.*;
 
@@ -17,13 +19,13 @@ public final class DexMatcher {
         public Candidate {
             if (descriptor==null || descriptor.length()>2048 || !descriptor.matches("L[^;]+;->[^()]+\\([^()]*\\).+"))
                 throw new IllegalArgumentException("invalid method descriptor");
-            evidence=Set.copyOf(evidence);
+            evidence=Api29.copySet(evidence);
         }
         public int score() { return evidence.stream().mapToInt(f->f.weight).sum(); }
     }
     public record Policy(Set<Feature> required,int minScore,int margin) {
         public Policy {
-            required=Set.copyOf(required);
+            required=Api29.copySet(required);
             if(minScore<1 || margin<1 || required.stream().filter(Feature::structural).count()<2)
                 throw new IllegalArgumentException("require two independent structural categories");
         }

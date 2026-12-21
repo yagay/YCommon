@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.*;
 import java.util.function.Predicate;
 
@@ -22,9 +24,9 @@ public class CommonFeatureDiagnostics {
     private final String header,master;
     public CommonFeatureDiagnostics(String header,String master,Collection<String> flags,Set<String> policies,
                                     java.util.function.Function<String,List<String>> mapper,java.util.function.Function<String,String> effectMapper,EvidencePort port){
-        this.header=clean(header,100);this.master=master;this.flags=List.copyOf(flags);this.policies=Set.copyOf(policies);this.mapper=mapper;this.effectMapper=effectMapper;this.port=port;
+        this.header=clean(header,100);this.master=master;this.flags=Api29.copyList(flags);this.policies=Api29.copySet(policies);this.mapper=mapper;this.effectMapper=effectMapper;this.port=port;
     }
-    private List<String> features(String route){List<String> f=mapper.apply(route);return f==null?List.of():f;}
+    private List<String> features(String route){List<String> f=mapper.apply(route);return f==null?Api29.list():f;}
     public static String clean(String value,int max){if(value==null)return "";return value.substring(0,Math.min(value.length(),max)).replace('\r',' ').replace('\n',' ').replace('\t',' ');}
 
     static final int ROUTE_LIMIT=256;
@@ -114,10 +116,10 @@ public class CommonFeatureDiagnostics {
             long registered=0,missing=0,hits=0,errors=0,isolated=0;
             for(var e:routes.entrySet())if(features(e.getKey()).contains(key)){
                 RouteState r=e.getValue();
-                if(r.registered>0&&Set.of("REGISTERED","REPAIRED_REGISTERED","ISOLATED","REPAIR_QUEUED","REPAIRING").contains(r.phase))registered++;
-                if(Set.of("MISSING","INSTALL_FAILED","REPAIR_FAILED","RELEASE_FAILED","SCHEDULE_FAILED","RELEASED").contains(r.phase))missing++;
+                if(r.registered>0&&Api29.set("REGISTERED","REPAIRED_REGISTERED","ISOLATED","REPAIR_QUEUED","REPAIRING").contains(r.phase))registered++;
+                if(Api29.set("MISSING","INSTALL_FAILED","REPAIR_FAILED","RELEASE_FAILED","SCHEDULE_FAILED","RELEASED").contains(r.phase))missing++;
                 hits+=r.calls;errors+=r.errors;
-                if(Set.of("ISOLATED","REPAIR_QUEUED","REPAIRING","RELEASE_FAILED","REPAIR_FAILED","SCHEDULE_FAILED").contains(r.phase))isolated++;
+                if(Api29.set("ISOLATED","REPAIR_QUEUED","REPAIRING","RELEASE_FAILED","REPAIR_FAILED","SCHEDULE_FAILED").contains(r.phase))isolated++;
             }
             long evidence=effects.getOrDefault(key,0L);
             out.append(key).append('\t').append(state(flag.test(key),flag.test(master),policies.contains(key),registered,missing,hits,evidence,errors,isolated))

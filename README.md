@@ -58,3 +58,17 @@ The opt-in hybrid DEX discovery and dynamic hook management engine lives in the 
 
 ## YLogEngine
 The shared JVM logging runtime and Android diagnostic screen provide bounded, privacy-conscious process logs, lifecycle, crash records, hook/DexKit stages, task/privilege/network metadata, feature report providers, multi-process export, search and confirmed clearing. See [integration and privacy boundaries](common-hook/README.md#ylogengine--standard-diagnostics-for-all-y-apps). Existing consumers opt in without a breaking API migration.
+
+## Compatibility and integrated CI
+
+The public artifacts remain `ui` and `hook` (minSdk 29). The standalone
+`compat-smoke` application is only used by CI; it checks settings, diagnostic
+writes and read-only APK inventory on Android 10 without a host app.
+The same candidate is tested in a temporary YDouyin checkout in both source
+and AAR mode. This does not change the consumer repository or its production pin.
+
+`common-build/api-baseline.json` contains the public/protected declarations and
+JVM descriptors of the named API classes from the verified 0.2.31 AARs.
+New API can be added without removing existing signatures. Refresh the baseline
+from verified release AARs (record source commit and AAR hashes), not an
+unverified candidate. JVM and device integration checks remain separate.

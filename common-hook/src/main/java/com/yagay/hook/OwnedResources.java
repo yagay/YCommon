@@ -1,4 +1,6 @@
 package com.yagay.hook;
+
+import com.yagay.hook.internal.Api29;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,14 +22,14 @@ public final class OwnedResources {
         action.run();
     }
     public synchronized void forget(String name){owned.remove(name);}
-    public synchronized List<String> names(){return List.copyOf(owned.keySet());}
+    public synchronized List<String> names(){return Api29.copyList(owned.keySet());}
     /** Null means another caller already initiated terminal stop. */
     public synchronized List<Release> beginStop(){
         if(!active)return null;
         active=false;
         var copy=new ArrayList<Release>(owned.size());
         owned.forEach((name,action)->copy.add(new Release(name,action)));
-        owned.clear();Collections.reverse(copy);return List.copyOf(copy);
+        owned.clear();Collections.reverse(copy);return Api29.copyList(copy);
     }
     public static boolean release(List<Release> releases,BiConsumer<String,Throwable> failed){
         boolean ok=true;

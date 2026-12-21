@@ -1,5 +1,7 @@
 package com.yagay.hook;
 
+import com.yagay.hook.internal.Api29;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Consumer;
@@ -87,21 +89,21 @@ public final class HookRepairEngine {
     }
     public boolean close(){
         List<Ticket> copy;
-        synchronized(this){closed=true;copy=List.copyOf(entries.values());}
+        synchronized(this){closed=true;copy=Api29.copyList(entries.values());}
         boolean ok=true;
         for(Ticket t:copy)try{t.unhook();}catch(RuntimeException|LinkageError e){ok=false;report(t.key+" release failed");}
         return ok;
     }
     public List<Snapshot> snapshots(){
         List<Ticket> copy;
-        synchronized(this){copy=List.copyOf(entries.values());}
+        synchronized(this){copy=Api29.copyList(entries.values());}
         var snapshots=new java.util.ArrayList<Snapshot>(copy.size());
         for(Ticket ticket:copy)snapshots.add(ticket.snapshot());
-        return List.copyOf(snapshots);
+        return Api29.copyList(snapshots);
     }
     public String summary(){
         List<Ticket> copy;
-        synchronized(this){copy=List.copyOf(entries.values());}
+        synchronized(this){copy=Api29.copyList(entries.values());}
         var b=new StringBuilder("\nUnified registry: closed="+closed+" owned="+copy.size()+"\n");
         for(Ticket t:copy)b.append(t.key).append(": ").append(t.status()).append('\n');
         return b.toString();
