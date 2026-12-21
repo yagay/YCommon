@@ -1,0 +1,16 @@
+{
+  "forbiddenHostPrefixes": [
+    "com.ss.android.article.news",
+    "com.ss.android.ugc.aweme",
+    "com.dragon.read",
+    "com.bytedance.novel",
+    "com.yagay.ytoutiao",
+    "com.yagay.ydouyin"
+  ],
+  "reviewOnlyLiteralKeys": [
+    "default_speed",
+    "vip_unlock",
+    "series_current_episode_label",
+    "system_media_playback"
+  ]
+}

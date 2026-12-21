@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "requires": [
+    "common-hook"
+  ],
+  "sourceOnly": true,
+  "files": [
+    "common-services/src/main/java/com/yagay/common/services/BackupCoordinator.java",
+    "common-services/src/main/java/com/yagay/common/services/PersistentTaskCoordinator.java",
+    "common-services/src/main/java/com/yagay/common/services/PrivilegeCoordinator.java",
+    "common-services/src/main/java/com/yagay/common/services/RequestCoordinator.java",
+    "common-services/src/main/java/com/yagay/common/services/ScopedCache.java"
+  ]
+}

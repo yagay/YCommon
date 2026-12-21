@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Check actual Maven publications, unique class ownership and dependency metadata."""
+import io
+import json
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+version = json.loads((root.parent / "common-version.json").read_text())
+repo = root / "build/sdk-repository/com/yagay/ycommon"
+artifacts = version["sdkArtifacts"]
+v = version["version"]
+ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+classes = {}
+def deps(element, path):
+    return {x.findtext("m:artifactId", namespaces=ns)
+            for x in element.findall(path, ns)
+            if x.findtext("m:groupId", namespaces=ns) == "com.yagay.ycommon"}
+for artifact in artifacts:
+    directory = repo / artifact / v
+    pom = ET.parse(directory / f"{artifact}-{v}.pom").getroot()
+    if artifact == "common-bom":
+        assert deps(pom, "m:dependencyManagement/m:dependencies/m:dependency") == set(artifacts) - {artifact}
+        continue
+    expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services"} else set()
+    assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
+    with zipfile.ZipFile(directory / f"{artifact}-{v}.aar") as aar:
+        with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
+            for name in jar.namelist():
+                if not name.endswith(".class"):
+                    continue
+                assert name not in classes, f"duplicate class: {name} in {artifact}, {classes[name]}"
+                classes[name] = artifact
+for name, owner in {
+    "com/yagay/common/sdk/YCommon.class": "common-core",
+    "com/yagay/common/sdk/YCommonAndroid.class": "common-core",
+    "com/yagay/hook/CommonProcessLog.class": "common-core",
+    "com/yagay/hook/dex/YDexEngine.class": "common-hook",
+    "com/yagay/hook/log/YLogEngine.class": "common-hook",
+    "com/yagay/hook/PlaybackSample.class": "common-media",
+    "com/yagay/common/services/ScopedCache.class": "common-services",
+}.items():
+    assert classes.get(name) == owner, (name, classes.get(name), owner)
+# Legacy hook AAR must equal the union of modular hook and relocated core primitives.
+with zipfile.ZipFile(root / "hook/build/outputs/aar/hook-release.aar") as aar:
+    with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
+        legacy = {name for name in jar.namelist() if name.endswith(".class")}
+modular = {name for name, owner in classes.items() if owner in {"common-core", "common-hook"} and not name.startswith("com/yagay/common/sdk/")}
+assert legacy == modular, (legacy - modular, modular - legacy)
+print(f"SDK Maven metadata and unique class ownership passed ({len(classes)} classes)")

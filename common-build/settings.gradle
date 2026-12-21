@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'YCommon'
+include ':ui', ':hook'
+
+// Test fixture only. Not an exported YCommon artifact.
+include ':compat-smoke'
+
+include ':core', ':sdk-hook', ':media', ':services', ':bom'

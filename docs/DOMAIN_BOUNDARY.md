@@ -1,0 +1,3 @@
+# Sharing policy
+
+Base libraries are host-neutral. Optional source packs are appropriate for real cross-project reuse; project-owned rules are not. Names and domain labels alone do not justify either migration or removal. Review actual consumers and semantics; keep stable interfaces, avoid needless wrappers, and keep unsupported features out of the UI. Six equivalent media files now live in common-media. Other former domain classes remain project-owned until an actual consumer warrants sharing. CI rejects concrete host contracts and duplicate source identities, checks the optional file inventory, and does not ban class names. The two base AARs remain unchanged in shape. Consumer tests validate the optional Kotlin sources.

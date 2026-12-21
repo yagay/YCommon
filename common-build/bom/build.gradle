@@ -1,0 +1,18 @@
+plugins { id 'java-platform' }
+dependencies {
+    constraints {
+        api project(':core')
+        api project(':ui')
+        api project(':sdk-hook')
+        api project(':media')
+        api project(':services')
+    }
+}
+publishing {
+    publications {
+        sdk(MavenPublication) {
+            artifactId = 'common-bom'
+            from components.javaPlatform
+        }
+    }
+}

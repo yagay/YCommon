@@ -1,0 +1,180 @@
+name: YCommon independent libraries
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "hardening/**"]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  libraries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install API 37.0
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Common JVM regressions
+        run: sh tests/run-common-tests.sh
+      - name: Assemble independent AARs
+        run: bash gradlew -p common-build :ui:assembleRelease :hook:assembleRelease --stacktrace
+      - name: Verify public API and AAR provenance
+        run: |
+          python3 common-build/check_api.py
+          python3 common-build/aar_manifest.py write
+          python3 common-build/aar_manifest.py verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YCommon-aar
+          path: |
+            common-build/ui/build/outputs/aar/ui-release.aar
+            common-build/hook/build/outputs/aar/hook-release.aar
+            common-build/build/aar-manifest.json
+            common-version.json
+          if-no-files-found: error
+      - name: Publish modular Maven distribution
+        run: |
+          bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          python3 common-build/check_sdk.py
+      - name: Build template against published Maven artifacts
+        run: |
+          bash gradlew -p templates/android-app :app:assembleDebug --stacktrace
+          bash gradlew -p templates/android-app -PycommonFullSdk=true :app:assembleDebug --stacktrace
+      - name: Pack offline Maven distribution
+        run: |
+          cd common-build/build/sdk-repository
+          zip -qr ../YCommon-sdk-maven.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YCommon-sdk-maven
+          path: common-build/build/YCommon-sdk-maven.zip
+          if-no-files-found: error
+  android29:
+    runs-on: ubuntu-24.04
+    needs: libraries
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build API 29 instrumentation fixture
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          bash gradlew -p common-build :compat-smoke:assembleDebug --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Runtime smoke on Android 10
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: sh tests/run-api29-smoke.sh
+  downstream:
+    name: YDouyin (${{ matrix.mode }})
+    needs: libraries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [source, aar]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YDouyin
+          ref: 312400006b1391b8d55cdabb335eeab587663fe1
+          path: consumer
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: consumer/common-independent
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        if: matrix.mode == 'aar'
+        with:
+          name: YCommon-aar
+          path: consumer/common-independent
+      - name: Pin candidate in the temporary consumer checkout
+        working-directory: consumer
+        env:
+          COMMON_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PYCODE'
+          import json
+          import os
+          from pathlib import Path
+          pin = Path("common-independent.lock.json")
+          lock = json.loads(pin.read_text())
+          candidate = json.loads(Path("common-independent/common-version.json").read_text())
+          lock.update(commit=os.environ["COMMON_SHA"], **{
+              key: candidate[key] for key in ("version", "apiMajor", "sourceLayout")
+          })
+          pin.write_text(json.dumps(lock, indent=2) + "\n")
+          PYCODE
+          python3 tools/verify_independent_common.py
+      - name: Build and test real consumer
+        working-directory: consumer
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          AAR=false
+          if [ "$MODE" = aar ]; then AAR=true; fi
+          bash gradlew -PuseIndependentCommon=true -PuseCommonAar="$AAR" :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          python3 tests/check-apk-startup.py app/build/outputs/apk/debug/app-debug.apk
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [libraries, android29, downstream]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: YCommon-aar
+          path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: YCommon-sdk-maven
+          path: sdk-artifacts
+      - name: Verify tag and publish validated artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c 'import json;print(json.load(open("common-version.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "YCommon $VERSION" --notes-file CHANGELOG.md \
+            artifacts/common-build/ui/build/outputs/aar/ui-release.aar \
+            artifacts/common-build/hook/build/outputs/aar/hook-release.aar \
+            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json sdk-artifacts/YCommon-sdk-maven.zip

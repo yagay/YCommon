@@ -1,0 +1,26 @@
+plugins { alias(libs.plugins.android.application) }
+android {
+    namespace 'com.yagay.template'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId 'com.yagay.template'
+        minSdk 29
+        targetSdk 37
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation platform(libs.ycommon.bom)
+    implementation libs.ycommon.core
+    if (providers.gradleProperty('ycommonFullSdk').getOrElse('false').toBoolean()) {
+        implementation libs.ycommon.ui
+        implementation libs.ycommon.hook
+        implementation libs.ycommon.services
+        implementation libs.ycommon.media
+    }
+}

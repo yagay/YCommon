@@ -1,0 +1,1330 @@
+{
+  "aar_sha256": {
+    "hook": "4d9a35fba8f4fda2f2c0b06edbb41e9d2ca4debaf9a7edb234a5035b9629d8eb",
+    "ui": "9c97cb7fc4b4ca659e3bcac7b5992229908cf42e01606fd53a8aa8c8639f4530"
+  },
+  "commit": "7bba6e7a980509d479d4ea196a303662d5af8f7c",
+  "modules": {
+    "hook": {
+      "com.yagay.hook.ApkInventory": [
+        "(Ljava/lang/String;)Z public static boolean dexName(java.lang.String)",
+        "(Ljava/lang/String;[Ljava/lang/String;)Ljava/util/List; public static java.util.List<java.lang.String> paths(java.lang.String, java.lang.String[])",
+        "(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;JJI)Lcom/yagay/hook/ApkInventory$Snapshot; public static com.yagay.hook.ApkInventory$Snapshot inspect(java.util.List<java.lang.String>, java.lang.String, java.lang.String, long, long, java.lang.String, long, long, int) throws java.io.IOException",
+        "type public final class com.yagay.hook.ApkInventory"
+      ],
+      "com.yagay.hook.BoundedTree": [
+        "(Ljava/lang/Object;IILjava/util/function/Function;Ljava/util/function/Predicate;)Ljava/util/List; public static <T> java.util.List<T> depthFirst(T, int, int, java.util.function.Function<T, ? extends java.lang.Iterable<T>>, java.util.function.Predicate<T>)",
+        "(Ljava/lang/Object;ILjava/util/function/Function;Ljava/util/function/Predicate;)Ljava/lang/Object; public static <T> T ancestor(T, int, java.util.function.Function<T, T>, java.util.function.Predicate<T>)",
+        "(Ljava/lang/Object;ILjava/util/function/Function;Ljava/util/function/Predicate;)Ljava/util/List; public static <T> java.util.List<T> breadthFirst(T, int, java.util.function.Function<T, ? extends java.lang.Iterable<T>>, java.util.function.Predicate<T>)",
+        "type public final class com.yagay.hook.BoundedTree"
+      ],
+      "com.yagay.hook.CallbackBoundary": [
+        "(Lcom/yagay/hook/CallbackBoundary$CheckedAction;Ljava/util/function/Consumer;)Z public static boolean runChecked(com.yagay.hook.CallbackBoundary$CheckedAction, java.util.function.Consumer<java.lang.Throwable>)",
+        "(Ljava/lang/Runnable;Ljava/util/function/Consumer;)Z public static boolean run(java.lang.Runnable, java.util.function.Consumer<java.lang.Throwable>)",
+        "(Ljava/lang/Throwable;)Z public static boolean recoverable(java.lang.Throwable)",
+        "type public final class com.yagay.hook.CallbackBoundary"
+      ],
+      "com.yagay.hook.CallbackEpoch": [
+        "()J public long advance()",
+        "()J public long current()",
+        "()V public com.yagay.hook.CallbackEpoch()",
+        "(J)Z public boolean valid(long)",
+        "type public final class com.yagay.hook.CallbackEpoch"
+      ],
+      "com.yagay.hook.CallbackLifetime": [
+        "()V public com.yagay.hook.CallbackLifetime()",
+        "()Z public boolean active()",
+        "()Z public synchronized boolean finishClose()",
+        "()Z public synchronized boolean requestClose()",
+        "type public final class com.yagay.hook.CallbackLifetime"
+      ],
+      "com.yagay.hook.CommonCandidatePool": [
+        "()I public final int size()",
+        "()Ljava/lang/String; public final java.lang.String getId()",
+        "()Ljava/util/Set; public final java.util.Set<T> values()",
+        "(Ljava/lang/Object;Ljava/util/Set;)V public final void collect(I, java.util.Set<java.lang.String>)",
+        "(Ljava/lang/String;ILkotlin/jvm/functions/Function1;)V public com.yagay.hook.CommonCandidatePool(java.lang.String, int, kotlin.jvm.functions.Function1<? super I, ? extends java.lang.Iterable<? extends T>>)",
+        "(Ljava/util/Set;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object; public final T unique(java.util.Set<java.lang.String>, kotlin.jvm.functions.Function1<? super T, java.lang.Boolean>)",
+        "type public final class com.yagay.hook.CommonCandidatePool<I, T>"
+      ],
+      "com.yagay.hook.CommonDiagnosticText": [
+        "(Ljava/io/File;I)Ljava/lang/String; public static java.lang.String fileTail(java.io.File, int) throws java.io.IOException",
+        "(Ljava/lang/String;)Ljava/lang/String; public static java.lang.String redact(java.lang.String)",
+        "type public final class com.yagay.hook.CommonDiagnosticText"
+      ],
+      "com.yagay.hook.CommonDisplayCadence": [
+        "(JJ)J public static final long delay(long, long)",
+        "Lcom/yagay/hook/CommonDisplayCadence; public static final com.yagay.hook.CommonDisplayCadence INSTANCE",
+        "type public final class com.yagay.hook.CommonDisplayCadence"
+      ],
+      "com.yagay.hook.CommonEarlyConfig": [
+        "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; public java.lang.String text(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Z)Z public boolean flag(java.lang.String, boolean)",
+        "(Ljava/util/Map;)V public com.yagay.hook.CommonEarlyConfig(java.util.Map<java.lang.String, ?>)",
+        "type public final class com.yagay.hook.CommonEarlyConfig"
+      ],
+      "com.yagay.hook.CommonFeatureDiagnostics": [
+        "()V public synchronized void clear()",
+        "(Ljava/lang/String;)V public synchronized void begin(java.lang.String)",
+        "(Ljava/lang/String;)V public synchronized void repair(java.lang.String)",
+        "(Ljava/lang/String;I)Ljava/lang/String; public static java.lang.String clean(java.lang.String, int)",
+        "(Ljava/lang/String;JZZ)V public synchronized void finish(java.lang.String, long, boolean, boolean)",
+        "(Ljava/lang/String;Ljava/lang/String;)V public synchronized void declared(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;I)V public synchronized void event(java.lang.String, java.lang.String, int)",
+        "(Ljava/lang/String;Ljava/lang/String;J)V public synchronized void effect(java.lang.String, java.lang.String, long)",
+        "(Ljava/lang/String;Ljava/lang/String;J)V public synchronized void observe(java.lang.String, java.lang.String, long)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/util/Collection;Ljava/util/Set;Ljava/util/function/Function;Ljava/util/function/Function;Lcom/yagay/hook/CommonFeatureDiagnostics$EvidencePort;)V public com.yagay.hook.CommonFeatureDiagnostics(java.lang.String, java.lang.String, java.util.Collection<java.lang.String>, java.util.Set<java.lang.String>, java.util.function.Function<java.lang.String, java.util.List<java.lang.String>>, java.util.function.Function<java.lang.String, java.lang.String>, com.yagay.hook.CommonFeatureDiagnostics$EvidencePort)",
+        "(Ljava/lang/String;Ljava/lang/String;Z)V public synchronized void registered(java.lang.String, java.lang.String, boolean)",
+        "(Ljava/lang/String;Ljava/lang/Throwable;)V public synchronized void missing(java.lang.String, java.lang.Throwable)",
+        "(Ljava/lang/String;Ljava/lang/Throwable;Z)V public synchronized void error(java.lang.String, java.lang.Throwable, boolean)",
+        "(Ljava/lang/Throwable;)Ljava/lang/String; public static java.lang.String reason(java.lang.Throwable)",
+        "(Ljava/util/List;)V public synchronized void syncRegistry(java.util.List<com.yagay.hook.HookRepairEngine$Snapshot>)",
+        "(Ljava/util/function/Predicate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; public synchronized java.lang.String report(java.util.function.Predicate<java.lang.String>, java.lang.String, java.lang.String, java.lang.String)",
+        "(ZZZJJJJJJ)Ljava/lang/String; public static java.lang.String state(boolean, boolean, boolean, long, long, long, long, long, long)",
+        "type public class com.yagay.hook.CommonFeatureDiagnostics"
+      ],
+      "com.yagay.hook.CommonFeatureReport": [
+        "(Ljava/lang/String;Ljava/util/Collection;)Ljava/util/List; public static java.util.List<com.yagay.hook.CommonFeatureReport$Row> parse(java.lang.String, java.util.Collection<java.lang.String>)",
+        "type public final class com.yagay.hook.CommonFeatureReport"
+      ],
+      "com.yagay.hook.CommonFirstFrameBudget": [
+        "()V public com.yagay.hook.CommonFirstFrameBudget()",
+        "()V public void reset()",
+        "(Z)Z public boolean allowDraw(boolean)",
+        "type public final class com.yagay.hook.CommonFirstFrameBudget"
+      ],
+      "com.yagay.hook.CommonFrameClock": [
+        "(Lkotlin/jvm/functions/Function1;)V public com.yagay.hook.CommonFrameClock(kotlin.jvm.functions.Function1<? super java.lang.Throwable, kotlin.Unit>)",
+        "(Lkotlin/jvm/functions/Function1;)V public final void subscribe(kotlin.jvm.functions.Function1<? super java.lang.Long, kotlin.Unit>)",
+        "(Lkotlin/jvm/functions/Function1;)V public final void unsubscribe(kotlin.jvm.functions.Function1<? super java.lang.Long, kotlin.Unit>)",
+        "type public final class com.yagay.hook.CommonFrameClock"
+      ],
+      "com.yagay.hook.CommonMenuInventory": [
+        "()Ljava/util/List; public synchronized java.util.List<com.yagay.hook.CommonMenuInventory$Entry> entries()",
+        "(I)V public com.yagay.hook.CommonMenuInventory(int)",
+        "(Ljava/lang/String;)Z public static boolean validId(java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Z)Z public synchronized boolean title(java.lang.String, java.lang.String, boolean)",
+        "(Ljava/util/Collection;Ljava/util/Collection;)Ljava/util/Set; public static java.util.Set<java.lang.String> acknowledgeLabels(java.util.Collection<java.lang.String>, java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;Ljava/util/Collection;I)Ljava/util/Set; public static java.util.Set<java.lang.String> mergeLabels(java.util.Collection<java.lang.String>, java.util.Collection<java.lang.String>, int)",
+        "(Ljava/util/List;Ljava/util/Set;)Z public synchronized boolean observe(java.util.List<com.yagay.hook.CommonMenuInventory$Entry>, java.util.Set<java.lang.String>)",
+        "(Ljava/util/List;Ljava/util/Set;)Z public synchronized boolean restore(java.util.List<com.yagay.hook.CommonMenuInventory$Entry>, java.util.Set<java.lang.String>)",
+        "type public final class com.yagay.hook.CommonMenuInventory"
+      ],
+      "com.yagay.hook.CommonOptionalBudget": [
+        "()V public com.yagay.hook.CommonOptionalBudget()",
+        "(JJ)J public final long delay(long, long)",
+        "(JJ)V public final void finish(long, long)",
+        "type public final class com.yagay.hook.CommonOptionalBudget"
+      ],
+      "com.yagay.hook.CommonProcessLog": [
+        "()V public void close()",
+        "(ILjava/lang/String;Ljava/lang/Throwable;)V public void record(int, java.lang.String, java.lang.Throwable)",
+        "(J)Z public boolean awaitClosed(long)",
+        "(J)Z public boolean flush(long)",
+        "(Ljava/io/File;Ljava/lang/String;)Ljava/util/Map; public static java.util.Map<java.lang.String, java.lang.String> collect(java.io.File, java.lang.String)",
+        "(Ljava/io/File;Ljava/lang/String;I)V public com.yagay.hook.CommonProcessLog(java.io.File, java.lang.String, int)",
+        "(Ljava/io/File;Ljava/lang/String;II)V public com.yagay.hook.CommonProcessLog(java.io.File, java.lang.String, int, int)",
+        "(Ljava/lang/String;)Ljava/lang/String; public static java.lang.String redact(java.lang.String)",
+        "type public final class com.yagay.hook.CommonProcessLog implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.hook.CommonRenderGeometry": [
+        "(IIII)Lcom/yagay/hook/CommonRenderGeometry$Size; public static final com.yagay.hook.CommonRenderGeometry$Size fit(int, int, int, int)",
+        "(IIIIZ)F public static final float scale(int, int, int, int, boolean)",
+        "Lcom/yagay/hook/CommonRenderGeometry; public static final com.yagay.hook.CommonRenderGeometry INSTANCE",
+        "type public final class com.yagay.hook.CommonRenderGeometry"
+      ],
+      "com.yagay.hook.CommonRootCommand": [
+        "()Z public static boolean authorized()",
+        "(Ljava/lang/String;)Z public static boolean validPackage(java.lang.String)",
+        "(Ljava/lang/String;IIZ)Lcom/yagay/hook/CommonRootCommand$Result; public static com.yagay.hook.CommonRootCommand$Result run(java.lang.String, int, int, boolean)",
+        "(Ljava/lang/String;Ljava/util/Set;Z)Lcom/yagay/hook/CommonRootCommand$Result; public static com.yagay.hook.CommonRootCommand$Result stopPackage(java.lang.String, java.util.Set<java.lang.String>, boolean)",
+        "type public final class com.yagay.hook.CommonRootCommand"
+      ],
+      "com.yagay.hook.CommonRuntimeSnapshot": [
+        "(Lcom/yagay/hook/CommonFeatureReport$Row;)Ljava/lang/String; public static java.lang.String describe(com.yagay.hook.CommonFeatureReport$Row)",
+        "(Ljava/lang/String;)Ljava/lang/String; public static java.lang.String title(java.lang.String)",
+        "(Ljava/lang/String;JJLjava/util/List;)Ljava/lang/String; public static java.lang.String encode(java.lang.String, long, long, java.util.List<com.yagay.hook.CommonFeatureReport$Row>)",
+        "(Ljava/lang/String;Ljava/lang/String;JLjava/util/Collection;)Lcom/yagay/hook/CommonRuntimeSnapshot$Snapshot; public static com.yagay.hook.CommonRuntimeSnapshot$Snapshot parse(java.lang.String, java.lang.String, long, java.util.Collection<java.lang.String>)",
+        "(Ljava/lang/String;Ljava/lang/String;JLjava/util/Collection;)Lcom/yagay/hook/CommonRuntimeSnapshot$Snapshot; public static com.yagay.hook.CommonRuntimeSnapshot$Snapshot readRoot(java.lang.String, java.lang.String, long, java.util.Collection<java.lang.String>)",
+        "I public static final int LIMIT",
+        "type public final class com.yagay.hook.CommonRuntimeSnapshot"
+      ],
+      "com.yagay.hook.CommonSelectionPlan": [
+        "(Ljava/util/List;Ljava/util/function/Function;Ljava/util/function/Predicate;Ljava/util/Set;Ljava/util/List;Z)Ljava/util/List; public static <T, K> java.util.List<T> apply(java.util.List<T>, java.util.function.Function<T, K>, java.util.function.Predicate<T>, java.util.Set<K>, java.util.List<K>, boolean)",
+        "type public final class com.yagay.hook.CommonSelectionPlan"
+      ],
+      "com.yagay.hook.CommonSyncQueue": [
+        "()Lcom/yagay/hook/CommonSyncQueue$Ticket; public synchronized com.yagay.hook.CommonSyncQueue$Ticket begin()",
+        "()V public com.yagay.hook.CommonSyncQueue()",
+        "()Z public synchronized boolean busy()",
+        "()Z public synchronized boolean pending()",
+        "(Lcom/yagay/hook/CommonSyncQueue$Ticket;)Z public synchronized boolean complete(com.yagay.hook.CommonSyncQueue$Ticket)",
+        "(Z)V public synchronized void request(boolean)",
+        "type public final class com.yagay.hook.CommonSyncQueue"
+      ],
+      "com.yagay.hook.CommonVerticalChain": [
+        "(ILjava/util/List;)Ljava/util/List; public static final java.util.List<java.lang.Integer> order(int, java.util.List<com.yagay.hook.CommonVerticalChain$Node>)",
+        "Lcom/yagay/hook/CommonVerticalChain; public static final com.yagay.hook.CommonVerticalChain INSTANCE",
+        "type public final class com.yagay.hook.CommonVerticalChain"
+      ],
+      "com.yagay.hook.CommonVisibilityGuard": [
+        "()V public com.yagay.hook.CommonVisibilityGuard()",
+        "(Landroid/view/View;)V public final void unwatch(android.view.View)",
+        "(Landroid/view/View;Ljava/util/function/Predicate;)V public final void watch(android.view.View, java.util.function.Predicate<android.view.View>)",
+        "(Lcom/yagay/hook/CommonVisibilityGuard;)Ljava/util/WeakHashMap; public static final java.util.WeakHashMap access$getRoots$p(com.yagay.hook.CommonVisibilityGuard)",
+        "(Lcom/yagay/hook/CommonVisibilityGuard;)Ljava/util/WeakHashMap; public static final java.util.WeakHashMap access$getTargets$p(com.yagay.hook.CommonVisibilityGuard)",
+        "(Lcom/yagay/hook/CommonVisibilityGuard;Landroid/view/View;)V public static final void access$join(com.yagay.hook.CommonVisibilityGuard, android.view.View)",
+        "(Lcom/yagay/hook/CommonVisibilityGuard;Landroid/view/View;)V public static final void access$leave(com.yagay.hook.CommonVisibilityGuard, android.view.View)",
+        "type public final class com.yagay.hook.CommonVisibilityGuard"
+      ],
+      "com.yagay.hook.ConfigDelta": [
+        "(Ljava/lang/String;Ljava/lang/String;)Z public static boolean affected(java.lang.String, java.lang.String)",
+        "(Ljava/util/Map;Ljava/util/Map;)Ljava/util/Set; public static java.util.Set<java.lang.String> changed(java.util.Map<java.lang.String, ?>, java.util.Map<java.lang.String, ?>)",
+        "type public final class com.yagay.hook.ConfigDelta"
+      ],
+      "com.yagay.hook.DeadlineQueue": [
+        "()Ljava/lang/Long; public java.lang.Long nextAt()",
+        "()V public com.yagay.hook.DeadlineQueue()",
+        "()V public void clear()",
+        "(J)Ljava/lang/Object; public V takeEarliestReady(long)",
+        "(J)Ljava/util/List; public java.util.List<com.yagay.hook.DeadlineQueue$Entry<K, V>> ready(long)",
+        "(Lcom/yagay/hook/DeadlineQueue$Entry;)Z public boolean claim(com.yagay.hook.DeadlineQueue$Entry<K, V>)",
+        "(Ljava/lang/Object;)V public void cancel(K)",
+        "(Ljava/lang/Object;)Z public boolean contains(K)",
+        "(Ljava/lang/Object;JLjava/lang/Object;Lcom/yagay/hook/DeadlineQueue$Policy;)V public void put(K, long, V, com.yagay.hook.DeadlineQueue$Policy)",
+        "(Ljava/util/function/Predicate;)V public void cancelIf(java.util.function.Predicate<V>)",
+        "type public final class com.yagay.hook.DeadlineQueue<K, V>"
+      ],
+      "com.yagay.hook.DirtyRootQueue": [
+        "()V public final void clear()",
+        "()Z public final boolean isEmpty()",
+        "(I)Ljava/util/List; public final java.util.List<T> take(int)",
+        "(I)V public com.yagay.hook.DirtyRootQueue(int)",
+        "(Lcom/yagay/hook/DirtyRootQueue;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Z public static boolean offer$default(com.yagay.hook.DirtyRootQueue, java.lang.Object, kotlin.jvm.functions.Function2, int, java.lang.Object)",
+        "(Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Z public final boolean offer(T, kotlin.jvm.functions.Function2<? super T, ? super T, java.lang.Boolean>)",
+        "type public final class com.yagay.hook.DirtyRootQueue<T>"
+      ],
+      "com.yagay.hook.DiscoveryEvidence": [
+        "(ZZIZ)Lcom/yagay/hook/DiscoveryEvidence$Outcome; public static com.yagay.hook.DiscoveryEvidence$Outcome outcome(boolean, boolean, int, boolean)",
+        "type public final class com.yagay.hook.DiscoveryEvidence"
+      ],
+      "com.yagay.hook.DiscoveryEvidence$Pool": [
+        "()I public int size()",
+        "()Ljava/lang/Object; public T unique()",
+        "()Ljava/util/Set; public java.util.Set<T> values()",
+        "()V public void invalidate()",
+        "(I)V public com.yagay.hook.DiscoveryEvidence$Pool(int)",
+        "(Ljava/lang/Iterable;)Z public boolean collect(java.lang.Iterable<T>)",
+        "type public final class com.yagay.hook.DiscoveryEvidence$Pool<T>"
+      ],
+      "com.yagay.hook.EvidenceAssessment": [
+        "(JJJJJJJJJJ)Lcom/yagay/hook/EvidenceAssessment$Summary; public static com.yagay.hook.EvidenceAssessment$Summary assess(long, long, long, long, long, long, long, long, long, long)",
+        "(Lcom/yagay/hook/EvidenceAssessment$Summary;)Ljava/lang/String; public static java.lang.String describe(com.yagay.hook.EvidenceAssessment$Summary)",
+        "type public final class com.yagay.hook.EvidenceAssessment"
+      ],
+      "com.yagay.hook.FailureFuse": [
+        "()V public synchronized void success()",
+        "()Z public synchronized boolean failure()",
+        "()Z public synchronized boolean open()",
+        "(I)V public com.yagay.hook.FailureFuse(int)",
+        "type public final class com.yagay.hook.FailureFuse"
+      ],
+      "com.yagay.hook.HookRepairEngine": [
+        "()Ljava/lang/String; public java.lang.String summary()",
+        "()Ljava/util/List; public java.util.List<com.yagay.hook.HookRepairEngine$Snapshot> snapshots()",
+        "()Z public boolean close()",
+        "(Ljava/lang/String;Lcom/yagay/hook/HookRepairEngine$Factory;Z)Lcom/yagay/hook/HookRepairEngine$Ticket; public com.yagay.hook.HookRepairEngine$Ticket install(java.lang.String, com.yagay.hook.HookRepairEngine$Factory, boolean)",
+        "(Ljava/util/function/Consumer;Ljava/util/function/Consumer;)V public com.yagay.hook.HookRepairEngine(java.util.function.Consumer<java.lang.Runnable>, java.util.function.Consumer<java.lang.String>)",
+        "type public final class com.yagay.hook.HookRepairEngine"
+      ],
+      "com.yagay.hook.HookRepairEngine$Snapshot": [
+        "()I public final int hashCode()",
+        "()J public long generation()",
+        "()Lcom/yagay/hook/HookRepairEngine$Phase; public com.yagay.hook.HookRepairEngine$Phase phase()",
+        "()Ljava/lang/String; public final java.lang.String toString()",
+        "()Ljava/lang/String; public java.lang.String key()",
+        "()Z public boolean handleOwned()",
+        "()Z public boolean queued()",
+        "()Z public boolean repairAttempted()",
+        "()Z public boolean stopped()",
+        "(Ljava/lang/Object;)Z public final boolean equals(java.lang.Object)",
+        "(Ljava/lang/String;JLcom/yagay/hook/HookRepairEngine$Phase;ZZZZ)V public com.yagay.hook.HookRepairEngine$Snapshot(java.lang.String, long, com.yagay.hook.HookRepairEngine$Phase, boolean, boolean, boolean, boolean)",
+        "type public final class com.yagay.hook.HookRepairEngine$Snapshot extends java.lang.Record"
+      ],
+      "com.yagay.hook.HookRepairEngine$Ticket": [
+        "()Lcom/yagay/hook/HookRepairEngine$Snapshot; public synchronized com.yagay.hook.HookRepairEngine$Snapshot snapshot()",
+        "()Ljava/lang/String; public synchronized java.lang.String status()",
+        "()V public synchronized void unhook()",
+        "type public final class com.yagay.hook.HookRepairEngine$Ticket implements com.yagay.hook.HookRepairEngine$Handle"
+      ],
+      "com.yagay.hook.IdentitySlot": [
+        "()Ljava/lang/Object; public T current()",
+        "()Ljava/lang/Object; public T reset()",
+        "()V public com.yagay.hook.IdentitySlot()",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public T replace(T)",
+        "(Ljava/lang/Object;)Z public boolean begin(T)",
+        "(Ljava/lang/Object;)Z public boolean finish(T)",
+        "type public final class com.yagay.hook.IdentitySlot<T>"
+      ],
+      "com.yagay.hook.KeyedLeasePool": [
+        "()Lcom/yagay/hook/KeyedLeasePool$Snapshot; public synchronized com.yagay.hook.KeyedLeasePool$Snapshot snapshot()",
+        "(Ljava/lang/Object;)Lcom/yagay/hook/KeyedLeasePool$Lease; public com.yagay.hook.KeyedLeasePool<K, R>.Lease open(K)",
+        "(Ljava/util/function/Function;Ljava/util/function/Consumer;)V public com.yagay.hook.KeyedLeasePool(java.util.function.Function<K, R>, java.util.function.Consumer<R>)",
+        "type public final class com.yagay.hook.KeyedLeasePool<K, R>"
+      ],
+      "com.yagay.hook.KeyedLeasePool$Lease": [
+        "()V public void close()",
+        "(Ljava/util/function/Function;)Ljava/lang/Object; public <T> T use(java.util.function.Function<R, T>)",
+        "type public final class com.yagay.hook.KeyedLeasePool$Lease implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.hook.KeyedLeasePool$Snapshot": [
+        "()I public final int hashCode()",
+        "()I public int active()",
+        "()J public long opens()",
+        "()J public long releaseFailures()",
+        "()J public long reused()",
+        "()J public long uses()",
+        "()Ljava/lang/String; public final java.lang.String toString()",
+        "(JJJIJ)V public com.yagay.hook.KeyedLeasePool$Snapshot(long, long, long, int, long)",
+        "(Ljava/lang/Object;)Z public final boolean equals(java.lang.Object)",
+        "type public final class com.yagay.hook.KeyedLeasePool$Snapshot extends java.lang.Record"
+      ],
+      "com.yagay.hook.ListenerFanout": [
+        "()I public synchronized int size()",
+        "()Ljava/util/List; public synchronized java.util.List<L> snapshot()",
+        "()V public com.yagay.hook.ListenerFanout()",
+        "()Z public synchronized boolean isEmpty()",
+        "(Ljava/lang/Object;)Z public synchronized boolean add(L)",
+        "(Ljava/lang/Object;)Z public synchronized boolean remove(L)",
+        "(Ljava/util/function/Consumer;Ljava/util/function/Consumer;)V public void dispatch(java.util.function.Consumer<L>, java.util.function.Consumer<java.lang.Throwable>)",
+        "type public final class com.yagay.hook.ListenerFanout<L>"
+      ],
+      "com.yagay.hook.MethodIdentity": [
+        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Method; public static final java.lang.reflect.Method findDeclared(java.lang.Class<?>, java.lang.String)",
+        "(Ljava/lang/reflect/Method;)Ljava/lang/String; public static final java.lang.String signature(java.lang.reflect.Method)",
+        "Lcom/yagay/hook/MethodIdentity; public static final com.yagay.hook.MethodIdentity INSTANCE",
+        "type public final class com.yagay.hook.MethodIdentity"
+      ],
+      "com.yagay.hook.ModuleCallbackGuard": [
+        "()Lcom/yagay/hook/ModuleCallbackGuard$Snapshot; public synchronized com.yagay.hook.ModuleCallbackGuard$Snapshot snapshot()",
+        "()V public synchronized void close()",
+        "()Z public synchronized boolean active()",
+        "(ILjava/lang/Runnable;Lcom/yagay/hook/ModuleCallbackGuard$Reporter;)V public com.yagay.hook.ModuleCallbackGuard(int, java.lang.Runnable, com.yagay.hook.ModuleCallbackGuard$Reporter)",
+        "(Lcom/yagay/hook/ModuleCallbackGuard$CheckedSupplier;Ljava/lang/Object;)Ljava/lang/Object; public synchronized <T> T call(com.yagay.hook.ModuleCallbackGuard$CheckedSupplier<T>, T)",
+        "(Ljava/lang/Runnable;)V public void run(java.lang.Runnable)",
+        "type public final class com.yagay.hook.ModuleCallbackGuard"
+      ],
+      "com.yagay.hook.NativeInvocationBoundary": [
+        "()Z public boolean active()",
+        "(ILjava/util/function/Consumer;Ljava/lang/Runnable;)V public com.yagay.hook.NativeInvocationBoundary(int, java.util.function.Consumer<java.lang.Throwable>, java.lang.Runnable)",
+        "(Lcom/yagay/hook/NativeInvocationBoundary$Interceptor;Lcom/yagay/hook/NativeInvocationBoundary$Call;)Ljava/lang/Object; public java.lang.Object invoke(com.yagay.hook.NativeInvocationBoundary$Interceptor, com.yagay.hook.NativeInvocationBoundary$Call) throws java.lang.Throwable",
+        "type public final class com.yagay.hook.NativeInvocationBoundary"
+      ],
+      "com.yagay.hook.NativeInvocationBoundary$Tracker": [
+        "()Ljava/lang/Object; public java.lang.Object result()",
+        "()Ljava/lang/Throwable; public java.lang.Throwable failure()",
+        "()V public com.yagay.hook.NativeInvocationBoundary$Tracker()",
+        "()Z public boolean called()",
+        "(Lcom/yagay/hook/NativeInvocationBoundary$Call;)Ljava/lang/Object; public java.lang.Object proceed(com.yagay.hook.NativeInvocationBoundary$Call) throws java.lang.Throwable",
+        "type public final class com.yagay.hook.NativeInvocationBoundary$Tracker"
+      ],
+      "com.yagay.hook.OwnedDeadlineQueue": [
+        "()Ljava/lang/Long; public java.lang.Long nextAt()",
+        "()V public com.yagay.hook.OwnedDeadlineQueue()",
+        "()V public void clear()",
+        "(J)Ljava/util/List; public java.util.List<com.yagay.hook.DeadlineQueue$Entry<com.yagay.hook.OwnedDeadlineQueue$Key<O>, com.yagay.hook.OwnedDeadlineQueue$Work<O>>> ready(long)",
+        "(Lcom/yagay/hook/DeadlineQueue$Entry;)Z public boolean claim(com.yagay.hook.DeadlineQueue$Entry<com.yagay.hook.OwnedDeadlineQueue$Key<O>, com.yagay.hook.OwnedDeadlineQueue$Work<O>>)",
+        "(Ljava/lang/Object;)V public void cancelOwner(O)",
+        "(Ljava/lang/Object;Ljava/lang/Runnable;J)V public void schedule(O, java.lang.Runnable, long)",
+        "(Ljava/lang/Runnable;)V public void cancel(java.lang.Runnable)",
+        "type public final class com.yagay.hook.OwnedDeadlineQueue<O>"
+      ],
+      "com.yagay.hook.OwnedResources": [
+        "()Ljava/util/List; public synchronized java.util.List<com.yagay.hook.OwnedResources$Release> beginStop()",
+        "()Ljava/util/List; public synchronized java.util.List<java.lang.String> names()",
+        "()V public com.yagay.hook.OwnedResources()",
+        "()Z public boolean active()",
+        "(Ljava/lang/String;)V public synchronized void forget(java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/Runnable;)V public void own(java.lang.String, java.lang.Runnable)",
+        "(Ljava/util/List;Ljava/util/function/BiConsumer;)Z public static boolean release(java.util.List<com.yagay.hook.OwnedResources$Release>, java.util.function.BiConsumer<java.lang.String, java.lang.Throwable>)",
+        "type public final class com.yagay.hook.OwnedResources"
+      ],
+      "com.yagay.hook.RegistrationGate": [
+        "()V public com.yagay.hook.RegistrationGate()",
+        "(Ljava/lang/Object;)Lcom/yagay/hook/RegistrationGate$Result; public synchronized com.yagay.hook.RegistrationGate$Result begin(K)",
+        "(Ljava/lang/Object;)V public synchronized void abort(K)",
+        "(Ljava/lang/Object;)V public synchronized void commit(K)",
+        "(Ljava/lang/Object;)V public synchronized void released(K)",
+        "(Ljava/lang/Object;)Z public synchronized boolean installed(K)",
+        "type public final class com.yagay.hook.RegistrationGate<K>"
+      ],
+      "com.yagay.hook.RenderFitMath": [
+        "(IIII)Lcom/yagay/hook/RenderFitMath$Size; public static com.yagay.hook.RenderFitMath$Size fit(int, int, int, int)",
+        "(IIIIZ)F public static float scale(int, int, int, int, boolean)",
+        "type public final class com.yagay.hook.RenderFitMath"
+      ],
+      "com.yagay.hook.RepairPermit": [
+        "()V public com.yagay.hook.RepairPermit()",
+        "()V public synchronized void cancel()",
+        "()Z public synchronized boolean attempted()",
+        "()Z public synchronized boolean claim()",
+        "()Z public synchronized boolean queued()",
+        "()Z public synchronized boolean reserve()",
+        "type public final class com.yagay.hook.RepairPermit"
+      ],
+      "com.yagay.hook.ResourceNameIndex": [
+        "(Landroid/content/res/Resources;Ljava/lang/String;Ljava/lang/String;)I public final synchronized int id(android.content.res.Resources, java.lang.String, java.lang.String)",
+        "(Landroid/view/View;)Ljava/lang/String; public final java.lang.String entry(android.view.View)",
+        "Lcom/yagay/hook/ResourceNameIndex; public static final com.yagay.hook.ResourceNameIndex INSTANCE",
+        "type public final class com.yagay.hook.ResourceNameIndex"
+      ],
+      "com.yagay.hook.ReversibleValue": [
+        "(Ljava/lang/Object;Ljava/lang/Object;)Z public static <T> boolean owns(T, T)",
+        "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; public static <T> T baseline(T, T, T)",
+        "type public final class com.yagay.hook.ReversibleValue"
+      ],
+      "com.yagay.hook.ScanLocalIndex": [
+        "()V public void nextPhase()",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public L labels(T)",
+        "(Ljava/lang/Object;)Ljava/util/List; public java.util.List<T> children(T)",
+        "(Ljava/lang/Object;)Ljava/util/List; public java.util.List<T> direct(T)",
+        "(Ljava/lang/Object;)V public void labelsChanged(T)",
+        "(Ljava/lang/Object;)V public void structureChanged(T)",
+        "(Ljava/lang/Object;ILjava/util/function/Predicate;)Ljava/util/List; public java.util.List<T> walk(T, int, java.util.function.Predicate<T>)",
+        "(Ljava/lang/Object;Ljava/lang/String;Ljava/util/function/Supplier;)Ljava/lang/Object; public <V> V memo(T, java.lang.String, java.util.function.Supplier<V>)",
+        "(Ljava/util/function/Function;Ljava/util/function/Function;I)V public com.yagay.hook.ScanLocalIndex(java.util.function.Function<T, java.util.List<T>>, java.util.function.Function<T, L>, int)",
+        "(Ljava/util/function/ToIntFunction;Ljava/util/function/BiFunction;Ljava/util/function/Function;I)Lcom/yagay/hook/ScanLocalIndex; public static <T, L> com.yagay.hook.ScanLocalIndex<T, L> indexed(java.util.function.ToIntFunction<T>, java.util.function.BiFunction<T, java.lang.Integer, T>, java.util.function.Function<T, L>, int)",
+        "type public final class com.yagay.hook.ScanLocalIndex<T, L>"
+      ],
+      "com.yagay.hook.ScopedContractStore": [
+        "()I public final synchronized int scopeCount()",
+        "()V public com.yagay.hook.ScopedContractStore()",
+        "(II)V public com.yagay.hook.ScopedContractStore(int, int)",
+        "(IIILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.hook.ScopedContractStore(int, int, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "(Ljava/lang/Object;Lcom/yagay/hook/ScopedContractStore$Claim;)Ljava/lang/Object; public final synchronized java.lang.Object cache(S, com.yagay.hook.ScopedContractStore$Claim<K>)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; public final synchronized java.lang.Object get(S, K)",
+        "(Ljava/lang/Object;Ljava/util/List;)Z public final synchronized boolean accept(S, java.util.List<com.yagay.hook.ScopedContractStore$Claim<K>>)",
+        "type public final class com.yagay.hook.ScopedContractStore<S, K>"
+      ],
+      "com.yagay.hook.ScopedReveal": [
+        "()J public synchronized long revision()",
+        "()V public com.yagay.hook.ScopedReveal()",
+        "()V public synchronized void clear()",
+        "(Ljava/lang/Object;)V public synchronized void clearOwner(T)",
+        "(Ljava/lang/Object;Ljava/util/function/Predicate;)Z public synchronized boolean revealed(T, java.util.function.Predicate<T>)",
+        "(Ljava/lang/Object;Ljava/util/function/Predicate;)Z public synchronized boolean toggle(T, java.util.function.Predicate<T>)",
+        "type public final class com.yagay.hook.ScopedReveal<T>"
+      ],
+      "com.yagay.hook.SharedHookDispatch": [
+        "()Lcom/yagay/hook/SharedHookDispatch$Snapshot; public synchronized com.yagay.hook.SharedHookDispatch$Snapshot snapshot()",
+        "()Ljava/lang/String; public java.lang.String summary()",
+        "(Lcom/yagay/hook/SharedHookDispatch$Installer;Lcom/yagay/hook/SharedHookDispatch$Dispatcher;)V public com.yagay.hook.SharedHookDispatch(com.yagay.hook.SharedHookDispatch$Installer<K, C>, com.yagay.hook.SharedHookDispatch$Dispatcher<H, C>)",
+        "(Ljava/lang/Object;ILjava/lang/Object;)Lcom/yagay/hook/SharedHookDispatch$Handle; public com.yagay.hook.SharedHookDispatch$Handle subscribe(K, int, H)",
+        "type public final class com.yagay.hook.SharedHookDispatch<K, H, C>"
+      ],
+      "com.yagay.hook.SharedHookDispatch$Snapshot": [
+        "()I public final int hashCode()",
+        "()I public int methods()",
+        "()I public int releaseUncertain()",
+        "()I public int shared()",
+        "()I public int subscribers()",
+        "()Ljava/lang/String; public final java.lang.String toString()",
+        "(IIII)V public com.yagay.hook.SharedHookDispatch$Snapshot(int, int, int, int)",
+        "(Ljava/lang/Object;)Z public final boolean equals(java.lang.Object)",
+        "type public final class com.yagay.hook.SharedHookDispatch$Snapshot extends java.lang.Record"
+      ],
+      "com.yagay.hook.VerifiedGroup": [
+        "(Ljava/util/List;ILcom/yagay/hook/VerifiedResolution$Materialize;Ljava/util/function/Predicate;Ljava/util/function/Predicate;)Ljava/util/List; public static <C, T> java.util.List<T> materialize(java.util.List<C>, int, com.yagay.hook.VerifiedResolution$Materialize<C, T>, java.util.function.Predicate<T>, java.util.function.Predicate<java.util.List<T>>) throws java.lang.ReflectiveOperationException",
+        "(Ljava/util/List;ILjava/util/function/Predicate;Ljava/util/function/Predicate;)Z public static <T> boolean valid(java.util.List<T>, int, java.util.function.Predicate<T>, java.util.function.Predicate<java.util.List<T>>)",
+        "(Ljava/util/List;Ljava/util/List;Ljava/lang/Object;ILjava/util/function/Predicate;Ljava/util/function/Predicate;)Ljava/lang/Object; public static <T> T sameMember(java.util.List<T>, java.util.List<T>, T, int, java.util.function.Predicate<T>, java.util.function.Predicate<java.util.List<T>>) throws java.lang.ReflectiveOperationException",
+        "type public final class com.yagay.hook.VerifiedGroup"
+      ],
+      "com.yagay.hook.VerifiedRepairTarget": [
+        "(Ljava/lang/reflect/Executable;)Ljava/lang/reflect/Executable; public static java.lang.reflect.Executable exact(java.lang.reflect.Executable) throws java.lang.ReflectiveOperationException",
+        "(Ljava/lang/reflect/Executable;Ljava/lang/reflect/Executable;)Ljava/lang/reflect/Executable; public static java.lang.reflect.Executable replacement(java.lang.reflect.Executable, java.lang.reflect.Executable) throws java.lang.ReflectiveOperationException",
+        "type public final class com.yagay.hook.VerifiedRepairTarget"
+      ],
+      "com.yagay.hook.VerifiedResolution": [
+        "(Ljava/util/List;Lcom/yagay/hook/VerifiedResolution$Materialize;Ljava/util/function/Predicate;)Ljava/lang/Object; public static <C, T> T uniqueRaw(java.util.List<C>, com.yagay.hook.VerifiedResolution$Materialize<C, T>, java.util.function.Predicate<T>) throws java.lang.ReflectiveOperationException",
+        "(ZLjava/util/function/Supplier;Ljava/lang/Runnable;Ljava/util/function/Consumer;Lcom/yagay/hook/VerifiedResolution$Scan;Ljava/util/function/Predicate;)Lcom/yagay/hook/VerifiedResolution$Result; public static <T> com.yagay.hook.VerifiedResolution$Result<T> resolve(boolean, java.util.function.Supplier<T>, java.lang.Runnable, java.util.function.Consumer<T>, com.yagay.hook.VerifiedResolution$Scan<T>, java.util.function.Predicate<T>) throws java.lang.ReflectiveOperationException",
+        "type public final class com.yagay.hook.VerifiedResolution"
+      ],
+      "com.yagay.hook.VerifiedResolution$Rejected": [
+        "()I public int candidateCount()",
+        "()Lcom/yagay/hook/DiscoveryEvidence$Outcome; public com.yagay.hook.DiscoveryEvidence$Outcome outcome()",
+        "type public final class com.yagay.hook.VerifiedResolution$Rejected extends java.lang.NoSuchMethodException"
+      ],
+      "com.yagay.hook.VerifiedResolution$Result": [
+        "()I public final int hashCode()",
+        "()Lcom/yagay/hook/VerifiedResolution$Source; public com.yagay.hook.VerifiedResolution$Source source()",
+        "()Ljava/lang/Object; public T value()",
+        "()Ljava/lang/String; public final java.lang.String toString()",
+        "(Ljava/lang/Object;)Z public final boolean equals(java.lang.Object)",
+        "(Ljava/lang/Object;Lcom/yagay/hook/VerifiedResolution$Source;)V public com.yagay.hook.VerifiedResolution$Result(T, com.yagay.hook.VerifiedResolution$Source)",
+        "type public final class com.yagay.hook.VerifiedResolution$Result<T> extends java.lang.Record"
+      ],
+      "com.yagay.hook.WeakIdentityStore": [
+        "()I public final synchronized int size()",
+        "()Ljava/util/List; public final java.util.List<K> keys()",
+        "()Ljava/util/List; public final synchronized java.util.List<kotlin.Pair<K, V>> snapshot()",
+        "()V public com.yagay.hook.WeakIdentityStore()",
+        "()V public final synchronized void clear()",
+        "()Z public final boolean isNotEmpty()",
+        "()Z public final synchronized boolean isEmpty()",
+        "(I)V public final synchronized void trimOldest(int)",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public final synchronized V get(K)",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public final synchronized V remove(K)",
+        "(Ljava/lang/Object;)Z public final boolean containsKey(K)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; public final synchronized V put(K, V)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)V public final void set(K, V)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Z public final synchronized boolean removeIfSame(K, V)",
+        "(Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object; public final synchronized V getOrPut(K, kotlin.jvm.functions.Function0<? extends V>)",
+        "(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Z public final synchronized boolean touch(K, kotlin.jvm.functions.Function1<? super V, ? extends V>)",
+        "type public final class com.yagay.hook.WeakIdentityStore<K, V>"
+      ],
+      "com.yagay.hook.dex.DexCache": [
+        "(Ljava/io/File;)V public com.yagay.hook.dex.DexCache(java.io.File)",
+        "(Ljava/lang/String;Ljava/lang/String;)V public synchronized void erase(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; public synchronized java.lang.String read(java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V public synchronized void write(java.lang.String, java.lang.String, java.lang.String, java.lang.String) throws java.io.IOException",
+        "([Ljava/lang/String;)Ljava/lang/String; public static java.lang.String fingerprint(java.lang.String...)",
+        "type public final class com.yagay.hook.dex.DexCache"
+      ],
+      "com.yagay.hook.dex.DexCore": [
+        "()V public void close() throws java.lang.Exception",
+        "(Lcom/yagay/hook/dex/DexCore$Backend;Lcom/yagay/hook/ApkInventory$Snapshot;)V public com.yagay.hook.dex.DexCore(com.yagay.hook.dex.DexCore$Backend, com.yagay.hook.ApkInventory$Snapshot)",
+        "(Lcom/yagay/hook/dex/DexCore$Query;I)Ljava/util/List; public java.util.List<com.yagay.hook.dex.DexMatcher$Candidate> scan(com.yagay.hook.dex.DexCore$Query, int) throws java.lang.Exception",
+        "(Ljava/lang/ClassLoader;Ljava/lang/String;)Lcom/yagay/hook/dex/DexCore$Backend; public static com.yagay.hook.dex.DexCore$Backend dexKit(java.lang.ClassLoader, java.lang.String)",
+        "type public final class com.yagay.hook.dex.DexCore implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.hook.dex.DexMatcher": [
+        "(Ljava/lang/String;Ljava/lang/ClassLoader;)Ljava/lang/reflect/Method; public static java.lang.reflect.Method resolve(java.lang.String, java.lang.ClassLoader) throws java.lang.ReflectiveOperationException",
+        "(Ljava/lang/reflect/Method;)Ljava/lang/String; public static java.lang.String descriptor(java.lang.reflect.Method)",
+        "(Ljava/util/List;Lcom/yagay/hook/dex/DexMatcher$Policy;)Lcom/yagay/hook/dex/DexMatcher$Match; public static com.yagay.hook.dex.DexMatcher$Match select(java.util.List<com.yagay.hook.dex.DexMatcher$Candidate>, com.yagay.hook.dex.DexMatcher$Policy)",
+        "type public final class com.yagay.hook.dex.DexMatcher"
+      ],
+      "com.yagay.hook.dex.YDexEngine": [
+        "()Lcom/yagay/hook/SharedHookDispatch$Snapshot; public com.yagay.hook.SharedHookDispatch$Snapshot registrations()",
+        "()Ljava/util/Map; public java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> snapshot()",
+        "()V public void close()",
+        "(Lcom/yagay/hook/CommonProcessLog;)Lcom/yagay/hook/dex/YDexEngine$Diagnostic; public static com.yagay.hook.dex.YDexEngine$Diagnostic processLog(com.yagay.hook.CommonProcessLog)",
+        "(Lcom/yagay/hook/dex/YDexEngine$ProjectAdapter;Lcom/yagay/hook/dex/DexCore$Backend;Lcom/yagay/hook/dex/DexCache;Lcom/yagay/hook/dex/YDexEngine$Installer;Lcom/yagay/hook/dex/YDexEngine$Diagnostic;II)V public com.yagay.hook.dex.YDexEngine(com.yagay.hook.dex.YDexEngine$ProjectAdapter, com.yagay.hook.dex.DexCore$Backend, com.yagay.hook.dex.DexCache, com.yagay.hook.dex.YDexEngine$Installer<C>, com.yagay.hook.dex.YDexEngine$Diagnostic, int, int)",
+        "(Ljava/util/Collection;Z)Ljava/util/Map; public java.util.Map<java.lang.String, com.yagay.hook.dex.YDexEngine$Status> reload(java.util.Collection<com.yagay.hook.dex.YDexEngine$Rule<C>>, boolean)",
+        "type public final class com.yagay.hook.dex.YDexEngine<C> implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.hook.log.YLogEngine": [
+        "()Lcom/yagay/hook/dex/YDexEngine$Diagnostic; public com.yagay.hook.dex.YDexEngine$Diagnostic hookDiagnostic()",
+        "()Ljava/util/Map; public java.util.Map<java.lang.String, java.lang.String> snapshot()",
+        "()V public synchronized void close()",
+        "()V public synchronized void installCrashCapture()",
+        "()Z public boolean clearHistory()",
+        "(J)Z public boolean awaitClosed(long)",
+        "(Lcom/yagay/hook/log/YLogEngine$Level;Lcom/yagay/hook/log/YLogEngine$Category;Ljava/lang/String;Lcom/yagay/hook/log/YLogEngine$Outcome;JJLjava/lang/Throwable;)V public void event(com.yagay.hook.log.YLogEngine$Level, com.yagay.hook.log.YLogEngine$Category, java.lang.String, com.yagay.hook.log.YLogEngine$Outcome, long, long, java.lang.Throwable)",
+        "(Ljava/io/File;Ljava/lang/String;Ljava/lang/String;I)V public com.yagay.hook.log.YLogEngine(java.io.File, java.lang.String, java.lang.String, int)",
+        "(Ljava/lang/String;)V public void lifecycle(java.lang.String)",
+        "(Ljava/lang/String;)V public void setting(java.lang.String)",
+        "(Ljava/lang/String;IJ)V public void network(java.lang.String, int, long)",
+        "(Ljava/lang/String;Lcom/yagay/hook/log/YLogEngine$Outcome;JJLjava/lang/Throwable;)V public void task(java.lang.String, com.yagay.hook.log.YLogEngine$Outcome, long, long, java.lang.Throwable)",
+        "(Ljava/lang/String;Ljava/util/function/Supplier;)V public synchronized void registerSection(java.lang.String, java.util.function.Supplier<java.lang.String>)",
+        "(Ljava/lang/String;ZJ)V public void privilege(java.lang.String, boolean, long)",
+        "(ZZ)V public void configure(boolean, boolean)",
+        "type public final class com.yagay.hook.log.YLogEngine implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.xhongguo.hooks.ActivityLifecycleCore": [
+        "()V public com.yagay.xhongguo.hooks.ActivityLifecycleCore()",
+        "(Lcom/yagay/xhongguo/hooks/ActivityLifecycleCore$Ticket;Ljava/lang/Object;)Z public final boolean valid(com.yagay.xhongguo.hooks.ActivityLifecycleCore$Ticket<O>, O)",
+        "(Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/ActivityLifecycleCore$Ticket; public final com.yagay.xhongguo.hooks.ActivityLifecycleCore$Ticket<O> resume(O)",
+        "(Ljava/lang/Object;)V public final void destroy(O)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/ActivityLifecycleCore$Ticket; public final com.yagay.xhongguo.hooks.ActivityLifecycleCore$Ticket<O> capture(O, O)",
+        "(Ljava/lang/Object;Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/ActivityLifecycleCore$Ticket; public final com.yagay.xhongguo.hooks.ActivityLifecycleCore$Ticket<O> pause(O, O)",
+        "type public final class com.yagay.xhongguo.hooks.ActivityLifecycleCore<O>"
+      ],
+      "com.yagay.xhongguo.hooks.ClassMemberIndex": [
+        "(Ljava/lang/Class;)Ljava/util/List; public final java.util.List<java.lang.reflect.Field> fields(java.lang.Class<?>)",
+        "(Ljava/lang/Class;)Ljava/util/List; public final java.util.List<java.lang.reflect.Method> declaredMethods(java.lang.Class<?>)",
+        "(Ljava/lang/Class;)Ljava/util/List; public final java.util.List<java.lang.reflect.Method> publicMethods(java.lang.Class<?>)",
+        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field; public final java.lang.reflect.Field publicField(java.lang.Class<?>, java.lang.String)",
+        "(Ljava/lang/Class;Ljava/lang/String;)Z public final boolean extendsType(java.lang.Class<?>, java.lang.String)",
+        "Lcom/yagay/xhongguo/hooks/ClassMemberIndex; public static final com.yagay.xhongguo.hooks.ClassMemberIndex INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.ClassMemberIndex"
+      ],
+      "com.yagay.xhongguo.hooks.ContractResolver": [
+        "(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Field; public final java.lang.reflect.Field typedField(java.lang.Class<?>, java.lang.Class<?>)",
+        "(Ljava/lang/Class;Ljava/lang/Class;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method enumAccessor(java.lang.Class<?>, java.lang.Class<?>)",
+        "(Ljava/lang/Class;Ljava/lang/Class;[Ljava/lang/Class;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method uniqueShape(java.lang.Class<?>, java.lang.Class<?>, java.lang.Class<?>...)",
+        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Field; public final java.lang.reflect.Field namedField(java.lang.Class<?>, java.lang.String)",
+        "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method legacyNoArg(java.lang.Class<?>, java.lang.String)",
+        "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Class;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method concreteInHierarchy(java.lang.Class<?>, java.lang.String, java.lang.Class<?>, java.lang.Class<?>...)",
+        "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/Class;[Ljava/lang/Class;Z)Ljava/lang/reflect/Method; public final java.lang.reflect.Method verifiedDeclared(java.lang.Class<?>, java.lang.String, java.lang.Class<?>, java.lang.Class<?>[], boolean)",
+        "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method method(java.lang.Class<?>, java.lang.String, java.lang.String, java.lang.String...)",
+        "(Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method; public final java.lang.reflect.Method legacyDeclared(java.lang.Class<?>, java.lang.String, java.lang.Class<?>...)",
+        "(Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/String; public final java.lang.String enumName(java.lang.Object, java.lang.Class<?>)",
+        "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; public final java.lang.Object legacyInvokeDeclared(java.lang.Object, java.lang.String)",
+        "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; public final java.lang.Object legacyReadField(java.lang.Object, java.lang.String)",
+        "(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object; public final java.lang.Object legacyValue(java.lang.Object, java.lang.String)",
+        "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Z public final boolean legacyWriteField(java.lang.Object, java.lang.String, java.lang.Object)",
+        "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object; public final java.lang.Object value(java.lang.Object, java.lang.String, java.lang.String)",
+        "Lcom/yagay/xhongguo/hooks/ContractResolver; public static final com.yagay.xhongguo.hooks.ContractResolver INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.ContractResolver"
+      ],
+      "com.yagay.xhongguo.hooks.DexTypeDescriptor": [
+        "(Ljava/lang/Class;)Ljava/lang/String; public final java.lang.String of(java.lang.Class<?>)",
+        "Lcom/yagay/xhongguo/hooks/DexTypeDescriptor; public static final com.yagay.xhongguo.hooks.DexTypeDescriptor INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.DexTypeDescriptor"
+      ],
+      "com.yagay.xhongguo.hooks.EpochTaskGroup": [
+        "()J public final long epoch()",
+        "()J public final synchronized long next()",
+        "()V public final synchronized void cancel()",
+        "(J)Z public final boolean valid(long)",
+        "(JLkotlin/jvm/functions/Function0;J)V public final synchronized void replace(long, kotlin.jvm.functions.Function0<kotlin.Unit>, long)",
+        "(Landroid/os/Handler;)V public com.yagay.xhongguo.hooks.EpochTaskGroup(android.os.Handler)",
+        "(Lkotlin/jvm/functions/Function0;J)V public final synchronized void postDelayed(kotlin.jvm.functions.Function0<kotlin.Unit>, long)",
+        "type public final class com.yagay.xhongguo.hooks.EpochTaskGroup"
+      ],
+      "com.yagay.xhongguo.hooks.LayoutLease": [
+        "()Ljava/lang/Object; public final T getApplied()",
+        "()Ljava/lang/Object; public final T getOriginal()",
+        "(Landroid/view/ViewGroup$LayoutParams;)Z public final boolean matches(android.view.ViewGroup$LayoutParams)",
+        "(Landroid/view/ViewGroup$LayoutParams;Ljava/lang/Object;Ljava/lang/Object;)V public com.yagay.xhongguo.hooks.LayoutLease(android.view.ViewGroup$LayoutParams, T, T)",
+        "(Landroid/view/ViewGroup$LayoutParams;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)Ljava/lang/Object; public final T baseline(android.view.ViewGroup$LayoutParams, T, kotlin.jvm.functions.Function3<? super T, ? super T, ? super T, ? extends T>)",
+        "type public final class com.yagay.xhongguo.hooks.LayoutLease<T>"
+      ],
+      "com.yagay.xhongguo.hooks.LifecyclePortRouter": [
+        "(Ljava/lang/Object;Ljava/util/List;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;)V public final <E> void dispatch(E, java.util.List<com.yagay.xhongguo.hooks.LifecyclePortRouter$Port<E>>, kotlin.jvm.functions.Function0<java.lang.Boolean>, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/hooks/LifecyclePortRouter; public static final com.yagay.xhongguo.hooks.LifecyclePortRouter INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.LifecyclePortRouter"
+      ],
+      "com.yagay.xhongguo.hooks.NativeHostBindRevision": [
+        "()V public com.yagay.xhongguo.hooks.NativeHostBindRevision()",
+        "(Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/NativeHostBindRevision$Ticket; public final synchronized com.yagay.xhongguo.hooks.NativeHostBindRevision$Ticket begin(java.lang.Object)",
+        "(Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/NativeHostBindRevision$Ticket; public final synchronized com.yagay.xhongguo.hooks.NativeHostBindRevision$Ticket stamp(java.lang.Object)",
+        "(Ljava/lang/Object;Lcom/yagay/xhongguo/hooks/NativeHostBindRevision$Ticket;)Z public final synchronized boolean commit(java.lang.Object, com.yagay.xhongguo.hooks.NativeHostBindRevision$Ticket)",
+        "(Ljava/lang/Object;Lcom/yagay/xhongguo/hooks/NativeHostBindRevision$Ticket;)Z public final synchronized boolean current(java.lang.Object, com.yagay.xhongguo.hooks.NativeHostBindRevision$Ticket)",
+        "(Ljava/lang/Object;Lcom/yagay/xhongguo/hooks/NativeHostBindRevision$Ticket;)Z public final synchronized boolean settled(java.lang.Object, com.yagay.xhongguo.hooks.NativeHostBindRevision$Ticket)",
+        "type public final class com.yagay.xhongguo.hooks.NativeHostBindRevision"
+      ],
+      "com.yagay.xhongguo.hooks.NativeHostRead": [
+        "(Lcom/yagay/xhongguo/hooks/NativeHostRead;)Z public final boolean samePhysical(com.yagay.xhongguo.hooks.NativeHostRead)",
+        "(Ljava/lang/Object;)Lcom/yagay/xhongguo/hooks/NativeHostRead$Observation; public final com.yagay.xhongguo.hooks.NativeHostRead$Observation observe(java.lang.Object)",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public final java.lang.Object invoke(java.lang.Object)",
+        "(Ljava/lang/Object;)Z public final boolean canRead(java.lang.Object)",
+        "(Ljava/lang/reflect/Field;Ljava/lang/reflect/Method;)V public com.yagay.xhongguo.hooks.NativeHostRead(java.lang.reflect.Field, java.lang.reflect.Method)",
+        "(Ljava/lang/reflect/Field;Ljava/lang/reflect/Method;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.hooks.NativeHostRead(java.lang.reflect.Field, java.lang.reflect.Method, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "type public final class com.yagay.xhongguo.hooks.NativeHostRead"
+      ],
+      "com.yagay.xhongguo.hooks.NativeObserverPipeline": [
+        "(Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object; public final <C, R> R invoke(java.util.List<? extends kotlin.Pair<java.lang.String, ? extends kotlin.jvm.functions.Function1<? super C, ? extends kotlin.jvm.functions.Function0<kotlin.Unit>>>>, C, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<? extends kotlin.jvm.functions.Function0<kotlin.Unit>>, ? extends kotlin.jvm.functions.Function0<kotlin.Unit>>, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>, kotlin.jvm.functions.Function0<? extends R>)",
+        "(Ljava/util/List;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object; public final <C, R> R invokeResult(java.util.List<? extends kotlin.Pair<java.lang.String, ? extends kotlin.jvm.functions.Function1<? super C, ? extends kotlin.jvm.functions.Function1<? super R, kotlin.Unit>>>>, C, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<? extends kotlin.jvm.functions.Function1<? super R, kotlin.Unit>>, ? extends kotlin.jvm.functions.Function1<? super R, kotlin.Unit>>, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>, kotlin.jvm.functions.Function0<? extends R>)",
+        "Lcom/yagay/xhongguo/hooks/NativeObserverPipeline; public static final com.yagay.xhongguo.hooks.NativeObserverPipeline INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.NativeObserverPipeline"
+      ],
+      "com.yagay.xhongguo.hooks.NavigationFrameDiagnostics": [
+        "()J public final long getRefreshPeriodNs()",
+        "()V public com.yagay.xhongguo.hooks.NavigationFrameDiagnostics()",
+        "()Z public final boolean getActive()",
+        "(JJ)Lcom/yagay/xhongguo/hooks/NavigationFrameDiagnostics$Result; public final com.yagay.xhongguo.hooks.NavigationFrameDiagnostics$Result sample(long, long)",
+        "(JLjava/lang/Float;)V public final void start(long, java.lang.Float)",
+        "type public final class com.yagay.xhongguo.hooks.NavigationFrameDiagnostics"
+      ],
+      "com.yagay.xhongguo.hooks.OptionalWorkLoop": [
+        "()V public final void drain()",
+        "()Z public final boolean getRunning()",
+        "(Ljava/lang/Object;)V public final void cancel(K)",
+        "(Ljava/lang/Object;)Z public final boolean pending(K)",
+        "(Ljava/lang/Object;JLjava/lang/Runnable;)V public final void submit(K, long, java.lang.Runnable)",
+        "(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V public com.yagay.xhongguo.hooks.OptionalWorkLoop(kotlin.jvm.functions.Function0<java.lang.Long>, kotlin.jvm.functions.Function0<java.lang.Long>, kotlin.jvm.functions.Function1<? super java.lang.Long, kotlin.Unit>, kotlin.jvm.functions.Function1<? super java.lang.Exception, kotlin.Unit>, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "type public final class com.yagay.xhongguo.hooks.OptionalWorkLoop<K>"
+      ],
+      "com.yagay.xhongguo.hooks.OrderedPortExecution": [
+        "(Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V public final <P> void dispatch(java.util.List<? extends P>, kotlin.jvm.functions.Function1<? super P, java.lang.String>, kotlin.jvm.functions.Function1<? super P, java.lang.Boolean>, boolean, kotlin.jvm.functions.Function2<? super java.lang.String, ? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>, kotlin.jvm.functions.Function1<? super P, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/hooks/OrderedPortExecution; public static final com.yagay.xhongguo.hooks.OrderedPortExecution INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.OrderedPortExecution"
+      ],
+      "com.yagay.xhongguo.hooks.OwnedPropertyLedger": [
+        "(Ljava/lang/Object;)Ljava/lang/Object; public final T baseline(V)",
+        "(Ljava/lang/Object;Ljava/lang/String;)V public final void release(V, java.lang.String)",
+        "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V public final void claim(V, java.lang.String, T)",
+        "(Ljava/lang/String;)Ljava/util/List; public final java.util.List<V> keys(java.lang.String)",
+        "(Ljava/lang/String;)Z public final boolean active(java.lang.String)",
+        "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V public com.yagay.xhongguo.hooks.OwnedPropertyLedger(kotlin.jvm.functions.Function1<? super V, ? extends T>, kotlin.jvm.functions.Function2<? super V, ? super T, kotlin.Unit>, kotlin.jvm.functions.Function1<? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>)",
+        "(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.hooks.OwnedPropertyLedger(kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function2, kotlin.jvm.functions.Function1, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "type public final class com.yagay.xhongguo.hooks.OwnedPropertyLedger<V, T>"
+      ],
+      "com.yagay.xhongguo.hooks.PauseControlRestoreCore": [
+        "()Ljava/util/List; public final java.util.List<kotlin.Pair<V, com.yagay.xhongguo.hooks.PauseControlRestoreCore$Revision<S>>> snapshot()",
+        "()V public com.yagay.xhongguo.hooks.PauseControlRestoreCore()",
+        "(Ljava/lang/Object;Lcom/yagay/xhongguo/hooks/PauseControlRestoreCore$Revision;)Z public final boolean complete(V, com.yagay.xhongguo.hooks.PauseControlRestoreCore$Revision<S>)",
+        "(Ljava/lang/Object;Lcom/yagay/xhongguo/hooks/PauseControlRestoreCore$Revision;)Z public final boolean valid(V, com.yagay.xhongguo.hooks.PauseControlRestoreCore$Revision<S>)",
+        "(Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Lcom/yagay/xhongguo/hooks/PauseControlRestoreCore$Revision; public final com.yagay.xhongguo.hooks.PauseControlRestoreCore$Revision<S> reveal(V, kotlin.jvm.functions.Function0<? extends S>)",
+        "type public final class com.yagay.xhongguo.hooks.PauseControlRestoreCore<V, S>"
+      ],
+      "com.yagay.xhongguo.hooks.PresentationEpoch": [
+        "()J public final long next()",
+        "()V public com.yagay.xhongguo.hooks.PresentationEpoch()",
+        "()V public final void invalidate()",
+        "(J)Z public final boolean valid(long)",
+        "type public final class com.yagay.xhongguo.hooks.PresentationEpoch"
+      ],
+      "com.yagay.xhongguo.hooks.PublicationRevision": [
+        "()V public final void invalidate()",
+        "(JZ)Z public final boolean complete(long, boolean)",
+        "(Lcom/yagay/xhongguo/hooks/PublicationRevision;Ljava/lang/Object;JZILjava/lang/Object;)Ljava/lang/Long; public static java.lang.Long offer$default(com.yagay.xhongguo.hooks.PublicationRevision, java.lang.Object, long, boolean, int, java.lang.Object)",
+        "(Ljava/lang/Object;JZ)Ljava/lang/Long; public final java.lang.Long offer(T, long, boolean)",
+        "(Lkotlin/jvm/functions/Function2;)V public com.yagay.xhongguo.hooks.PublicationRevision(kotlin.jvm.functions.Function2<? super T, ? super T, java.lang.Boolean>)",
+        "type public final class com.yagay.xhongguo.hooks.PublicationRevision<T>"
+      ],
+      "com.yagay.xhongguo.hooks.RecentPublication": [
+        "()V public final void clear()",
+        "(J)V public com.yagay.xhongguo.hooks.RecentPublication(long)",
+        "(Ljava/lang/Object;J)V public final void published(T, long)",
+        "(Ljava/lang/Object;J)Z public final boolean matches(T, long)",
+        "type public final class com.yagay.xhongguo.hooks.RecentPublication<T>"
+      ],
+      "com.yagay.xhongguo.hooks.SettingsExecutionCore": [
+        "()Z public final synchronized boolean hasPending()",
+        "(Ljava/util/List;Ljava/util/Map;)V public com.yagay.xhongguo.hooks.SettingsExecutionCore(java.util.List<? extends F>, java.util.Map<F, ? extends java.util.Set<? extends F>>)",
+        "(Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.hooks.SettingsExecutionCore(java.util.List, java.util.Map, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "(Ljava/util/Set;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V public final synchronized void apply(java.util.Set<? extends F>, kotlin.jvm.functions.Function1<? super F, kotlin.Unit>, kotlin.jvm.functions.Function2<? super F, ? super java.lang.Throwable, kotlin.Unit>)",
+        "type public final class com.yagay.xhongguo.hooks.SettingsExecutionCore<F>"
+      ],
+      "com.yagay.xhongguo.hooks.SwipeDiagnosticBudget": [
+        "()V public com.yagay.xhongguo.hooks.SwipeDiagnosticBudget()",
+        "(Ljava/lang/String;J)Z public final boolean allow(java.lang.String, long)",
+        "(Lkotlin/jvm/functions/Function0;)V public com.yagay.xhongguo.hooks.SwipeDiagnosticBudget(kotlin.jvm.functions.Function0<java.lang.Long>)",
+        "(Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.hooks.SwipeDiagnosticBudget(kotlin.jvm.functions.Function0, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "type public final class com.yagay.xhongguo.hooks.SwipeDiagnosticBudget"
+      ],
+      "com.yagay.xhongguo.hooks.TypedFieldPath": [
+        "(Lcom/yagay/xhongguo/hooks/TypedFieldPath;Ljava/lang/Class;Ljava/lang/Class;IILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List; public static java.util.List unique$default(com.yagay.xhongguo.hooks.TypedFieldPath, java.lang.Class, java.lang.Class, int, int, kotlin.jvm.functions.Function1, int, java.lang.Object)",
+        "(Ljava/lang/Class;Ljava/lang/Class;IILkotlin/jvm/functions/Function1;)Ljava/util/List; public final java.util.List<java.lang.reflect.Field> unique(java.lang.Class<?>, java.lang.Class<?>, int, int, kotlin.jvm.functions.Function1<? super java.lang.Class<?>, java.lang.Boolean>)",
+        "(Ljava/lang/Object;Ljava/util/List;)Ljava/lang/Object; public final java.lang.Object parent(java.lang.Object, java.util.List<java.lang.reflect.Field>)",
+        "Lcom/yagay/xhongguo/hooks/TypedFieldPath; public static final com.yagay.xhongguo.hooks.TypedFieldPath INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.TypedFieldPath"
+      ],
+      "com.yagay.xhongguo.hooks.ViewLayoutLeaseStore": [
+        "()Ljava/util/List; public final java.util.List<android.view.View> keys()",
+        "()Ljava/util/List; public final java.util.List<kotlin.Pair<android.view.View, com.yagay.xhongguo.hooks.LayoutLease<T>>> snapshot()",
+        "()V public com.yagay.xhongguo.hooks.ViewLayoutLeaseStore()",
+        "()Z public final boolean isNotEmpty()",
+        "(Landroid/view/View;)Lcom/yagay/xhongguo/hooks/LayoutLease; public final com.yagay.xhongguo.hooks.LayoutLease<T> get(android.view.View)",
+        "(Landroid/view/View;Lcom/yagay/xhongguo/hooks/LayoutLease;)V public final void set(android.view.View, com.yagay.xhongguo.hooks.LayoutLease<T>)",
+        "(Landroid/view/View;Lkotlin/jvm/functions/Function1;)Z public final boolean restore(android.view.View, kotlin.jvm.functions.Function1<? super com.yagay.xhongguo.hooks.LayoutLease<T>, kotlin.Unit>)",
+        "(Lkotlin/jvm/functions/Function1;)V public com.yagay.xhongguo.hooks.ViewLayoutLeaseStore(kotlin.jvm.functions.Function1<? super kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.Unit>)",
+        "(Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.hooks.ViewLayoutLeaseStore(kotlin.jvm.functions.Function1, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "type public final class com.yagay.xhongguo.hooks.ViewLayoutLeaseStore<T>"
+      ],
+      "com.yagay.xhongguo.hooks.ViewLayoutMutation": [
+        "(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;ILjava/lang/Integer;Ljava/lang/Integer;)Z public final boolean heightMargins(android.view.View, android.view.ViewGroup$LayoutParams, int, java.lang.Integer, java.lang.Integer)",
+        "(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;Lkotlin/jvm/functions/Function1;)Z public final <P extends android.view.ViewGroup$LayoutParams> boolean update(android.view.View, P, kotlin.jvm.functions.Function1<? super P, java.lang.Boolean>)",
+        "(Landroid/view/View;Z)V public final void ensureLayout(android.view.View, boolean)",
+        "(Lkotlin/jvm/functions/Function0;)V public final void scheduleRestore(kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/hooks/ViewLayoutMutation; public static final com.yagay.xhongguo.hooks.ViewLayoutMutation INSTANCE",
+        "type public final class com.yagay.xhongguo.hooks.ViewLayoutMutation"
+      ],
+      "com.yagay.xhongguo.hooks.VisibilityLedger": [
+        "(ILkotlin/jvm/functions/Function2;)V public com.yagay.xhongguo.hooks.VisibilityLedger(int, kotlin.jvm.functions.Function2<? super java.lang.Integer, ? super java.util.Collection<java.lang.Integer>, java.lang.Integer>)",
+        "(Lcom/yagay/xhongguo/hooks/VisibilityLedger;Ljava/lang/Object;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/yagay/xhongguo/hooks/VisibilityLedger$Released; public static com.yagay.xhongguo.hooks.VisibilityLedger$Released release$default(com.yagay.xhongguo.hooks.VisibilityLedger, java.lang.Object, java.lang.String, int, kotlin.jvm.functions.Function1, int, java.lang.Object)",
+        "(Ljava/lang/Object;)Ljava/lang/Integer; public final java.lang.Integer desired(V)",
+        "(Ljava/lang/Object;)Z public final boolean owns(V)",
+        "(Ljava/lang/Object;I)Ljava/lang/Integer; public final java.lang.Integer hostRequested(V, int)",
+        "(Ljava/lang/Object;Ljava/lang/String;)Z public final boolean owns(V, java.lang.String)",
+        "(Ljava/lang/Object;Ljava/lang/String;II)I public final int claim(V, java.lang.String, int, int)",
+        "(Ljava/lang/Object;Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Lcom/yagay/xhongguo/hooks/VisibilityLedger$Released; public final com.yagay.xhongguo.hooks.VisibilityLedger$Released release(V, java.lang.String, int, kotlin.jvm.functions.Function1<? super java.lang.Integer, java.lang.Boolean>)",
+        "(Ljava/lang/String;)Ljava/util/List; public final java.util.List<V> snapshot(java.lang.String)",
+        "(Ljava/lang/String;)Z public final boolean active(java.lang.String)",
+        "type public final class com.yagay.xhongguo.hooks.VisibilityLedger<V>"
+      ],
+      "com.yagay.xhongguo.hooks.VisibilityRestoreQueue": [
+        "()Ljava/util/List; public final java.util.List<kotlin.Pair<V, java.util.Map<java.lang.String, com.yagay.xhongguo.hooks.VisibilityRestoreQueue$Ticket>>> snapshot()",
+        "()V public com.yagay.xhongguo.hooks.VisibilityRestoreQueue()",
+        "()Z public final boolean hasEligible()",
+        "(Lcom/yagay/xhongguo/hooks/VisibilityRestoreQueue;Ljava/lang/Object;Ljava/lang/String;Lcom/yagay/xhongguo/hooks/VisibilityRestoreQueue$Ticket;ILjava/lang/Object;)Z public static boolean cancel$default(com.yagay.xhongguo.hooks.VisibilityRestoreQueue, java.lang.Object, java.lang.String, com.yagay.xhongguo.hooks.VisibilityRestoreQueue$Ticket, int, java.lang.Object)",
+        "(Ljava/lang/Object;Ljava/lang/String;I)Lcom/yagay/xhongguo/hooks/VisibilityRestoreQueue$Ticket; public final com.yagay.xhongguo.hooks.VisibilityRestoreQueue$Ticket begin(V, java.lang.String, int)",
+        "(Ljava/lang/Object;Ljava/lang/String;Lcom/yagay/xhongguo/hooks/VisibilityRestoreQueue$Ticket;)Z public final boolean cancel(V, java.lang.String, com.yagay.xhongguo.hooks.VisibilityRestoreQueue$Ticket)",
+        "(Ljava/lang/Object;Ljava/lang/String;Lcom/yagay/xhongguo/hooks/VisibilityRestoreQueue$Ticket;)Z public final boolean current(V, java.lang.String, com.yagay.xhongguo.hooks.VisibilityRestoreQueue$Ticket)",
+        "type public final class com.yagay.xhongguo.hooks.VisibilityRestoreQueue<V>"
+      ],
+      "com.yagay.xhongguo.hooks.WeakNativeRegistry": [
+        "()Ljava/util/List; public final java.util.List<java.lang.Object> instances()",
+        "()Ljava/util/List; public final java.util.List<kotlin.Pair<java.lang.Object, V>> snapshot()",
+        "()V public com.yagay.xhongguo.hooks.WeakNativeRegistry()",
+        "()V public final void clear()",
+        "(Ljava/lang/Object;)Ljava/lang/Object; public final V stateOf(java.lang.Object)",
+        "(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Z public final boolean touch(java.lang.Object, kotlin.jvm.functions.Function1<? super V, ? extends V>)",
+        "type public final class com.yagay.xhongguo.hooks.WeakNativeRegistry<V>"
+      ],
+      "com.yagay.xhongguo.hooks.WeakOwnerIndex": [
+        "()V public com.yagay.xhongguo.hooks.WeakOwnerIndex()",
+        "(Ljava/lang/String;)Ljava/util/List; public final java.util.List<T> snapshot(java.lang.String)",
+        "(Ljava/lang/String;)Z public final boolean active(java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/Object;)V public final void add(java.lang.String, T)",
+        "(Ljava/lang/String;Ljava/lang/Object;)V public final void remove(java.lang.String, T)",
+        "type public final class com.yagay.xhongguo.hooks.WeakOwnerIndex<T>"
+      ]
+    },
+    "ui": {
+      "com.yagay.common.CommonAtomicText": [
+        "(Ljava/io/File;I)Ljava/lang/String; public static final synchronized java.lang.String read(java.io.File, int) throws java.io.IOException",
+        "(Ljava/io/File;Ljava/lang/String;I)V public static final synchronized void write(java.io.File, java.lang.String, int) throws java.io.IOException",
+        "Lcom/yagay/common/CommonAtomicText; public static final com.yagay.common.CommonAtomicText INSTANCE",
+        "type public final class com.yagay.common.CommonAtomicText"
+      ],
+      "com.yagay.common.CommonBulkSelection": [
+        "(II)Ljava/lang/String; public static final java.lang.String count(int, int)",
+        "(Lcom/yagay/common/CommonBulkSelection$Action;I)I public static final int target(com.yagay.common.CommonBulkSelection$Action, int)",
+        "(Lcom/yagay/common/CommonBulkSelection$Action;Ljava/util/Map;Z)Ljava/util/Map; public static final java.util.Map<java.lang.String, java.lang.Integer> plan(com.yagay.common.CommonBulkSelection$Action, java.util.Map<java.lang.String, java.lang.Integer>, boolean)",
+        "(Lcom/yagay/common/CommonBulkSelection$Action;Ljava/util/Map;Z)Z public static final boolean enabled(com.yagay.common.CommonBulkSelection$Action, java.util.Map<java.lang.String, java.lang.Integer>, boolean)",
+        "Lcom/yagay/common/CommonBulkSelection; public static final com.yagay.common.CommonBulkSelection INSTANCE",
+        "type public final class com.yagay.common.CommonBulkSelection"
+      ],
+      "com.yagay.common.CommonConfigPlan": [
+        "(JJ)Z public static final boolean usable(long, long)",
+        "(JJJ)J public static final long nextRevision(long, long, long)",
+        "(Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lcom/yagay/common/CommonConfigPlan$Snapshot; public static final com.yagay.common.CommonConfigPlan$Snapshot decode(java.util.Map<java.lang.String, ?>, java.lang.String, java.lang.String, int, kotlin.jvm.functions.Function1<? super java.lang.String, java.lang.Boolean>, kotlin.jvm.functions.Function2<? super java.lang.String, java.lang.Object, java.lang.Boolean>)",
+        "(Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)Lcom/yagay/common/CommonConfigPlan$Plan; public static final com.yagay.common.CommonConfigPlan$Plan mirror(java.util.Map<java.lang.String, ?>, java.util.Map<java.lang.String, ?>, kotlin.jvm.functions.Function1<? super java.lang.String, java.lang.Boolean>, kotlin.jvm.functions.Function2<? super java.lang.String, java.lang.Object, java.lang.Boolean>)",
+        "(Ljava/util/Map;Ljava/util/Map;ZLkotlin/jvm/functions/Function1;)Ljava/util/List; public static final java.util.List<java.lang.String> changedKeys(java.util.Map<java.lang.String, ?>, java.util.Map<java.lang.String, ?>, boolean, kotlin.jvm.functions.Function1<? super java.lang.String, java.lang.Boolean>)",
+        "Lcom/yagay/common/CommonConfigPlan; public static final com.yagay.common.CommonConfigPlan INSTANCE",
+        "type public final class com.yagay.common.CommonConfigPlan"
+      ],
+      "com.yagay.common.CommonDiagnosticCheckpoint": [
+        "()V public final void checkpoint()",
+        "()V public final void clearPrevious()",
+        "()V public final void start()",
+        "()V public void close()",
+        "(Ljava/io/File;IJLjava/util/function/Supplier;Ljava/util/function/Consumer;)V public com.yagay.common.CommonDiagnosticCheckpoint(java.io.File, int, long, java.util.function.Supplier<java.lang.String>, java.util.function.Consumer<java.lang.String>)",
+        "type public final class com.yagay.common.CommonDiagnosticCheckpoint implements java.lang.AutoCloseable"
+      ],
+      "com.yagay.common.CommonDiagnosticPanel": [
+        "()Landroid/content/Intent; public static final android.content.Intent createExportIntent()",
+        "(Landroid/content/Context;Landroid/net/Uri;Ljava/util/function/Supplier;)V public static final void writeExport(android.content.Context, android.net.Uri, java.util.function.Supplier<java.util.Map<java.lang.String, java.lang.String>>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/util/function/Supplier;Ljava/util/function/BooleanSupplier;Ljava/lang/Runnable;)Landroid/app/AlertDialog; public static final android.app.AlertDialog show(com.yagay.xhongguo.ui.UiTheme, java.util.function.Supplier<java.util.Map<java.lang.String, java.lang.String>>, java.util.function.BooleanSupplier, java.lang.Runnable)",
+        "(Lkotlin/jvm/internal/Ref$ObjectRef;Landroid/widget/Spinner;Ljava/util/List;Landroid/widget/Spinner;Landroid/widget/EditText;Landroid/widget/TextView;Landroid/widget/TextView;Lkotlin/jvm/internal/Ref$ObjectRef;)V public static final void access$show$render(kotlin.jvm.internal.Ref$ObjectRef, android.widget.Spinner, java.util.List, android.widget.Spinner, android.widget.EditText, android.widget.TextView, android.widget.TextView, kotlin.jvm.internal.Ref$ObjectRef)",
+        "Lcom/yagay/common/CommonDiagnosticPanel; public static final com.yagay.common.CommonDiagnosticPanel INSTANCE",
+        "type public final class com.yagay.common.CommonDiagnosticPanel"
+      ],
+      "com.yagay.common.CommonLogLifecycle": [
+        "()V public final void start()",
+        "()V public void close()",
+        "(Landroid/app/Activity;)V public void onActivityDestroyed(android.app.Activity)",
+        "(Landroid/app/Activity;)V public void onActivityPaused(android.app.Activity)",
+        "(Landroid/app/Activity;)V public void onActivityResumed(android.app.Activity)",
+        "(Landroid/app/Activity;)V public void onActivityStarted(android.app.Activity)",
+        "(Landroid/app/Activity;)V public void onActivityStopped(android.app.Activity)",
+        "(Landroid/app/Activity;Landroid/os/Bundle;)V public void onActivityCreated(android.app.Activity, android.os.Bundle)",
+        "(Landroid/app/Activity;Landroid/os/Bundle;)V public void onActivitySaveInstanceState(android.app.Activity, android.os.Bundle)",
+        "(Landroid/app/Application;Ljava/util/function/Consumer;)V public com.yagay.common.CommonLogLifecycle(android.app.Application, java.util.function.Consumer<java.lang.String>)",
+        "type public final class com.yagay.common.CommonLogLifecycle implements android.app.Application$ActivityLifecycleCallbacks,java.lang.AutoCloseable"
+      ],
+      "com.yagay.common.CommonModuleActions": [
+        "(Landroid/content/Context;Landroid/content/ComponentName;ZZ)Z public static final boolean launcherAlias(android.content.Context, android.content.ComponentName, boolean, boolean)",
+        "(Landroid/content/Context;Ljava/lang/String;)Lcom/yagay/common/CommonModuleActions$HostInfo; public static final com.yagay.common.CommonModuleActions$HostInfo hostInfo(android.content.Context, java.lang.String)",
+        "(Landroid/content/Context;Ljava/lang/String;)Z public static final boolean appInfo(android.content.Context, java.lang.String)",
+        "(Landroid/content/Context;Ljava/lang/String;)Z public static final boolean launch(android.content.Context, java.lang.String)",
+        "Lcom/yagay/common/CommonModuleActions; public static final com.yagay.common.CommonModuleActions INSTANCE",
+        "type public final class com.yagay.common.CommonModuleActions"
+      ],
+      "com.yagay.common.CommonModuleNotification": [
+        "(Landroid/content/Context;I)V public static final void cancel(android.content.Context, int)",
+        "(Landroid/content/Context;Landroid/content/Intent;I)Landroid/app/PendingIntent; public static final android.app.PendingIntent activityIntent(android.content.Context, android.content.Intent, int)",
+        "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Landroid/app/PendingIntent;Ljava/util/List;)Lcom/yagay/common/CommonModuleNotification$Result; public static final com.yagay.common.CommonModuleNotification$Result post(android.content.Context, java.lang.String, java.lang.String, int, int, java.lang.String, java.lang.String, android.app.PendingIntent, java.util.List<com.yagay.common.CommonModuleNotification$Action>)",
+        "Lcom/yagay/common/CommonModuleNotification; public static final com.yagay.common.CommonModuleNotification INSTANCE",
+        "type public final class com.yagay.common.CommonModuleNotification"
+      ],
+      "com.yagay.common.CommonReleaseCheck": [
+        "(Ljava/lang/String;Ljava/lang/String;)Lcom/yagay/common/CommonReleaseCheck$Result; public static final com.yagay.common.CommonReleaseCheck$Result check(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;)Lcom/yagay/common/CommonReleaseCheck$Status; public static final com.yagay.common.CommonReleaseCheck$Status compare(java.lang.String, java.lang.String)",
+        "Lcom/yagay/common/CommonReleaseCheck; public static final com.yagay.common.CommonReleaseCheck INSTANCE",
+        "type public final class com.yagay.common.CommonReleaseCheck"
+      ],
+      "com.yagay.common.CommonReleaseValidation": [
+        "(JJLjava/lang/String;Ljava/lang/String;)Z public static final boolean validAsset(long, long, java.lang.String, java.lang.String)",
+        "(Landroid/content/Context;Ljava/io/File;Ljava/lang/String;JLjava/lang/String;)V public static final void verifyArchive(android.content.Context, java.io.File, java.lang.String, long, java.lang.String)",
+        "(Ljava/lang/String;)Z public static final boolean githubHost(java.lang.String)",
+        "Lcom/yagay/common/CommonReleaseValidation; public static final com.yagay.common.CommonReleaseValidation INSTANCE",
+        "type public final class com.yagay.common.CommonReleaseValidation"
+      ],
+      "com.yagay.common.CommonSettingRules": [
+        "(Ljava/util/Collection;)Ljava/lang/String; public static final java.lang.String detail(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;Lcom/yagay/common/CommonSettingRules$Availability;Ljava/util/function/Predicate;)Lcom/yagay/common/CommonSettingRules$Evaluation; public static final com.yagay.common.CommonSettingRules$Evaluation evaluate(java.util.Collection<java.lang.String>, com.yagay.common.CommonSettingRules$Availability, java.util.function.Predicate<java.lang.String>)",
+        "(Ljava/util/Collection;Ljava/util/function/Predicate;)Ljava/util/List; public static final java.util.List<java.lang.String> missingParents(java.util.Collection<java.lang.String>, java.util.function.Predicate<java.lang.String>)",
+        "(Ljava/util/Collection;Ljava/util/function/Predicate;)Z public static final boolean parentsReady(java.util.Collection<java.lang.String>, java.util.function.Predicate<java.lang.String>)",
+        "(Ljava/util/List;)Lcom/yagay/common/CommonSettingRules$Availability; public static final com.yagay.common.CommonSettingRules$Availability aggregate(java.util.List<? extends com.yagay.common.CommonSettingRules$Availability>)",
+        "(ZZZ)Z public static final boolean interactive(boolean, boolean, boolean)",
+        "Lcom/yagay/common/CommonSettingRules; public static final com.yagay.common.CommonSettingRules INSTANCE",
+        "type public final class com.yagay.common.CommonSettingRules"
+      ],
+      "com.yagay.common.CommonSettingSchema": [
+        "()Ljava/util/Map; public final java.util.Map<java.lang.String, java.lang.Object> defaults()",
+        "(Ljava/lang/String;)Z public final boolean known(java.lang.String)",
+        "(Ljava/util/Collection;)V public com.yagay.common.CommonSettingSchema(java.util.Collection<com.yagay.common.CommonSettingSchema$Spec>)",
+        "(Ljava/util/Map;)Ljava/util/Map; public final java.util.Map<java.lang.String, java.lang.Object> validate(java.util.Map<java.lang.String, ?>)",
+        "type public final class com.yagay.common.CommonSettingSchema"
+      ],
+      "com.yagay.common.CommonSettingsNavigation": [
+        "(ZZZ)Lcom/yagay/common/CommonSettingsNavigation$Back; public static final com.yagay.common.CommonSettingsNavigation$Back back(boolean, boolean, boolean)",
+        "Lcom/yagay/common/CommonSettingsNavigation; public static final com.yagay.common.CommonSettingsNavigation INSTANCE",
+        "type public final class com.yagay.common.CommonSettingsNavigation"
+      ],
+      "com.yagay.common.CommonSettingsStore": [
+        "(Landroid/content/SharedPreferences;Lcom/yagay/common/CommonSettingSchema;)Ljava/util/Map; public static final java.util.Map<java.lang.String, java.lang.Object> snapshot(android.content.SharedPreferences, com.yagay.common.CommonSettingSchema)",
+        "(Landroid/content/SharedPreferences;Lcom/yagay/common/CommonSettingSchema;)Z public static final boolean reset(android.content.SharedPreferences, com.yagay.common.CommonSettingSchema)",
+        "(Landroid/content/SharedPreferences;Lcom/yagay/common/CommonSettingSchema;Ljava/util/Map;)Z public static final boolean apply(android.content.SharedPreferences, com.yagay.common.CommonSettingSchema, java.util.Map<java.lang.String, ?>)",
+        "(Landroid/content/SharedPreferences;Ljava/util/Map;)Z public final boolean writeTyped$ui(android.content.SharedPreferences, java.util.Map<java.lang.String, ? extends java.lang.Object>)",
+        "Lcom/yagay/common/CommonSettingsStore; public static final com.yagay.common.CommonSettingsStore INSTANCE",
+        "type public final class com.yagay.common.CommonSettingsStore"
+      ],
+      "com.yagay.common.CommonSettingsTransactions": [
+        "()Lcom/yagay/common/CommonSettingsTransactions$Batch; public final com.yagay.common.CommonSettingsTransactions$Batch begin()",
+        "()V public com.yagay.common.CommonSettingsTransactions()",
+        "()Z public final boolean getSaving()",
+        "(Lcom/yagay/common/CommonSettingsTransactions$Batch;)Z public final boolean complete(com.yagay.common.CommonSettingsTransactions$Batch)",
+        "(Ljava/util/Map;Ljava/lang/Runnable;)V public final void enqueue(java.util.Map<java.lang.String, ? extends java.lang.Object>, java.lang.Runnable)",
+        "(Ljava/util/Map;Ljava/util/function/Consumer;)V public final void enqueueResult(java.util.Map<java.lang.String, ? extends java.lang.Object>, java.util.function.Consumer<java.lang.Boolean>)",
+        "type public final class com.yagay.common.CommonSettingsTransactions"
+      ],
+      "com.yagay.common.CommonUpdateTransport": [
+        "(Ljava/io/File;JLjava/lang/String;)V public static final void verifyDigest(java.io.File, long, java.lang.String)",
+        "(Ljava/io/InputStream;Ljava/io/OutputStream;JLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V public static final void copyExact(java.io.InputStream, java.io.OutputStream, long, kotlin.jvm.functions.Function0<java.lang.Boolean>, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/net/HttpURLConnection; public static final java.net.HttpURLConnection connection(java.lang.String, java.lang.String, kotlin.jvm.functions.Function1<? super java.lang.String, java.lang.Boolean>)",
+        "([B)Ljava/lang/String; public static final java.lang.String hex(byte[])",
+        "Lcom/yagay/common/CommonUpdateTransport; public static final com.yagay.common.CommonUpdateTransport INSTANCE",
+        "type public final class com.yagay.common.CommonUpdateTransport"
+      ],
+      "com.yagay.common.EvidenceLedger": [
+        "()J public final synchronized long droppedCount()",
+        "()Ljava/util/List; public final synchronized java.util.List<com.yagay.common.EvidenceLedger$Entry<S>> snapshot()",
+        "(I)V public com.yagay.common.EvidenceLedger(int)",
+        "(Ljava/lang/String;I)Ljava/lang/String; public static final java.lang.String clean(java.lang.String, int)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Enum;Ljava/lang/String;J)V public final synchronized void record(java.lang.String, java.lang.String, S, java.lang.String, long)",
+        "Lcom/yagay/common/EvidenceLedger$Companion; public static final com.yagay.common.EvidenceLedger$Companion Companion",
+        "type public final class com.yagay.common.EvidenceLedger<S extends java.lang.Enum<S>>"
+      ],
+      "com.yagay.common.ModuleCapabilities": [
+        "()Lcom/yagay/common/ModuleCapabilities; public static final com.yagay.common.ModuleCapabilities all()",
+        "(Ljava/lang/String;)Z public final boolean supports(java.lang.String)",
+        "(Ljava/util/Collection;)Lcom/yagay/common/ModuleCapabilities; public static final com.yagay.common.ModuleCapabilities only(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;)Ljava/util/List; public final java.util.List<java.lang.String> supported(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.common.ModuleCapabilities(java.util.Set, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "Lcom/yagay/common/ModuleCapabilities$Companion; public static final com.yagay.common.ModuleCapabilities$Companion Companion",
+        "type public final class com.yagay.common.ModuleCapabilities"
+      ],
+      "com.yagay.common.ReportZip": [
+        "(Ljava/io/OutputStream;Ljava/util/Map;)V public static final void write(java.io.OutputStream, java.util.Map<java.lang.String, java.lang.String>)",
+        "(Ljava/io/OutputStream;Ljava/util/Map;)V public static final void writeTree(java.io.OutputStream, java.util.Map<java.lang.String, java.lang.String>)",
+        "Lcom/yagay/common/ReportZip; public static final com.yagay.common.ReportZip INSTANCE",
+        "type public final class com.yagay.common.ReportZip"
+      ],
+      "com.yagay.xhongguo.ui.CommonAppearance": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;Ljava/lang/Runnable;Ljava/lang/Runnable;)Ljava/util/List; public static final java.util.List<com.yagay.xhongguo.ui.CommonAppearance$Row> rows(com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, java.lang.Runnable, java.lang.Runnable)",
+        "Lcom/yagay/xhongguo/ui/CommonAppearance; public static final com.yagay.xhongguo.ui.CommonAppearance INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonAppearance"
+      ],
+      "com.yagay.xhongguo.ui.CommonBulkActions": [
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getRow()",
+        "()Ljava/util/LinkedHashMap; public final java.util.LinkedHashMap<com.yagay.common.CommonBulkSelection$Action, android.widget.TextView> getButtons()",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Lkotlin/jvm/functions/Function1;)V public com.yagay.xhongguo.ui.CommonBulkActions(com.yagay.xhongguo.ui.UiTheme, kotlin.jvm.functions.Function1<? super com.yagay.common.CommonBulkSelection$Action, kotlin.Unit>)",
+        "(Ljava/util/Map;Z)V public final void update(java.util.Map<java.lang.String, java.lang.Integer>, boolean)",
+        "type public final class com.yagay.xhongguo.ui.CommonBulkActions"
+      ],
+      "com.yagay.xhongguo.ui.CommonCatalogHost": [
+        "()I public final int currentRoute()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getView()",
+        "()Ljava/lang/String; public final java.lang.String currentPage()",
+        "()Ljava/util/Map; public final java.util.Map<java.lang.String, java.lang.Object> draftChanges()",
+        "()Ljava/util/Set; public final java.util.Set<java.lang.String> registeredSettingKeys()",
+        "()Ljava/util/Set; public final java.util.Set<java.lang.String> unreachableSettingKeys()",
+        "()V public final void finishCatalog()",
+        "()V public final void flushDraft()",
+        "()V public final void refreshEvidence()",
+        "()V public final void refreshSystemBars()",
+        "()V public final void reportSaveFailure()",
+        "()V public final void validatedSaveStarted()",
+        "()Z public final boolean back()",
+        "()Z public final boolean hasUnsavedChanges()",
+        "()Z public final boolean isSaving()",
+        "(I)I public final int dashboardOffset(int)",
+        "(I)Landroid/widget/LinearLayout; public final android.widget.LinearLayout content(int)",
+        "(I)V public final void select(int)",
+        "(II)V public final void restoreDashboardOffset(int, int)",
+        "(ILjava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout directGroup(int, java.lang.String)",
+        "(ILjava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout group(int, java.lang.String)",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences)",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;[I)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, int[])",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;[ILjava/lang/String;)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, int[], java.lang.String)",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;[ILjava/lang/String;Lcom/yagay/common/ModuleCapabilities;)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, int[], java.lang.String, com.yagay.common.ModuleCapabilities)",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;[ILjava/lang/String;Lcom/yagay/common/ModuleCapabilities;[Ljava/lang/String;)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, int[], java.lang.String, com.yagay.common.ModuleCapabilities, java.lang.String[])",
+        "(Landroid/app/Activity;Lcom/yagay/xhongguo/ui/UiTheme;Landroid/content/SharedPreferences;[ILjava/lang/String;Lcom/yagay/common/ModuleCapabilities;[Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.ui.CommonCatalogHost(android.app.Activity, com.yagay.xhongguo.ui.UiTheme, android.content.SharedPreferences, int[], java.lang.String, com.yagay.common.ModuleCapabilities, java.lang.String[], int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "(Landroid/content/SharedPreferences;Ljava/util/Map;Ljava/util/Map;)Z public final boolean saveDraft(android.content.SharedPreferences, java.util.Map<java.lang.String, ? extends android.widget.CompoundButton>, java.util.Map<java.lang.String, ? extends android.widget.EditText>)",
+        "(Landroid/content/SharedPreferences;Ljava/util/Map;Ljava/util/Map;Ljava/util/function/Consumer;)V public final void saveDraftAsync(android.content.SharedPreferences, java.util.Map<java.lang.String, ? extends android.widget.CompoundButton>, java.util.Map<java.lang.String, ? extends android.widget.EditText>, java.util.function.Consumer<java.lang.Boolean>)",
+        "(Landroid/view/View;Ljava/util/function/BooleanSupplier;)V public final void attachExternalFeature(android.view.View, java.util.function.BooleanSupplier)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/Runnable;)V public final void action(android.widget.LinearLayout, java.lang.String, java.lang.Runnable)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout subsection(android.widget.LinearLayout, java.lang.String, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/EditText; public final android.widget.EditText input(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;Ljava/util/function/Function;Ljava/util/function/BiConsumer;)V public final void managedValue(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.lang.Object, java.util.function.Function<java.lang.Object, java.lang.String>, java.util.function.BiConsumer<java.lang.Object, java.util.function.Consumer<java.lang.Object>>)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;)V public final void searchableAction(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.Runnable)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Runnable;)V public final void action(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.Runnable)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Function;)Landroid/widget/EditText; public final android.widget.EditText input(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.util.function.Function<java.lang.String, java.lang.String>)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Function;Ljava/lang/String;)Landroid/widget/EditText; public final android.widget.EditText input(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.util.function.Function<java.lang.String, java.lang.String>, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Landroid/widget/CompoundButton; public final android.widget.CompoundButton toggle(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Landroid/widget/CompoundButton; public final android.widget.CompoundButton toggle(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/util/List;)V public final void bulkActions(android.widget.LinearLayout, java.util.List<java.lang.String>)",
+        "(Landroid/widget/LinearLayout;Ljava/util/List;I)V public final void bulkActions(android.widget.LinearLayout, java.util.List<java.lang.String>, int)",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost$DashboardClient;Ljava/lang/String;ZZ)V public final void updateDashboardClient(com.yagay.xhongguo.ui.CommonCatalogHost$DashboardClient, java.lang.String, boolean, boolean)",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost;)V public static final void access$notifyChanged(com.yagay.xhongguo.ui.CommonCatalogHost)",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/function/Function;Ljava/lang/String;ILjava/lang/Object;)Landroid/widget/EditText; public static android.widget.EditText input$default(com.yagay.xhongguo.ui.CommonCatalogHost, android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, java.util.function.Function, java.lang.String, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Landroid/widget/CompoundButton; public static android.widget.CompoundButton toggle$default(com.yagay.xhongguo.ui.CommonCatalogHost, android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.String, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost;Landroid/widget/LinearLayout;Ljava/util/List;IILjava/lang/Object;)V public static void bulkActions$default(com.yagay.xhongguo.ui.CommonCatalogHost, android.widget.LinearLayout, java.util.List, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/CommonSettingsRow;Lcom/yagay/xhongguo/ui/CommonCatalogHost;Ljava/lang/String;Landroid/widget/EditText;)V public static final void access$input$update(com.yagay.xhongguo.ui.CommonSettingsRow, com.yagay.xhongguo.ui.CommonCatalogHost, java.lang.String, android.widget.EditText)",
+        "(Ljava/lang/Runnable;)V public final void onRetrySave(java.lang.Runnable)",
+        "(Ljava/lang/Runnable;)V public final void setHomeRefresh(java.lang.Runnable)",
+        "(Ljava/lang/Runnable;)V public final void setOnDraftChanged(java.lang.Runnable)",
+        "(Ljava/lang/Runnable;)V public final void setStatusRefresh(java.lang.Runnable)",
+        "(Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout pageDirectGroup(java.lang.String)",
+        "(Ljava/lang/String;)Ljava/util/Set; public final java.util.Set<java.lang.String> categoryKeys(java.lang.String)",
+        "(Ljava/lang/String;)V public final void locateSetting(java.lang.String)",
+        "(Ljava/lang/String;)V public final void markUnsaved(java.lang.String)",
+        "(Ljava/lang/String;)V public final void openCategory(java.lang.String)",
+        "(Ljava/lang/String;)V public final void requireEditing(java.lang.String)",
+        "(Ljava/lang/String;)V public final void restoreCategory(java.lang.String)",
+        "(Ljava/lang/String;)V public final void updateDashboardUpdate(java.lang.String)",
+        "(Ljava/lang/String;)V public final void useDashboardLayout(java.lang.String)",
+        "(Ljava/lang/String;)Z public final boolean supports(java.lang.String)",
+        "(Ljava/lang/String;Lcom/yagay/common/CommonSettingRules$Availability;)V public final void setAvailability(java.lang.String, com.yagay.common.CommonSettingRules$Availability)",
+        "(Ljava/lang/String;Ljava/lang/Object;)V public final void seedTypedValue(java.lang.String, java.lang.Object)",
+        "(Ljava/lang/String;Ljava/lang/Object;)V public final void setTypedValue(java.lang.String, java.lang.Object)",
+        "(Ljava/lang/String;Ljava/lang/Runnable;)V public final void footer(java.lang.String, java.lang.Runnable)",
+        "(Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout pageSection(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;)V public final void categorySection(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;)V public final void featureEvidence(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;)V public final void homeHeader(java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZLcom/yagay/xhongguo/ui/CommonCatalogHost$DashboardClient;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/String;)V public final void detailedDashboardHome(java.lang.String, java.lang.String, int, java.lang.String, boolean, com.yagay.xhongguo.ui.CommonCatalogHost$DashboardClient, java.lang.String, java.lang.Runnable, java.lang.Runnable, java.lang.Runnable, java.lang.Runnable, java.lang.Runnable, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/Runnable;)V public final void dashboardHome(java.lang.String, java.lang.String, int, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.Runnable, java.lang.Runnable, java.lang.Runnable, java.lang.Runnable)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V public final void featureMeta(java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout pageGroup(java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V public final void category(java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V public final void subcategory(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;ZZ)V public final void updateDashboardStatus(java.lang.String, java.lang.String, boolean, boolean)",
+        "(Ljava/lang/String;Ljava/util/List;)V public final void setDependencies(java.lang.String, java.util.List<java.lang.String>)",
+        "(Ljava/lang/String;Ljava/util/function/Function;)V public final void valueFormatter(java.lang.String, java.util.function.Function<java.lang.String, java.lang.String>)",
+        "(Ljava/util/Collection;)V public final void checkboxKeys(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;)V public final void cleanupKeys(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;)V public final void defaultFavorites(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;)V public final void migrateFavorites(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Collection;)V public final void parentMasterKeys(java.util.Collection<java.lang.String>)",
+        "(Ljava/util/Map;Ljava/util/Map;)Z public final boolean syncExternal(java.util.Map<java.lang.String, ? extends java.lang.Object>, java.util.Map<java.lang.String, ? extends android.widget.EditText>)",
+        "(Ljava/util/function/BooleanSupplier;)V public final void setWriteGuard(java.util.function.BooleanSupplier)",
+        "(Ljava/util/function/Consumer;)V public final void onCategoryReset(java.util.function.Consumer<java.lang.String>)",
+        "(Ljava/util/function/IntConsumer;)V public final void onRouteChanged(java.util.function.IntConsumer)",
+        "(Z)V public final void compactDashboard(boolean)",
+        "(Z)V public final void externalFeatureRoot(boolean)",
+        "(Z)V public final void rememberPosition(boolean)",
+        "(ZLjava/lang/String;)V public final void setEditingEnabled(boolean, java.lang.String)",
+        "(ZLjava/util/Map;)V public final void validatedSaveFinished(boolean, java.util.Map<java.lang.String, ? extends java.lang.Object>)",
+        "Lcom/yagay/xhongguo/ui/CommonCatalogHost$Companion; public static final com.yagay.xhongguo.ui.CommonCatalogHost$Companion Companion",
+        "type public final class com.yagay.xhongguo.ui.CommonCatalogHost"
+      ],
+      "com.yagay.xhongguo.ui.CommonCatalogPresentation": [
+        "(Ljava/lang/String;)Ljava/lang/String; public static final java.lang.String icon(java.lang.String)",
+        "(ZZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; public static final java.lang.String detail(boolean, boolean, java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
+        "(ZZZZ)Z public static final boolean checkbox(boolean, boolean, boolean, boolean)",
+        "Lcom/yagay/xhongguo/ui/CommonCatalogPresentation; public static final com.yagay.xhongguo.ui.CommonCatalogPresentation INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonCatalogPresentation"
+      ],
+      "com.yagay.xhongguo.ui.CommonCategories": [
+        "()Ljava/util/List; public static final java.util.List<com.yagay.xhongguo.ui.CommonCategories$Category> ordered()",
+        "(Lcom/yagay/xhongguo/ui/CommonCatalogHost;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V public static final void register(com.yagay.xhongguo.ui.CommonCatalogHost, java.lang.String, java.lang.String, java.lang.String)",
+        "(Ljava/lang/String;)Lcom/yagay/xhongguo/ui/CommonCategories$Category; public static final com.yagay.xhongguo.ui.CommonCategories$Category get(java.lang.String)",
+        "(Ljava/util/Map;Ljava/util/Collection;)V public static final void validate(java.util.Map<java.lang.String, ? extends java.util.List<java.lang.String>>, java.util.Collection<java.lang.String>)",
+        "Lcom/yagay/xhongguo/ui/CommonCategories; public static final com.yagay.xhongguo.ui.CommonCategories INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonCategories"
+      ],
+      "com.yagay.xhongguo.ui.CommonDashboardCards": [
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout card()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout hero()",
+        "()Lcom/yagay/xhongguo/ui/UiTheme; public final com.yagay.xhongguo.ui.UiTheme getTheme()",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)V public final void evidence(android.widget.LinearLayout, java.lang.String, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;I)V public final void clientHeader(android.widget.LinearLayout, java.lang.String, java.lang.String, int)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Runnable;)V public final void action(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean, java.lang.Runnable)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V public final void line(android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V public final void clientSummary(android.widget.LinearLayout, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.String, boolean, boolean)",
+        "(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZZ)V public final void clientSummary(android.widget.LinearLayout, java.lang.String, java.lang.String, boolean, java.lang.String, java.lang.String, java.lang.String, boolean, boolean, boolean)",
+        "(Landroid/widget/LinearLayout;Ljava/util/List;)V public final void evidenceGroups(android.widget.LinearLayout, java.util.List<com.yagay.xhongguo.ui.CommonDashboardCards$EvidenceGroup>)",
+        "(Landroid/widget/LinearLayout;Ljava/util/List;Lcom/yagay/xhongguo/ui/CommonDashboardCards$EvidenceExpansion;)V public final void evidenceGroups(android.widget.LinearLayout, java.util.List<com.yagay.xhongguo.ui.CommonDashboardCards$EvidenceGroup>, com.yagay.xhongguo.ui.CommonDashboardCards$EvidenceExpansion)",
+        "(Landroid/widget/LinearLayout;Ljava/util/List;Ljava/lang/String;)V public final void metrics(android.widget.LinearLayout, java.util.List<com.yagay.xhongguo.ui.CommonDashboardCards$Metric>, java.lang.String)",
+        "(Landroid/widget/LinearLayout;Ljava/util/Map;Ljava/lang/String;)V public final void statusCounts(android.widget.LinearLayout, java.util.Map<java.lang.String, java.lang.Integer>, java.lang.String)",
+        "(Lcom/yagay/xhongguo/ui/CommonDashboardCards;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V public static void line$default(com.yagay.xhongguo.ui.CommonDashboardCards, android.widget.LinearLayout, java.lang.String, java.lang.String, java.lang.String, boolean, kotlin.jvm.functions.Function0, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/CommonDashboardCards;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ZILjava/lang/Object;)V public static void buttons$default(com.yagay.xhongguo.ui.CommonDashboardCards, java.lang.String, kotlin.jvm.functions.Function0, java.lang.String, kotlin.jvm.functions.Function0, boolean, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;)V public com.yagay.xhongguo.ui.CommonDashboardCards(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout)",
+        "(Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout section(java.lang.String)",
+        "(Ljava/lang/String;)V public final void heading(java.lang.String)",
+        "(Ljava/lang/String;)V public final void note(java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V public final void quiet(java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Z)V public final void buttons(java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>, boolean)",
+        "(Ljava/util/List;)V public final void quickActions(java.util.List<? extends kotlin.Triple<java.lang.String, java.lang.String, ? extends kotlin.jvm.functions.Function0<kotlin.Unit>>>)",
+        "type public class com.yagay.xhongguo.ui.CommonDashboardCards"
+      ],
+      "com.yagay.xhongguo.ui.CommonDashboardPages": [
+        "(Lcom/yagay/xhongguo/ui/CommonDashboardCards;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/yagay/xhongguo/ui/CommonDashboardPages$DeviceSlots; public final com.yagay.xhongguo.ui.CommonDashboardPages$DeviceSlots statusDevice(com.yagay.xhongguo.ui.CommonDashboardCards, java.lang.String, java.lang.Runnable, java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
+        "(Lcom/yagay/xhongguo/ui/CommonDashboardCards;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;Ljava/util/List;Lcom/yagay/xhongguo/ui/CommonDashboardPages$Action;)Lcom/yagay/xhongguo/ui/CommonDashboardPages$HomeSlots; public final com.yagay.xhongguo.ui.CommonDashboardPages$HomeSlots home(com.yagay.xhongguo.ui.CommonDashboardCards, java.lang.String, java.lang.String, int, java.lang.String, int, java.lang.String, java.lang.String, java.lang.Runnable, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, com.yagay.xhongguo.ui.CommonDashboardPages$Action)",
+        "(Lcom/yagay/xhongguo/ui/CommonDashboardCards;Ljava/util/List;)Lcom/yagay/xhongguo/ui/CommonDashboardPages$ClientSlots; public final com.yagay.xhongguo.ui.CommonDashboardPages$ClientSlots statusClient(com.yagay.xhongguo.ui.CommonDashboardCards, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Lcom/yagay/xhongguo/ui/CommonDashboardPages$StatusSlots; public static final com.yagay.xhongguo.ui.CommonDashboardPages$StatusSlots status(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.lang.String, java.lang.Runnable, java.lang.String, java.lang.String, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V public static final void standardTools(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Action>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/util/List;)V public static final void tools(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.util.List<com.yagay.xhongguo.ui.CommonDashboardPages$Section>)",
+        "Lcom/yagay/xhongguo/ui/CommonDashboardPages; public static final com.yagay.xhongguo.ui.CommonDashboardPages INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonDashboardPages"
+      ],
+      "com.yagay.xhongguo.ui.CommonDetailDialogs": [
+        "(Landroid/widget/LinearLayout;Lcom/yagay/xhongguo/ui/UiTheme;Ljava/util/List;Landroid/widget/ScrollView;Ljava/util/List;I)V public static final void access$details$render(android.widget.LinearLayout, com.yagay.xhongguo.ui.UiTheme, java.util.List, android.widget.ScrollView, java.util.List, int)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/Runnable;)Landroid/app/AlertDialog; public static final android.app.AlertDialog confirm(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDetailDialogs$Detail>, java.lang.Runnable)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/function/Consumer;Ljava/lang/Runnable;)Landroid/app/AlertDialog; public static final android.app.AlertDialog order(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDetailDialogs$Option>, java.util.function.Consumer<java.util.List<java.lang.String>>, java.lang.Runnable)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Z)Landroid/app/AlertDialog; public static final android.app.AlertDialog details(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDetailDialogs$Detail>, boolean)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/util/function/Consumer;)Landroid/app/AlertDialog; public static final android.app.AlertDialog choose(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.util.List<com.yagay.xhongguo.ui.CommonDetailDialogs$Option>, java.util.Set<java.lang.String>, java.util.function.Consumer<java.util.Set<java.lang.String>>)",
+        "Lcom/yagay/xhongguo/ui/CommonDetailDialogs; public static final com.yagay.xhongguo.ui.CommonDetailDialogs INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonDetailDialogs"
+      ],
+      "com.yagay.xhongguo.ui.CommonGroupRenderer": [
+        "()V public com.yagay.xhongguo.ui.CommonGroupRenderer()",
+        "()V public final void clear()",
+        "(Lcom/yagay/xhongguo/ui/CommonGroupRenderer;Ljava/lang/String;Landroid/widget/LinearLayout;Landroid/widget/LinearLayout;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V public static void register$default(com.yagay.xhongguo.ui.CommonGroupRenderer, java.lang.String, android.widget.LinearLayout, android.widget.LinearLayout, boolean, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Lcom/yagay/xhongguo/ui/CommonGroupDescriptor;ZLandroid/widget/TextView;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout; public static final android.widget.LinearLayout header(com.yagay.xhongguo.ui.UiTheme, com.yagay.xhongguo.ui.CommonGroupDescriptor, boolean, android.widget.TextView, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;)V public final void show(java.lang.String)",
+        "(Ljava/lang/String;Landroid/widget/LinearLayout;Landroid/widget/LinearLayout;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V public final void register(java.lang.String, android.widget.LinearLayout, android.widget.LinearLayout, boolean, kotlin.jvm.functions.Function1<? super java.lang.Boolean, ? extends android.view.View>, kotlin.jvm.functions.Function1<? super java.lang.Boolean, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonGroupRenderer$Companion; public static final com.yagay.xhongguo.ui.CommonGroupRenderer$Companion Companion",
+        "type public final class com.yagay.xhongguo.ui.CommonGroupRenderer"
+      ],
+      "com.yagay.xhongguo.ui.CommonIcons": [
+        "()Ljava/util/Set; public static final java.util.Set<java.lang.String> ids()",
+        "(Landroid/content/Context;Ljava/lang/String;I)I public static final int notificationIcon(android.content.Context, java.lang.String, int)",
+        "(Ljava/lang/String;)Z public static final boolean supports(java.lang.String)",
+        "(Ljava/lang/String;I)Landroid/graphics/drawable/Drawable; public static final android.graphics.drawable.Drawable drawable(java.lang.String, int)",
+        "(Ljava/lang/String;IILjava/lang/Object;)Landroid/graphics/drawable/Drawable; public static android.graphics.drawable.Drawable drawable$default(java.lang.String, int, int, java.lang.Object)",
+        "Lcom/yagay/xhongguo/ui/CommonIcons; public static final com.yagay.xhongguo.ui.CommonIcons INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonIcons"
+      ],
+      "com.yagay.xhongguo.ui.CommonModuleEntry": [
+        "()V public final void configure()",
+        "(I[I)Z public final boolean permissionResult(int, int[])",
+        "(Landroid/app/Activity;Landroid/content/SharedPreferences;Ljava/lang/String;IILjava/util/function/Supplier;Ljava/util/function/Supplier;Ljava/util/function/BooleanSupplier;Ljava/util/function/BooleanSupplier;Ljava/lang/Runnable;Ljava/lang/Runnable;)V public com.yagay.xhongguo.ui.CommonModuleEntry(android.app.Activity, android.content.SharedPreferences, java.lang.String, int, int, java.util.function.Supplier<com.yagay.xhongguo.ui.UiTheme>, java.util.function.Supplier<android.content.Intent>, java.util.function.BooleanSupplier, java.util.function.BooleanSupplier, java.lang.Runnable, java.lang.Runnable)",
+        "(Landroid/content/ComponentName;)V public final void launcherVisibility(android.content.ComponentName)",
+        "(Landroid/content/Intent;)V public final void handle(android.content.Intent)",
+        "(Z)V public final void refresh(boolean)",
+        "type public final class com.yagay.xhongguo.ui.CommonModuleEntry"
+      ],
+      "com.yagay.xhongguo.ui.CommonPaletteEditor": [
+        "(Landroid/widget/EditText;Landroid/widget/TextView;Lcom/yagay/xhongguo/ui/UiTheme;)V public static final void access$custom$update(android.widget.EditText, android.widget.TextView, com.yagay.xhongguo.ui.UiTheme)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;ILkotlin/jvm/functions/Function2;)Landroid/app/AlertDialog; public static final android.app.AlertDialog custom(com.yagay.xhongguo.ui.UiTheme, int, kotlin.jvm.functions.Function2<? super java.lang.Integer, ? super java.lang.Runnable, kotlin.Unit>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Landroid/app/AlertDialog; public static final android.app.AlertDialog choose(com.yagay.xhongguo.ui.UiTheme, java.lang.String, int, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonPaletteEditor; public static final com.yagay.xhongguo.ui.CommonPaletteEditor INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonPaletteEditor"
+      ],
+      "com.yagay.xhongguo.ui.CommonPanelWindow": [
+        "(Landroid/view/Window;IF)V public static final void prepareCompact(android.view.Window, int, float)",
+        "(Landroid/view/Window;Landroid/view/Window;)V public static final void prepareOverlay(android.view.Window, android.view.Window)",
+        "Lcom/yagay/xhongguo/ui/CommonPanelWindow; public static final com.yagay.xhongguo.ui.CommonPanelWindow INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonPanelWindow"
+      ],
+      "com.yagay.xhongguo.ui.CommonRowContainer": [
+        "()Landroid/view/View; public final android.view.View getDivider()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getContainer()",
+        "(Landroid/view/View;)V public final void attach(android.view.View)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/lang/Object;Z)V public com.yagay.xhongguo.ui.CommonRowContainer(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.lang.Object, boolean)",
+        "(ZLkotlin/jvm/functions/Function1;)V public final void visibility(boolean, kotlin.jvm.functions.Function1<? super android.view.View, java.lang.Boolean>)",
+        "type public final class com.yagay.xhongguo.ui.CommonRowContainer"
+      ],
+      "com.yagay.xhongguo.ui.CommonScrollAnchor": [
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;Landroid/view/View;)Ljava/lang/Integer; public static final java.lang.Integer capture(android.widget.ScrollView, android.widget.LinearLayout, android.view.View)",
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;Landroid/view/View;Ljava/lang/Integer;)V public static final void restore(android.widget.ScrollView, android.widget.LinearLayout, android.view.View, java.lang.Integer)",
+        "Lcom/yagay/xhongguo/ui/CommonScrollAnchor; public static final com.yagay.xhongguo.ui.CommonScrollAnchor INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonScrollAnchor"
+      ],
+      "com.yagay.xhongguo.ui.CommonSearchField": [
+        "(Landroid/widget/EditText;Lkotlin/jvm/functions/Function0;)V public static final void onSubmit(android.widget.EditText, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Landroid/widget/EditText;Lkotlin/jvm/functions/Function1;)V public static final void observe(android.widget.EditText, kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/EditText; public static final android.widget.EditText create(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Lcom/yagay/xhongguo/ui/CommonSearchField$Bar; public static final com.yagay.xhongguo.ui.CommonSearchField$Bar bar(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonSearchField; public static final com.yagay.xhongguo.ui.CommonSearchField INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSearchField"
+      ],
+      "com.yagay.xhongguo.ui.CommonSearchResults": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/util/Collection;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V public static final void render(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.lang.String, java.util.Collection<java.lang.String>, java.util.List<com.yagay.xhongguo.ui.CommonSearchResults$Result>, kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>, kotlin.jvm.functions.Function0<kotlin.Unit>, kotlin.jvm.functions.Function1<? super java.lang.String, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonSearchResults; public static final com.yagay.xhongguo.ui.CommonSearchResults INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSearchResults"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsBindings": [
+        "()V public com.yagay.xhongguo.ui.CommonSettingsBindings()",
+        "()V public final void clear()",
+        "()Z public final boolean getUpdating()",
+        "(Landroid/view/View;)V public final void refresh(android.view.View)",
+        "(Landroid/view/View;Ljava/lang/Runnable;)V public final void put(android.view.View, java.lang.Runnable)",
+        "(Ljava/lang/Runnable;)V public final void add(java.lang.Runnable)",
+        "(Ljava/lang/Runnable;)V public final void run(java.lang.Runnable)",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsBindings"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsEditors": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;IIILjava/lang/Integer;Lkotlin/jvm/functions/Function1;)Landroid/app/AlertDialog; public static final android.app.AlertDialog percent(com.yagay.xhongguo.ui.UiTheme, java.lang.String, int, int, int, java.lang.Integer, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Landroid/app/AlertDialog; public static final <T> android.app.AlertDialog edit(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, java.lang.String, boolean, kotlin.jvm.functions.Function1<? super java.lang.String, ? extends T>, kotlin.jvm.functions.Function1<? super T, kotlin.Unit>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Z)Landroid/widget/EditText; public static final android.widget.EditText input(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, boolean)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;[Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Landroid/app/AlertDialog; public static final android.app.AlertDialog choices(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String[], int, kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonSettingsEditors; public static final com.yagay.xhongguo.ui.CommonSettingsEditors INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsEditors"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsExplanation": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;)Landroid/app/AlertDialog; public static final android.app.AlertDialog show(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String)",
+        "Lcom/yagay/xhongguo/ui/CommonSettingsExplanation; public static final com.yagay.xhongguo.ui.CommonSettingsExplanation INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsExplanation"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsPage": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;II)Landroid/widget/LinearLayout; public static final android.widget.LinearLayout content(com.yagay.xhongguo.ui.UiTheme, int, int)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IIZZ)Lcom/yagay/xhongguo/ui/CommonSettingsPage$ListFrame; public static final com.yagay.xhongguo.ui.CommonSettingsPage$ListFrame list(com.yagay.xhongguo.ui.UiTheme, int, int, boolean, boolean)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Landroid/app/AlertDialog; public static final android.app.AlertDialog confirm(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/util/List;Ljava/util/Collection;Lkotlin/jvm/functions/Function1;)Landroid/app/AlertDialog; public static final android.app.AlertDialog favorites(com.yagay.xhongguo.ui.UiTheme, java.util.List<com.yagay.xhongguo.ui.CommonSettingsPage$Option>, java.util.Collection<java.lang.String>, kotlin.jvm.functions.Function1<? super java.util.Set<java.lang.String>, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonSettingsPage; public static final com.yagay.xhongguo.ui.CommonSettingsPage INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsPage"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsPanel": [
+        "()V public final void reloadPreferences()",
+        "(Landroid/app/Activity;Landroid/content/SharedPreferences;Landroid/content/SharedPreferences;Lcom/yagay/xhongguo/ui/CommonSettingsPanel$Keys;)V public com.yagay.xhongguo.ui.CommonSettingsPanel(android.app.Activity, android.content.SharedPreferences, android.content.SharedPreferences, com.yagay.xhongguo.ui.CommonSettingsPanel$Keys)",
+        "(Landroid/view/View;)V public final void attach(android.view.View)",
+        "(Lcom/yagay/xhongguo/ui/CommonSettingsPanel;IIZ)V public static final void access$sizePanel(com.yagay.xhongguo.ui.CommonSettingsPanel, int, int, boolean)",
+        "type public class com.yagay.xhongguo.ui.CommonSettingsPanel extends android.app.Dialog"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsRow": [
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getControls()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getLabels()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout getRow()",
+        "()Landroid/widget/TextView; public final android.widget.TextView getDetail()",
+        "()Landroid/widget/TextView; public final android.widget.TextView getStatus()",
+        "()Z public final boolean getStacked()",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;ZZZ)V public com.yagay.xhongguo.ui.CommonSettingsRow(com.yagay.xhongguo.ui.UiTheme, java.lang.String, boolean, boolean, boolean)",
+        "(Ljava/lang/String;)V public final void detail(java.lang.String)",
+        "(Ljava/lang/String;)V public final void value(java.lang.String)",
+        "(Ljava/lang/String;Ljava/lang/String;ZZZLjava/lang/String;Landroid/widget/CompoundButton;Z)V public final void bindState(java.lang.String, java.lang.String, boolean, boolean, boolean, java.lang.String, android.widget.CompoundButton, boolean)",
+        "(Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V public final void infoButton(java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(ZLjava/lang/String;)Landroid/widget/CompoundButton; public final android.widget.CompoundButton booleanControl(boolean, java.lang.String)",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsRow"
+      ],
+      "com.yagay.xhongguo.ui.CommonSettingsSurface": [
+        "(Landroid/widget/LinearLayout;Landroid/view/View;)V public static final void addToolbar(android.widget.LinearLayout, android.view.View)",
+        "(Landroid/widget/LinearLayout;Lcom/yagay/xhongguo/ui/UiTheme;)Lcom/yagay/xhongguo/ui/CommonSettingsSurface$GroupSlot; public static final com.yagay.xhongguo.ui.CommonSettingsSurface$GroupSlot groupSlot(android.widget.LinearLayout, com.yagay.xhongguo.ui.UiTheme)",
+        "(Landroid/widget/LinearLayout;Lcom/yagay/xhongguo/ui/UiTheme;IIZZ)Lcom/yagay/xhongguo/ui/CommonSettingsPage$ListFrame; public static final com.yagay.xhongguo.ui.CommonSettingsPage$ListFrame attachList(android.widget.LinearLayout, com.yagay.xhongguo.ui.UiTheme, int, int, boolean, boolean)",
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;Landroid/widget/LinearLayout;)V public static final void replaceContent(android.widget.ScrollView, android.widget.LinearLayout, android.widget.LinearLayout)",
+        "Lcom/yagay/xhongguo/ui/CommonSettingsSurface; public static final com.yagay.xhongguo.ui.CommonSettingsSurface INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSettingsSurface"
+      ],
+      "com.yagay.xhongguo.ui.CommonSubsections": [
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Lkotlin/jvm/functions/Function2;)Landroid/view/View; public static final <T> android.view.View render(com.yagay.xhongguo.ui.UiTheme, android.widget.LinearLayout, java.lang.String, java.lang.String, boolean, java.util.List<? extends T>, kotlin.jvm.functions.Function2<? super android.widget.LinearLayout, ? super T, kotlin.Unit>)",
+        "Lcom/yagay/xhongguo/ui/CommonSubsections; public static final com.yagay.xhongguo.ui.CommonSubsections INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSubsections"
+      ],
+      "com.yagay.xhongguo.ui.CommonSystemBars": [
+        "(Landroid/view/View;)V public static final void refreshNavigationBackdrop(android.view.View)",
+        "(Landroid/view/Window;Landroid/view/View;IZ)V public static final void bind(android.view.Window, android.view.View, int, boolean)",
+        "(Landroid/view/Window;Landroid/view/View;IZ)V public static final void refresh(android.view.Window, android.view.View, int, boolean)",
+        "(Landroid/view/Window;Landroid/view/View;IZLandroid/view/View;I)V public static final void bind(android.view.Window, android.view.View, int, boolean, android.view.View, int)",
+        "Lcom/yagay/xhongguo/ui/CommonSystemBars; public static final com.yagay.xhongguo.ui.CommonSystemBars INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonSystemBars"
+      ],
+      "com.yagay.xhongguo.ui.CommonViewNavigation": [
+        "(Landroid/view/View;Landroid/view/View;)Z public static final boolean contains(android.view.View, android.view.View)",
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V public static final void offset(android.widget.ScrollView, android.widget.LinearLayout, int, kotlin.jvm.functions.Function0<java.lang.Boolean>, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;Landroid/view/View;Lcom/yagay/xhongguo/ui/UiTheme;ZLkotlin/jvm/functions/Function0;)V public static final void focus(android.widget.ScrollView, android.widget.LinearLayout, android.view.View, com.yagay.xhongguo.ui.UiTheme, boolean, kotlin.jvm.functions.Function0<java.lang.Boolean>)",
+        "(Landroid/widget/ScrollView;Landroid/widget/LinearLayout;Landroid/view/View;Lkotlin/jvm/functions/Function0;)V public static final void reveal(android.widget.ScrollView, android.widget.LinearLayout, android.view.View, kotlin.jvm.functions.Function0<java.lang.Boolean>)",
+        "Lcom/yagay/xhongguo/ui/CommonViewNavigation; public static final com.yagay.xhongguo.ui.CommonViewNavigation INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.CommonViewNavigation"
+      ],
+      "com.yagay.xhongguo.ui.SharedNavigation": [
+        "(Landroid/content/Context;Lcom/yagay/xhongguo/ui/UiTheme;[I[ILkotlin/jvm/functions/Function1;)Lcom/google/android/material/bottomnavigation/BottomNavigationView; public static final com.google.android.material.bottomnavigation.BottomNavigationView create(android.content.Context, com.yagay.xhongguo.ui.UiTheme, int[], int[], kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "(Landroid/content/Context;Lcom/yagay/xhongguo/ui/UiTheme;[I[I[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/google/android/material/bottomnavigation/BottomNavigationView; public static final com.google.android.material.bottomnavigation.BottomNavigationView create(android.content.Context, com.yagay.xhongguo.ui.UiTheme, int[], int[], java.lang.String[], kotlin.jvm.functions.Function1<? super java.lang.Integer, kotlin.Unit>)",
+        "(Lcom/google/android/material/bottomnavigation/BottomNavigationView;Lcom/yagay/xhongguo/ui/UiTheme;I)V public static final void render(com.google.android.material.bottomnavigation.BottomNavigationView, com.yagay.xhongguo.ui.UiTheme, int)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;)I public static final int backgroundColor(com.yagay.xhongguo.ui.UiTheme)",
+        "Lcom/yagay/xhongguo/ui/SharedNavigation; public static final com.yagay.xhongguo.ui.SharedNavigation INSTANCE",
+        "type public final class com.yagay.xhongguo.ui.SharedNavigation"
+      ],
+      "com.yagay.xhongguo.ui.UiTheme": [
+        "()I public final int getAccent()",
+        "()I public final int getAccentOutline()",
+        "()I public final int getAccentSoft()",
+        "()I public final int getCardGap()",
+        "()I public final int getCardRadius()",
+        "()I public final int getControlOutline()",
+        "()I public final int getControlRadius()",
+        "()I public final int getCustomRgb()",
+        "()I public final int getDanger()",
+        "()I public final int getExpandedBodyColor()",
+        "()I public final int getExpandedDividerColor()",
+        "()I public final int getExpandedHeaderColor()",
+        "()I public final int getExpandedSummaryColor()",
+        "()I public final int getExpandedTitleColor()",
+        "()I public final int getGroupHeight()",
+        "()I public final int getInset()",
+        "()I public final int getMode()",
+        "()I public final int getMuted()",
+        "()I public final int getOnAccent()",
+        "()I public final int getOutline()",
+        "()I public final int getPage()",
+        "()I public final int getPagePadding()",
+        "()I public final int getPaletteId()",
+        "()I public final int getSecondary()",
+        "()I public final int getSeparatorColor()",
+        "()I public final int getSettingsHeight()",
+        "()I public final int getSuccess()",
+        "()I public final int getSurface()",
+        "()I public final int getText()",
+        "()I public final int getWarning()",
+        "()Landroid/content/Context; public final android.content.Context dialogContext()",
+        "()Landroid/content/Context; public final android.content.Context getContext()",
+        "()Landroid/widget/CheckBox; public final android.widget.CheckBox checkBox()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout column()",
+        "()Landroid/widget/LinearLayout; public final android.widget.LinearLayout row()",
+        "()Landroid/widget/Switch; public final android.widget.Switch toggle()",
+        "()Lcom/yagay/xhongguo/ui/UiMetrics; public final com.yagay.xhongguo.ui.UiMetrics getMetrics()",
+        "()Z public final boolean getCompact()",
+        "()Z public final boolean getDark()",
+        "()Z public final boolean getMetricsStacked()",
+        "(I)I public final int dp(int)",
+        "(I)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable rowBackground(int)",
+        "(II)Landroid/graphics/drawable/GradientDrawable; public final android.graphics.drawable.GradientDrawable card(int, int)",
+        "(II)Landroid/graphics/drawable/GradientDrawable; public final android.graphics.drawable.GradientDrawable shape(int, int)",
+        "(II)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable clickBackground(int, int)",
+        "(III)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable outlinedClick(int, int, int)",
+        "(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/Integer;Z)V public com.yagay.xhongguo.ui.UiTheme(android.content.Context, android.content.SharedPreferences, java.lang.Integer, boolean)",
+        "(Landroid/content/Context;Landroid/content/SharedPreferences;Ljava/lang/Integer;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V public com.yagay.xhongguo.ui.UiTheme(android.content.Context, android.content.SharedPreferences, java.lang.Integer, boolean, int, kotlin.jvm.internal.DefaultConstructorMarker)",
+        "(Landroid/view/View;II)V public final void applyCardSurface(android.view.View, int, int)",
+        "(Landroid/view/Window;)V public final void window(android.view.Window)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IIIILjava/lang/Object;)Landroid/graphics/drawable/RippleDrawable; public static android.graphics.drawable.RippleDrawable outlinedClick$default(com.yagay.xhongguo.ui.UiTheme, int, int, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IIILjava/lang/Object;)Landroid/graphics/drawable/GradientDrawable; public static android.graphics.drawable.GradientDrawable card$default(com.yagay.xhongguo.ui.UiTheme, int, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IIILjava/lang/Object;)Landroid/graphics/drawable/GradientDrawable; public static android.graphics.drawable.GradientDrawable shape$default(com.yagay.xhongguo.ui.UiTheme, int, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IIILjava/lang/Object;)Landroid/graphics/drawable/RippleDrawable; public static android.graphics.drawable.RippleDrawable clickBackground$default(com.yagay.xhongguo.ui.UiTheme, int, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;IILjava/lang/Object;)Landroid/graphics/drawable/RippleDrawable; public static android.graphics.drawable.RippleDrawable rowBackground$default(com.yagay.xhongguo.ui.UiTheme, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Landroid/view/View;IIILjava/lang/Object;)V public static void applyCardSurface$default(com.yagay.xhongguo.ui.UiTheme, android.view.View, int, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;IILjava/lang/Object;)Landroid/widget/TextView; public static android.widget.TextView pill$default(com.yagay.xhongguo.ui.UiTheme, java.lang.String, int, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;IIZILjava/lang/Object;)Landroid/widget/TextView; public static android.widget.TextView label$default(com.yagay.xhongguo.ui.UiTheme, java.lang.String, int, int, boolean, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;ILkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/TextView; public static android.widget.TextView textAction$default(com.yagay.xhongguo.ui.UiTheme, java.lang.String, int, kotlin.jvm.functions.Function0, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/LinearLayout; public static android.widget.LinearLayout outlinedAction$default(com.yagay.xhongguo.ui.UiTheme, java.lang.String, java.lang.String, boolean, kotlin.jvm.functions.Function0, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroid/widget/TextView; public static android.widget.TextView button$default(com.yagay.xhongguo.ui.UiTheme, java.lang.String, boolean, kotlin.jvm.functions.Function0, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;ZILjava/lang/Object;)Landroid/widget/TextView; public static android.widget.TextView counter$default(com.yagay.xhongguo.ui.UiTheme, boolean, int, java.lang.Object)",
+        "(Lcom/yagay/xhongguo/ui/UiTheme;ZZILjava/lang/Object;)Landroid/graphics/drawable/RippleDrawable; public static android.graphics.drawable.RippleDrawable valueBackground$default(com.yagay.xhongguo.ui.UiTheme, boolean, boolean, int, java.lang.Object)",
+        "(Ljava/lang/String;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout sectionTitle(java.lang.String)",
+        "(Ljava/lang/String;)Landroid/widget/TextView; public final android.widget.TextView cardSectionHint(java.lang.String)",
+        "(Ljava/lang/String;)Landroid/widget/TextView; public final android.widget.TextView pageSummary(java.lang.String)",
+        "(Ljava/lang/String;)Landroid/widget/TextView; public final android.widget.TextView sectionHint(java.lang.String)",
+        "(Ljava/lang/String;I)Landroid/widget/TextView; public final android.widget.TextView pill(java.lang.String, int)",
+        "(Ljava/lang/String;IIZ)Landroid/widget/TextView; public final android.widget.TextView label(java.lang.String, int, int, boolean)",
+        "(Ljava/lang/String;ILkotlin/jvm/functions/Function0;)Landroid/widget/TextView; public final android.widget.TextView textAction(java.lang.String, int, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout quietAction(java.lang.String, java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/LinearLayout; public final android.widget.LinearLayout outlinedAction(java.lang.String, java.lang.String, boolean, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Landroid/widget/TextView; public final android.widget.TextView action(java.lang.String, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/TextView; public final android.widget.TextView button(java.lang.String, boolean, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Landroid/widget/TextView; public final android.widget.TextView segment(java.lang.String, boolean, kotlin.jvm.functions.Function0<kotlin.Unit>)",
+        "(Z)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable categoryBackground(boolean)",
+        "(Z)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable groupBackground(boolean)",
+        "(Z)Landroid/widget/TextView; public final android.widget.TextView counter(boolean)",
+        "(Z)Lcom/yagay/xhongguo/ui/UiPalette$SubsectionColors; public final com.yagay.xhongguo.ui.UiPalette$SubsectionColors subsectionColors(boolean)",
+        "(ZZ)Landroid/graphics/drawable/RippleDrawable; public final android.graphics.drawable.RippleDrawable valueBackground(boolean, boolean)",
+        "type public final class com.yagay.xhongguo.ui.UiTheme"
+      ]
+    }
+  },
+  "version": "0.2.31"
+}
