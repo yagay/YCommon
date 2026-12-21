@@ -307,7 +307,7 @@
       ],
       "com.yagay.hook.ModuleCallbackGuard": [
         "()Lcom/yagay/hook/ModuleCallbackGuard$Snapshot; public synchronized com.yagay.hook.ModuleCallbackGuard$Snapshot snapshot()",
-        "()V public void close()",
+        "()V public synchronized void close()",
         "()Z public synchronized boolean active()",
         "(ILjava/lang/Runnable;Lcom/yagay/hook/ModuleCallbackGuard$Reporter;)V public com.yagay.hook.ModuleCallbackGuard(int, java.lang.Runnable, com.yagay.hook.ModuleCallbackGuard$Reporter)",
         "(Lcom/yagay/hook/ModuleCallbackGuard$CheckedSupplier;Ljava/lang/Object;)Ljava/lang/Object; public synchronized <T> T call(com.yagay.hook.ModuleCallbackGuard$CheckedSupplier<T>, T)",
@@ -515,7 +515,7 @@
       "com.yagay.hook.log.YLogEngine": [
         "()Lcom/yagay/hook/dex/YDexEngine$Diagnostic; public com.yagay.hook.dex.YDexEngine$Diagnostic hookDiagnostic()",
         "()Ljava/util/Map; public java.util.Map<java.lang.String, java.lang.String> snapshot()",
-        "()V public void close()",
+        "()V public synchronized void close()",
         "()V public synchronized void installCrashCapture()",
         "()Z public boolean clearHistory()",
         "(J)Z public boolean awaitClosed(long)",
