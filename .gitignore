@@ -1,9 +1,0 @@
-/.gradle/
-**/.gradle/
-**/build/
-/local.properties
-**/local.properties
-/.idea/
-*.iml
-
-__pycache__/

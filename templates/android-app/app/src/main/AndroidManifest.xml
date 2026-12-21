@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.yagay.YSuite"/>
+        <package android:name="com.yagay.YSuite.plugins"/>
+    </queries>
     <application android:name=".YApp" android:label="YApp" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <provider android:name="com.yagay.common.sdk.plugin.YPluginStatusProvider"
             android:authorities="${applicationId}.ycommon.plugin.status" android:exported="true"

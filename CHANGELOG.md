@@ -1,3 +1,7 @@
+## 0.6.0
+
+- Add 10-language shared string catalog, persisted per-app locale policy, formatting and localized context APIs, signed YSuite preference pull, Hook locale snapshot adapter, template and localization regression checks.
+
 ## 0.4.0
 
 - Add an independent core SDK and explicit process/module lifecycle, typed config revisions and diagnostic state.

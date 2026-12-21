@@ -90,3 +90,7 @@ New Android apps should use the optional Maven SDK and version catalog template.
 
 ## Independent APK plugin protocol (0.5)
 See [YPlugin protocol](docs/YPLUGIN.md) for the lightweight YSuite host contract.
+
+## Localization SDK (0.6.0)
+
+See [localization integration](docs/LOCALES.md) for shared UI resources, local settings, authenticated YSuite language synchronization, Hook adapters and translation validation.

@@ -19,6 +19,7 @@ android {
     defaultConfig { minSdk 29 }
     sourceSets {
         main {
+            res.srcDir rootProject.file('../common-core/src/main/res')
             java.srcDirs = [stagedJava.get().asFile, rootProject.file('../common-core/src/main/java'), rootProject.file('../common-core/src/android/java')]
         }
     }

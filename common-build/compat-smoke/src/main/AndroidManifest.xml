@@ -1,6 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="YCommon API 29 smoke" />
-    <instrumentation
-        android:name="com.yagay.common.smoke.Api29Instrumentation"
-        android:targetPackage="com.yagay.common.smoke" />
-</manifest>
