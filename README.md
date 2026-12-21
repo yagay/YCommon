@@ -87,3 +87,6 @@ unverified candidate. JVM and device integration checks remain separate.
 ## Modular SDK (0.4)
 
 New Android apps should use the optional Maven SDK and version catalog template. Existing source/AAR consumers remain supported. See [SDK integration](docs/SDK-INTEGRATION.md).
+
+## Independent APK plugin protocol (0.5)
+See [YPlugin protocol](docs/YPLUGIN.md) for the lightweight YSuite host contract.

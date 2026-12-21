@@ -61,3 +61,5 @@ python3 -c 'import json; print("\n".join("common-hook/src/main/java/"+p for p in
 find common-core/src/main/java -name '*.java' -print >> "$OUT/core-sources"
 javac --release 17 -d "$OUT/core" @"$OUT/core-sources" tests/YCommonSdkTest.java
 java -cp "$OUT/core" com.yagay.common.sdk.YCommonSdkTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YPluginProtocolTest.java
+java -ea -cp "$OUT/core" YPluginProtocolTest

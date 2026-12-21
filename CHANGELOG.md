@@ -149,3 +149,7 @@
 - Keep the API 29 runtime floor without requiring downstream core-library desugaring for updated Java collection and whitespace calls.
 - Report log file coverage, limits, local queue losses and optional build identity in existing diagnostic ZIPs.
 - Protect existing AAR signatures, exercise API 29 settings/logging/APK inventory in CI, and build the pinned YDouyin consumer against candidate source and AAR.
+
+## 0.5.0
+
+- Independent APK plugin discovery and signed read-only runtime observation contract; no dynamic code loading or centralized Hook lifecycle.

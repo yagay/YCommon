@@ -1,6 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:name=".YApp" android:label="YApp" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <provider android:name="com.yagay.common.sdk.plugin.YPluginStatusProvider"
+            android:authorities="${applicationId}.ycommon.plugin.status" android:exported="true"
+            android:grantUriPermissions="false" />
         <activity android:name=".MainActivity" android:exported="true">
+            <meta-data android:name="com.yagay.ycommon.PLUGIN_ID" android:value="yapp"/>
+            <meta-data android:name="com.yagay.ycommon.PLUGIN_PROTOCOL" android:value="1"/>
+            <intent-filter>
+                <action android:name="com.yagay.ycommon.PLUGIN_ENTRY"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
