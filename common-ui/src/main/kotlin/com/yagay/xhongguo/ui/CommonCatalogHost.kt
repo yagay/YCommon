@@ -888,4 +888,6 @@ class CommonCatalogHost @JvmOverloads constructor(
         updateAction=null;retrySave=null;resetAction=null
         CommonSystemBars.unbind(shell)
     }
+    /** Retained for the published JVM ABI; settings execution now uses SettingsWriter. */
+    companion object {}
 }
