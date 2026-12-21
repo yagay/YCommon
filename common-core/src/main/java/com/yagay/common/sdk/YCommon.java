@@ -122,6 +122,8 @@ public final class YCommon implements AutoCloseable {
     public void log(int level, String safeMessage, Throwable error) { log.record(level, safeMessage, error); }
     /** Worker-thread operation; reports whether accepted records before the barrier reached the writer. */
     public boolean flushLogs(long timeoutMillis) { return log.flush(timeoutMillis); }
+    /** Worker-only wait after close; does not block Android lifecycle callbacks automatically. */
+    public boolean awaitLogClosed(long timeoutMillis) { return log.awaitClosed(timeoutMillis); }
 
     /** An authoritative complete snapshot, not a patch; stale revisions are ignored. */
     public synchronized boolean updateConfig(long revision, Map<String, ?> values) {

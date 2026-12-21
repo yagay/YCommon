@@ -33,7 +33,8 @@ public final class YCommonSdkTest {
                 .module(module("blocked", Set.of("broken"), trace, false, false))
                 .module(module("other", Set.of(), trace, false, false))
                 .config(1, Map.of("enabled", true));
-            try (var sdk = YCommon.init(dir.toFile(), "test", 1, options)) {
+            var sdk1 = YCommon.init(dir.toFile(), "test", 1, options);
+            try (var sdk = sdk1) {
                 check(trace.indexOf("start:parent") < trace.indexOf("start:child"));
                 check(sdk.diagnostics().modules().get("blocked").state() == YCommon.ModuleState.BLOCKED);
                 check(!sdk.updateConfig(1, Map.of()));
@@ -48,6 +49,7 @@ public final class YCommonSdkTest {
                 check(!sdk.collectLogTails().isEmpty());
                 check(sdk.collectLogTails().values().stream().noneMatch(s -> s.contains("example-secret")));
             }
+            check(sdk1.awaitLogClosed(5000));
             check(trace.contains("close:other"));
             try {
                 YCommon.init(dir.toFile(), "test", 1, new YCommon.Options("test")
@@ -55,15 +57,15 @@ public final class YCommonSdkTest {
                 throw new AssertionError("cycle accepted");
             } catch (IllegalArgumentException expected) {}
             var updates = new AtomicInteger();
-            try (var sdk = YCommon.init(dir.toFile(),"test",2,new YCommon.Options("test"))) {
+            var sdk2 = YCommon.init(dir.toFile(),"test",2,new YCommon.Options("test"));
+            try (var sdk = sdk2) {
                 Thread a = new Thread(() -> { if (sdk.updateConfig(3, Map.of("x", 3))) updates.incrementAndGet(); });
                 Thread b = new Thread(() -> { if (sdk.updateConfig(4, Map.of("x", 4))) updates.incrementAndGet(); });
                 a.start(); b.start(); a.join(); b.join();
                 check(sdk.config().revision() == 4 && updates.get() >= 1);
             }
+            check(sdk2.awaitLogClosed(5000));
         } finally {
-            // Allow asynchronous close to drain its final log records.
-            Thread.sleep(300);
             try (var files = Files.walk(dir)) {
                 for (var path : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
             }

@@ -6,16 +6,21 @@ public final class AndroidCrashCapture implements YCommon.Module {
     @Override public AutoCloseable start(YCommon runtime) {
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         if (previous == null) throw new IllegalStateException("no crash handler to delegate to");
+        var active = new java.util.concurrent.atomic.AtomicReference<>(runtime);
         Thread.UncaughtExceptionHandler handler = (thread, failure) -> {
             try {
-                runtime.log(6, "sdk.uncaught_exception", failure);
-                runtime.flushLogs(250);
+                YCommon owner = active.get();
+                if (owner != null) {
+                    owner.log(6, "sdk.uncaught_exception", failure);
+                    owner.flushLogs(250);
+                }
             } catch (RuntimeException | LinkageError ignored) {
                 // Logging must never replace the app's crash handling.
             } finally { previous.uncaughtException(thread, failure); }
         };
         Thread.setDefaultUncaughtExceptionHandler(handler);
         return () -> {
+            active.set(null);
             if (Thread.getDefaultUncaughtExceptionHandler() == handler)
                 Thread.setDefaultUncaughtExceptionHandler(previous);
         };
