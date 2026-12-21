@@ -37,28 +37,33 @@ public final class KeyedLeasePool<K,R> {
             }finally{opening.remove(key);}
         }
         public <T> T use(Function<R,T> action){
+            final Slot<R> current;
             synchronized(KeyedLeasePool.this){
                 if(closed||using)throw new IllegalStateException("lease unavailable");
                 using=true;
-                try{T result=action.apply(acquire().value);uses++;return result;}
-                finally{using=false;}
+                try{current=acquire();}catch(RuntimeException|LinkageError e){using=false;throw e;}
             }
+            try{
+                T result;
+                synchronized(current){result=action.apply(current.value);}
+                synchronized(KeyedLeasePool.this){uses++;}
+                return result;
+            }finally{synchronized(KeyedLeasePool.this){using=false;}}
         }
         @Override public void close(){
+            final Slot<R> old;
             synchronized(KeyedLeasePool.this){
                 if(closed)return;
                 if(using)throw new IllegalStateException("cannot close lease inside use");
                 closed=true;
                 if(slot==null)return;
-                var old=slot;slot=null;
+                old=slot;slot=null;
                 if(--old.leases!=0)return;
-                slots.remove(key,old);
-                // No new lease may acquire the key during reentrant release.
-                opening.add(key);
-                try{release.accept(old.value);}
-                catch(RuntimeException|LinkageError error){releaseFailures++;throw error;}
-                finally{opening.remove(key);}
+                slots.remove(key,old);opening.add(key);
             }
+            try{release.accept(old.value);}
+            catch(RuntimeException|LinkageError error){synchronized(KeyedLeasePool.this){releaseFailures++;}throw error;}
+            finally{synchronized(KeyedLeasePool.this){opening.remove(key);}}
         }
     }
 }

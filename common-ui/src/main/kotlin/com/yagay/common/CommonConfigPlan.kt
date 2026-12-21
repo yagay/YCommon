@@ -4,7 +4,7 @@ package com.yagay.common
 object CommonConfigPlan {
     data class Plan(val writes:Map<String,Any>,val removals:Set<String>)
     @JvmStatic fun nextRevision(local:Long,remote:Long,now:Long):Long =
-        maxOf(now,local.coerceIn(0L,Long.MAX_VALUE-1)+1,remote.coerceIn(0L,Long.MAX_VALUE-1)+1)
+        maxOf(now.coerceIn(1L,Long.MAX_VALUE-1),local.coerceIn(0L,Long.MAX_VALUE-2)+1,remote.coerceIn(0L,Long.MAX_VALUE-2)+1)
     @JvmStatic fun mirror(current:Map<String,*>,remote:Map<String,*>,known:(String)->Boolean,valid:(String,Any?)->Boolean):Plan?{
         val writes=linkedMapOf<String,Any>()
         for((key,value) in remote){
@@ -38,5 +38,8 @@ object CommonConfigPlan {
         }
         return Snapshot(revision,values.toMap())
     }
+    /** Equal revisions are idempotent only when their values agree. */
+    @JvmStatic fun usable(incoming:Snapshot,current:Snapshot):Boolean =
+        usable(incoming.revision,current.revision)&&(incoming.revision!=current.revision||incoming.values==current.values)
     @JvmStatic fun usable(snapshotRevision:Long,localRevision:Long)=snapshotRevision>0&&snapshotRevision<Long.MAX_VALUE&&snapshotRevision>=localRevision
 }

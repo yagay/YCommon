@@ -49,3 +49,8 @@ java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YLogEngineTest.java
 java -cp "$OUT" com.yagay.hook.log.YLogEngineTest
+
+# Optional services remain independently compiled against the existing hook API.
+find common-services/src/main/java -name '*.java' -print > "$OUT/services"
+javac --release 17 -cp "$OUT" -d "$OUT" @"$OUT/services" tests/CommonServicesTest.java
+java -cp "$OUT" com.yagay.common.services.CommonServicesTest

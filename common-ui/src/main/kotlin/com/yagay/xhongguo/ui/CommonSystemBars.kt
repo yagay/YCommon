@@ -24,10 +24,19 @@ import androidx.core.view.WindowInsetsCompat
  * Apply icon contrast only to an attached decor (API 37 PhoneWindow safety).
  */
 object CommonSystemBars {
+    private val bindings=java.util.WeakHashMap<View,java.lang.ref.WeakReference<View.OnAttachStateChangeListener>>()
+    /** Main thread, detach ownership before rebinding or disposing. */
+    @JvmStatic fun unbind(root:View){
+        val listener=bindings.remove(root)?.get()?:return
+        listener.onViewDetachedFromWindow(root)
+        root.removeOnAttachStateChangeListener(listener)
+        ViewCompat.setOnApplyWindowInsetsListener(root,null)
+    }
     @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean){
         bind(window,root,page,dark,null,page)
     }
     @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean,navigation:View?,navigationColor:Int){
+        unbind(root)
         val background=NavigationBackdrop(page,navigationColor,navigation)
         root.background=background
         // No controller access at setup time. The root may not yet be attached.
@@ -58,6 +67,7 @@ object CommonSystemBars {
                 observer=null
             }
         }
+        bindings[root]=java.lang.ref.WeakReference(listener)
         root.addOnAttachStateChangeListener(listener)
         if(root.isAttachedToWindow)listener.onViewAttachedToWindow(root)
     }

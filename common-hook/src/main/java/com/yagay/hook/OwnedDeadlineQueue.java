@@ -16,6 +16,7 @@ public final class OwnedDeadlineQueue<O> {
         Objects.requireNonNull(owner);Objects.requireNonNull(task);
         queue.put(new Key<>(owner,task),at,new Work<>(owner,task),DeadlineQueue.Policy.LATEST);
     }
+    public AutoCloseable ownerScope(O owner){Objects.requireNonNull(owner);return ()->cancelOwner(owner);}
     public void cancel(Runnable task){queue.cancelIf(w->w.task()==task);}
     public void cancelOwner(O owner){queue.cancelIf(w->w.owner()==owner);}
     public void clear(){queue.clear();}

@@ -1,3 +1,12 @@
+## 0.3.0 (experimental, implementation candidate)
+
+- Prepare-before-release rule replacement; fast immutable dispatch, validated DEX candidates, bounded query cache and optional repair.
+- Writer health, traced events, bounded full-history export, startup recovery evidence, scoped report ownership.
+- Typed configuration revisions, shared settings writer, save generation protection, catalog batching/search/disposal and idempotent system-bar binding.
+- Reuse update HTTPS/digest/archive verification; add scoped resource invalidation.
+- Optional common-services and common-media extensions for authorized privilege selection, persistent verified tasks, bounded requests, scoped cache and transactional backup.
+- Preserve existing base AARs and consumer integration contracts; validation is deferred for this implementation candidate.
+
 ## 0.2.17
 
 - Bounded pre-draw deferral, explicit weak view ownership guard and immutable typed startup configuration snapshot; no global visibility hook.

@@ -32,19 +32,21 @@ public final class DexMatcher {
     }
     public record Match(Candidate candidate,int candidates,String outcome) {}
     public static Match select(List<Candidate> candidates,Policy policy) {
-        Map<String,Candidate> unique=new LinkedHashMap<>();
-        for(Candidate c:candidates) {
-            // Duplicate definitions across splits cannot be assumed to represent one code body.
-            if(unique.putIfAbsent(c.descriptor(),c)!=null)
-                return new Match(null,candidates.size(),"AMBIGUOUS_DUPLICATE");
+        return selectValidated(candidates,policy,descriptor->true);
+    }
+    public static Match selectValidated(List<Candidate> candidates,Policy policy,java.util.function.Predicate<String> valid){
+        Set<String> unique=new HashSet<>();
+        for(Candidate c:candidates)if(!unique.add(c.descriptor()))return new Match(null,candidates.size(),"AMBIGUOUS_DUPLICATE");
+        Candidate best=null,second=null;int bestScore=-1,secondScore=-1;
+        for(Candidate c:candidates){
+            int score=c.score();
+            if(!c.evidence().containsAll(policy.required())||score<policy.minScore()||!valid.test(c.descriptor()))continue;
+            if(score>bestScore){second=best;secondScore=bestScore;best=c;bestScore=score;}
+            else if(score>secondScore){second=c;secondScore=score;}
         }
-        var list=unique.values().stream().filter(c->c.evidence().containsAll(policy.required()))
-            .filter(c->c.score()>=policy.minScore())
-            .sorted(Comparator.comparingInt(Candidate::score).reversed()).collect(java.util.stream.Collectors.toList());
-        if(list.isEmpty())return new Match(null,candidates.size(),"NO_MATCH");
-        if(list.size()>1 && list.get(0).score()-list.get(1).score()<policy.margin())
-            return new Match(null,candidates.size(),"AMBIGUOUS");
-        return new Match(list.get(0),candidates.size(),"MATCHED");
+        if(best==null)return new Match(null,candidates.size(),"NO_MATCH");
+        if(second!=null&&bestScore-secondScore<policy.margin())return new Match(null,candidates.size(),"AMBIGUOUS");
+        return new Match(best,candidates.size(),"MATCHED");
     }
     public static String descriptor(Method method) {
         StringBuilder b=new StringBuilder(type(method.getDeclaringClass())).append("->")

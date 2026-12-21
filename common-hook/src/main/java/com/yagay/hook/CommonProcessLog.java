@@ -19,11 +19,23 @@ public final class CommonProcessLog implements AutoCloseable {
     private final String prefix;
     private final Thread worker;
     private volatile boolean closed;
+    public enum WriterState { RUNNING, DEGRADED, FAILED, CLOSING, CLOSED }
+    private volatile WriterState state=WriterState.RUNNING;
+    private volatile String failureType="";
+    public WriterState state(){return state;}
+    public String failureType(){return failureType;}
+    private final long retention;
+    private final long maxFileBytes;
     public CommonProcessLog(File directory,String process,int pid){
         this(directory,process,pid,Integer.MAX_VALUE);
     }
     public CommonProcessLog(File directory,String process,int pid,int maxFiles){
+        this(directory,process,pid,maxFiles,RETENTION,MAX_FILE);
+    }
+    public CommonProcessLog(File directory,String process,int pid,int maxFiles,long retention,long maxFileBytes){
         this.directory=Objects.requireNonNull(directory);
+        if(retention<60_000||maxFileBytes<64*1024||maxFileBytes>32L*1024*1024)throw new IllegalArgumentException("log bounds");
+        this.retention=retention;this.maxFileBytes=maxFileBytes;
         if(maxFiles<2)throw new IllegalArgumentException("maxFiles");
         this.maxFiles=maxFiles;
         String safe=process.replaceAll("[^A-Za-z0-9._-]","_");
@@ -33,11 +45,10 @@ public final class CommonProcessLog implements AutoCloseable {
     }
     public static String redact(String raw){
         if(raw==null)return "";
-        return CommonDiagnosticText.redact(raw).replaceAll("(?i)(authorization|cookie|password|access[_-]?token|refresh[_-]?token|secret)\\s*[:=]\\s*[^\\r\\n]+","$1=[REDACTED]")
-            .replaceAll("(?i)https?://[^\\s\\\"'<>]+","[URL]");
+        return CommonDiagnosticText.redact(raw);
     }
     public void record(int level,String message,Throwable error){
-        if(closed)return;
+        if(closed){queueRejected.incrementAndGet();return;}
         StringBuilder out=new StringBuilder(java.time.Instant.now()+" ["+level+"] "+redact(message));
         if(error!=null){Throwable cause=error;for(int n=0;cause!=null&&n<4;n++,cause=cause.getCause()){
             out.append("\n").append(cause.getClass().getName());
@@ -45,7 +56,7 @@ public final class CommonProcessLog implements AutoCloseable {
         }}
         String line=out.length()>16384?out.substring(0,16384):out.toString();
         synchronized(admission){
-            if(!closed&&!queue.offer(line)){
+            if(closed||!queue.offer(line)){
                 dropped.incrementAndGet();
                 queueRejected.incrementAndGet();
             }
@@ -54,7 +65,7 @@ public final class CommonProcessLog implements AutoCloseable {
     private void cleanup(){
         File[] files=directory.listFiles();if(files==null)return;
         long now=System.currentTimeMillis();
-        for(File f:files)if(f.isFile()&&f.getName().matches("[A-Za-z0-9._-]+\\.log")&&now-f.lastModified()>RETENTION)f.delete();
+        for(File f:files)if(f.isFile()&&f.getName().matches("[A-Za-z0-9._-]+\\.log")&&now-f.lastModified()>retention)f.delete();
         if(maxFiles!=Integer.MAX_VALUE){
             var owned=new ArrayList<File>();
             for(File f:files)if(f.isFile()&&f.getName().startsWith(prefix+"_")&&f.getName().endsWith(".log"))owned.add(f);
@@ -76,28 +87,38 @@ public final class CommonProcessLog implements AutoCloseable {
                 for(Object item:batch){
                     if(item instanceof String line){lines.add(line);continue;}
                     if(!lines.isEmpty()){
-                        if(file.length()>=MAX_FILE){file=new File(directory,prefix+"_"+(++part)+".log");cleanup();}
+                        if(file.length()>=maxFileBytes){file=new File(directory,prefix+"_"+(++part)+".log");cleanup();}
                         healthy=writeBatch(file,lines)&&healthy;lines.clear();
                     }
                     Barrier barrier=(Barrier)item;
                     barrier.ok().set(healthy);barrier.done().countDown();healthy=true;
                 }
                 if(!lines.isEmpty()){
-                    if(file.length()>=MAX_FILE){file=new File(directory,prefix+"_"+(++part)+".log");cleanup();}
+                    if(file.length()>=maxFileBytes){file=new File(directory,prefix+"_"+(++part)+".log");cleanup();}
                     healthy=writeBatch(file,lines)&&healthy;
                 }
                 batch.clear();
             }
-        }catch(InterruptedException e){Thread.currentThread().interrupt();}catch(RuntimeException ignored){}
-        finally{for(Object item:queue)if(item instanceof Barrier b)b.done().countDown();}
+        }catch(InterruptedException e){Thread.currentThread().interrupt();failureType=e.getClass().getSimpleName();state=WriterState.FAILED;}
+        catch(RuntimeException|LinkageError e){failureType=e.getClass().getSimpleName();state=WriterState.FAILED;}
+        finally{
+            synchronized(admission){
+                closed=true;
+                for(Object item:queue)if(item instanceof Barrier b)b.done().countDown();else writeUnconfirmed.incrementAndGet();
+                queue.clear();
+                if(state!=WriterState.FAILED)state=WriterState.CLOSED;
+            }
+        }
     }
     private boolean writeBatch(File file,List<String> lines){
         long lost=0;
         try(var out=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file,true),StandardCharsets.UTF_8))){
             lost=dropped.getAndSet(0);if(lost>0){out.write("Dropped="+lost);out.newLine();}
             for(String line:lines){out.write(line);out.newLine();}
+            if(state==WriterState.DEGRADED)state=WriterState.RUNNING;
             return true;
         }catch(IOException|SecurityException e){
+            failureType=e.getClass().getSimpleName();if(!closed)state=WriterState.DEGRADED;
             dropped.addAndGet(lost+lines.size());
             writeUnconfirmed.addAndGet(lines.size());
             return false;
@@ -115,7 +136,7 @@ public final class CommonProcessLog implements AutoCloseable {
         try{return b.done().await(timeoutMillis,TimeUnit.MILLISECONDS)&&b.ok().get();}
         catch(InterruptedException e){Thread.currentThread().interrupt();return false;}
     }
-    public void close(){synchronized(admission){closed=true;}}
+    public void close(){synchronized(admission){if(!closed){closed=true;state=WriterState.CLOSING;}}}
     public boolean awaitClosed(long timeoutMillis){
         if(timeoutMillis<1||Thread.currentThread()==worker)return false;
         try{worker.join(timeoutMillis);return !worker.isAlive();}

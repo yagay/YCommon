@@ -12,7 +12,8 @@ import com.yagay.common.CommonSettingsTransactions
 import com.yagay.common.SettingsPosition
 import com.yagay.common.SettingsTools
 import com.yagay.common.SettingsCollections
-import java.util.concurrent.Executors
+import com.yagay.common.SettingsWriter
+import java.util.concurrent.Callable
 import java.util.function.Consumer
 
 /**
@@ -47,6 +48,12 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var binding=false
     private var changed:Runnable?=null
     private var dirty=false
+    private var editRevision=0L
+    private var validatingRevision=0L
+    private var disposed=false
+    private val searchIndex=CatalogSearchIndex()
+    private var searchIndexDirty=true
+    private val deferredSearch=Runnable{if(!disposed)renderSearch()}
     private val bulkRefresh=ArrayList<()->Unit>()
     private val typedDraft=LinkedHashMap<String,Any>()
     private val dependencies=LinkedHashMap<String,List<String>>()
@@ -130,8 +137,8 @@ class CommonCatalogHost @JvmOverloads constructor(
         content(0).addView(favorites)
         content(1).addView(search,LinearLayout.LayoutParams(-1,theme.dp(48)).apply{bottomMargin=theme.dp(8)})
         content(1).addView(featureIndex);content(1).addView(searchResults);searchResults.visibility=View.GONE
-        CommonSearchField.observe(search){value->query=value.trim();if(query.isNotEmpty()&&page!=null)openPage(null);renderSearch()}
-        CommonSearchField.onSubmit(search){rememberQuery();renderSearch()}
+        CommonSearchField.observe(search){value->query=value.trim();if(query.isNotEmpty()&&page!=null)openPage(null);shell.removeCallbacks(deferredSearch);shell.postDelayed(deferredSearch,120)}
+        CommonSearchField.onSubmit(search){shell.removeCallbacks(deferredSearch);rememberQuery();renderSearch()}
         shell.setOnApplyWindowInsetsListener{view,insets->
             val bars=insets.getInsets(android.view.WindowInsets.Type.systemBars())
             view.setPadding(bars.left,bars.top,bars.right,bars.bottom);insets
@@ -251,7 +258,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(!local.contains("common_catalog_favorites"))local.edit().putStringSet("common_catalog_favorites",keys.toSet()).apply()
     }
     fun featureMeta(key:String,searchAliases:String,notice:String){
-        aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
+        searchIndexDirty=true;aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
     }
     fun featureEvidence(key:String,note:String){if(note.isBlank())evidenceNotes.remove(key) else evidenceNotes[key]=note}
     fun refreshEvidence(){refreshRules();if(searching)renderSearch()}
@@ -491,7 +498,16 @@ class CommonCatalogHost @JvmOverloads constructor(
         fun under(candidate:String?):Boolean=candidate!=null&&(candidate==id||under(categoryParents[candidate]))
         return items.values.filter{under(it.group?.page)}
     }
+    private var catalogBatchDepth=0
+    private var catalogBatchDirty=false
+    fun beginCatalogBatch(){catalogBatchDepth++}
+    fun endCatalogBatch(){
+        check(catalogBatchDepth>0)
+        catalogBatchDepth--
+        if(catalogBatchDepth==0&&catalogBatchDirty){catalogBatchDirty=false;updateCounts();refreshIndex()}
+    }
     private fun refreshIndex(){
+        if(catalogBatchDepth>0){catalogBatchDirty=true;return}
         categoryCounters.clear()
         if(dashboard){
             fun available(id:String):Boolean=groups.values.any{it.page==id&&it.body.childCount>0}||categoryParents.any{(child,parent)->parent==id&&available(child)}
@@ -534,7 +550,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         if(dashboard&&parent===content(0)&&key==masterKey&&heroSwitch!=null&&supports(key)){
             val button=theme.toggle().apply{contentDescription=title;isChecked=checked}
             heroSwitch!!.addView(button,LinearLayout.LayoutParams(-2,-2))
-            items[key]=Item(key,title,description,null,button,button,null);committed[key]=checked
+            searchIndexDirty=true;items[key]=Item(key,title,description,null,button,button,null);committed[key]=checked
             button.setOnCheckedChangeListener{_,value->
                 if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
             }
@@ -554,7 +570,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             if(masterCard.childCount==0)components.card(masterCard) else masterCard.getChildAt(0) as LinearLayout
         }else parent
         components.divider(target);target.addView(row.row)
-        items[key]=Item(key,title,description,g,row.row,button,null);rowBindings[key]=row;committed[key]=checked
+        searchIndexDirty=true;items[key]=Item(key,title,description,g,row.row,button,null);rowBindings[key]=row;committed[key]=checked
         if(!supports(key)){row.row.visibility=View.GONE;button.isEnabled=false}
         button.setOnCheckedChangeListener{_,value->
             if(!binding){binding=true;try{favoriteControls[key]?.isChecked=value}finally{binding=false};updateCounts();notifyChanged()}
@@ -580,7 +596,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             })
         }
         update();components.divider(parent);parent.addView(row.row)
-        val g=parentGroups[parent];items[key]=Item(key,name,hint,g,row.row,null,value);rowBindings[key]=row;committed[key]=initial
+        val g=parentGroups[parent];searchIndexDirty=true;items[key]=Item(key,name,hint,g,row.row,null,value);rowBindings[key]=row;committed[key]=initial
         if(!supports(key)){row.row.visibility=View.GONE;value.isEnabled=false}
         value.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
@@ -609,7 +625,7 @@ class CommonCatalogHost @JvmOverloads constructor(
             })
         }
         components.divider(parent);parent.addView(row.row)
-        items[key]=Item(key,title,description,parentGroups[parent],row.row,null,null);rowBindings[key]=row
+        searchIndexDirty=true;items[key]=Item(key,title,description,parentGroups[parent],row.row,null,null);rowBindings[key]=row
         refreshRules()
     }
     /** Validated consumer writer path. No direct preference write or type coercion. */
@@ -619,10 +635,19 @@ class CommonCatalogHost @JvmOverloads constructor(
         items.values.forEach{item->item.control?.let{if(supports(item.key)&&committed[item.key]!=it.isChecked)result[item.key]=it.isChecked}}
         return result
     }
-    fun validatedSaveStarted(){saving=true;saveFailure=false;showSaveState()}
+    fun validatedSaveStarted(){validatingRevision=editRevision;saving=true;saveFailure=false;showSaveState()}
     fun validatedSaveFinished(success:Boolean,actual:Map<String,Any>){
-        saving=false;saveFailure=false;dirty=false;shell.removeCallbacks(changedTask)
-        syncExternal(actual,emptyMap());showSaveState()
+        saving=false
+        if(disposed)return
+        if(editRevision!=validatingRevision){
+            if(success)committed.putAll(actual)
+            saveFailure=!success
+            dirty=true;showSaveState()
+            shell.removeCallbacks(changedTask);shell.post(changedTask)
+            return
+        }
+        saveFailure=false;dirty=false;shell.removeCallbacks(changedTask)
+        syncExternal(actual,emptyMap());saveFailure=!success;showSaveState()
         if(!success){saveLabel?.apply{text="保存失败 · 已恢复最近读取的配置";visibility=View.VISIBLE}}
     }
     /** Host chooses eligible cleanup flags; never implicitly batch a master or policy. */
@@ -662,7 +687,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         components.divider(parent)
         val view=components.actionRow(title,summary,icon,value,false){if(editingEnabled||key !in requiresEditing)action.run()}
         parent.addView(view)
-        items[key]=Item(key,title,summary,parentGroups[parent],view,null,null)
+        searchIndexDirty=true;items[key]=Item(key,title,summary,parentGroups[parent],view,null,null)
         actions[key]={action.run()}
     }
     fun action(parent:LinearLayout,title:String,summary:String,icon:String,value:String,danger:Boolean,action:Runnable?){
@@ -725,6 +750,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         updateCounts();refreshFavorites();renderSearch();restorePosition();updateToolbar()
     }
     private fun updateCounts(){
+        if(catalogBatchDepth>0){catalogBatchDirty=true;return}
         if(!catalogReady){groups.values.forEach(::renderHeader);refreshIndex()}
         else {
             groupCounters.forEach{(id,view)->val group=groups[id];val next=counts(counted(items.values.filter{it.group===group}));if(view.text.toString()!=next)view.text=next}
@@ -743,7 +769,10 @@ class CommonCatalogHost @JvmOverloads constructor(
         searchResults.visibility=if(active)View.VISIBLE else View.GONE
         searchResults.removeAllViews()
         if(!active)return
-        val result=items.values.filter{(supports(it.key)||it.key in actions)&&it.group?.page!=null&&SettingsTools.matches(query,listOf(it.title,it.key,it.description,it.group.title,categories[it.group.page]?.title.orEmpty(),aliases[it.key].orEmpty()).joinToString(" "))}
+        val eligible=items.values.filter{(supports(it.key)||it.key in actions)&&it.group?.page!=null}
+        if(searchIndexDirty){searchIndex.replace(eligible.associate{it.key to listOf(it.title,it.key,it.description,it.group!!.title,categories[it.group!!.page]?.title.orEmpty(),aliases[it.key].orEmpty()).joinToString(" ")});searchIndexDirty=false}
+        val keys=searchIndex.matching(query)
+        val result=eligible.filter{it.key in keys}
         val entries=result.map{CommonSearchResults.Result(it.key,it.title,categories[it.group!!.page]?.title.orEmpty(),listOf(it.group.title,metadata[it.key].orEmpty(),evidenceNotes[it.key].orEmpty()).filter{it.isNotBlank()}.joinToString(" · "))}
         CommonSearchResults.render(theme,searchResults,query,recent(),entries,{text->search.setText(text);search.setSelection(text.length)},
             {local.edit().remove("common_catalog_recent").apply();renderSearch()},{key->items[key]?.let{reveal(it)}})
@@ -792,7 +821,7 @@ class CommonCatalogHost @JvmOverloads constructor(
         refreshRules()
     }
     fun setOnDraftChanged(action:Runnable?){changed=action}
-    private fun notifyChanged(){if(binding||!editingEnabled||changed==null)return;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
+    private fun notifyChanged(){if(disposed||binding||!editingEnabled||changed==null)return;editRevision++;dirty=true;shell.removeCallbacks(changedTask);shell.post(changedTask)}
     fun flushDraft(){shell.removeCallbacks(changedTask);changedTask.run();savePosition()}
     fun isSaving():Boolean=saving||dirty||transactions.saving
     fun reportSaveFailure(){saveFailure=true;showSaveState()}
@@ -839,19 +868,24 @@ class CommonCatalogHost @JvmOverloads constructor(
     private fun drain(prefs:SharedPreferences){
         val batch=transactions.begin()?:return
         val delta=batch.values.filter{committed[it.key]!=it.value}
-        if(delta.isEmpty()){saving=false;saveFailure=false;showSaveState();if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
-        saving=true;showSaveState()
-        WRITER.execute{
-            val ok=runCatching{(writeGuard?.asBoolean?:true)&&write(prefs,delta)}.getOrDefault(false)
-            activity.runOnUiThread{
+        if(delta.isEmpty()){saving=false;saveFailure=false;if(!disposed)showSaveState();if(transactions.complete(batch))batch.resultCallbacks.forEach{runCatching{it.accept(true)}};drain(prefs);return}
+        saving=true;if(!disposed)showSaveState()
+        SettingsWriter.submit(Callable{(writeGuard?.asBoolean?:true)&&write(prefs,delta)},false,Consumer{ok->
                 if(transactions.complete(batch)){
-                    saving=false;saveFailure=!ok;showSaveState()
+                    saving=false;saveFailure=!ok;if(!disposed)showSaveState()
                     if(ok)committed.putAll(delta)
                     batch.resultCallbacks.forEach{runCatching{it.accept(ok)}}
                     drain(prefs)
                 }
-            }
-        }
+        })
     }
-    companion object {private val WRITER=Executors.newSingleThreadExecutor{r->Thread(r,"Common-settings-write").apply{isDaemon=true}}}
+    /** Explicit terminal UI ownership. In-flight persistence is not cancelled. */
+    fun dispose(){
+        if(disposed)return
+        disposed=true;shell.removeCallbacks(changedTask)
+        shell.removeCallbacks(deferredSearch);searchIndex.clear()
+        changed=null;routeListener=null;externalFeatureBack=null;dashboardRefresh=null;statusRefresh=null
+        updateAction=null;retrySave=null;resetAction=null
+        CommonSystemBars.unbind(shell)
+    }
 }

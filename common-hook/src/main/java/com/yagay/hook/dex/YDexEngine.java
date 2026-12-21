@@ -59,9 +59,13 @@ public final class YDexEngine<C> implements AutoCloseable {
     private final DexCache cache;
     private final Diagnostic log;
     private final int limit,failures;
-    private final Map<String,Slot> slots=new LinkedHashMap<>();
+    private final Map<String,Slot> slots=new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicBoolean changing=new java.util.concurrent.atomic.AtomicBoolean();
+    private final List<Slot> retired=new ArrayList<>();
     private final SharedHookDispatch<Method,Slot,C> dispatch;
-    private boolean closed;
+    private volatile boolean closed;
+    private volatile java.util.function.Consumer<Runnable> repairScheduler;
+    private final Set<String> repairAttempts=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final class Slot {
         final Rule<C> rule;
         final FailureFuse fuse=new FailureFuse(failures);
@@ -87,6 +91,7 @@ public final class YDexEngine<C> implements AutoCloseable {
                 if(fuse.failure()){
                     active=false;phase="ISOLATED";
                     event(rule.id(),CommonFeatureDiagnostics.Stage.ISOLATED,"failure fuse open",1);
+                    requestRepair(this);
                 }
             }
         }
@@ -103,6 +108,25 @@ public final class YDexEngine<C> implements AutoCloseable {
             return null;
         });
     }
+    /** Opt-in bounded repair; scheduler must enqueue on an owner worker, never invoke inline. */
+    public void configureRepair(java.util.function.Consumer<Runnable> scheduler){repairScheduler=scheduler;}
+    private void requestRepair(Slot failed){
+        var scheduler=repairScheduler;
+        if(scheduler==null||closed||!repairAttempts.add(failed.rule.id()+"@"+failed.rule.revision()))return;
+        try{scheduler.accept(()->{
+            if(!changing.compareAndSet(false,true))return;
+            try{
+                if(closed||slots.get(failed.rule.id())!=failed||!failed.phase.equals("ISOLATED"))return;
+                try(DexCore scan=new DexCore(backend,project.apk())){
+                    Slot staged=new Slot(failed.rule);
+                    if(!prepare(staged,scan,true))return;
+                    if(!release(failed)){if(!release(staged))retired.add(staged);return;}
+                    slots.put(failed.rule.id(),staged);staged.active=true;
+                    event(staged.rule.id(),CommonFeatureDiagnostics.Stage.REGISTERED,"repair registered; effect unverified",1);
+                }catch(Exception|LinkageError e){event(failed.rule.id(),CommonFeatureDiagnostics.Stage.ERROR,"repair "+e.getClass().getSimpleName(),1);}
+            }finally{changing.set(false);}
+        });}catch(RuntimeException|LinkageError e){event(failed.rule.id(),CommonFeatureDiagnostics.Stage.ERROR,"repair scheduling failed",1);}
+    }
     public static Diagnostic processLog(CommonProcessLog log){
         return (rule,stage,detail,count)->log.record(1,"YDexEngine "+rule+" "+stage+" "+detail+" count="+count,null);
     }
@@ -111,52 +135,62 @@ public final class YDexEngine<C> implements AutoCloseable {
     }
     /** Hot reload: unchanged revisions retain the existing lease. Disabled/removed rules
      * are logically gated before unhook. Failed releases stay owned and block replacement. */
-    public synchronized Map<String,Status> reload(Collection<Rule<C>> rules,boolean force){
-        if(closed)throw new IllegalStateException("closed");
-        Map<String,Rule<C>> next=new LinkedHashMap<>();
-        for(Rule<C> r:rules){
-            if(next.putIfAbsent(r.id(),r)!=null||next.size()>256)throw new IllegalArgumentException("duplicate/too many rules");
-        }
-        for(var entry:new ArrayList<>(slots.entrySet())){
-            Rule<C> rule=next.get(entry.getKey());
-            Slot old=entry.getValue();
-            if(!force&&rule!=null&&rule.enabled()&&old.rule.revision().equals(rule.revision())
-                    &&(old.phase.equals("REGISTERED")||old.phase.equals("ISOLATED")))continue;
-            if(release(old))slots.remove(entry.getKey());
-        }
-        try(DexCore scan=new DexCore(backend,project.apk())){
-            for(Rule<C> rule:next.values()){
-                if(!rule.enabled()||slots.containsKey(rule.id()))continue;
-                Slot slot=new Slot(rule);slots.put(rule.id(),slot);
-                install(slot,scan,force);
+    public Map<String,Status> reload(Collection<Rule<C>> rules,boolean force){
+        if(!changing.compareAndSet(false,true))throw new IllegalStateException("rule transition already running");
+        try{
+            if(closed)throw new IllegalStateException("closed");
+            Map<String,Rule<C>> next=new LinkedHashMap<>();
+            for(Rule<C> r:rules)if(next.putIfAbsent(r.id(),r)!=null||next.size()>256)throw new IllegalArgumentException("duplicate/too many rules");
+            repairAttempts.removeIf(key->next.values().stream().noneMatch(r->r.enabled()&&key.equals(r.id()+"@"+r.revision())));
+            retired.removeIf(this::release);
+            for(var entry:new ArrayList<>(slots.entrySet())){
+                Rule<C> desired=next.get(entry.getKey());
+                if(desired==null||!desired.enabled()||entry.getValue().phase.equals("RELEASE_FAILED")){
+                    if(release(entry.getValue()))slots.remove(entry.getKey(),entry.getValue());
+                }
             }
-        }catch(Exception|LinkageError e){event("engine",CommonFeatureDiagnostics.Stage.ERROR,"scan close "+e.getClass().getSimpleName(),1);}
-        return snapshot();
+            try(DexCore scan=new DexCore(backend,project.apk())){
+                for(Rule<C> rule:next.values()){
+                    if(!rule.enabled())continue;
+                    Slot old=slots.get(rule.id());
+                    if(old!=null&&(old.phase.equals("RELEASE_FAILED")||!force&&old.rule.revision().equals(rule.revision())&&(old.phase.equals("REGISTERED")||old.phase.equals("ISOLATED"))))continue;
+                    Slot staged=new Slot(rule);
+                    if(!prepare(staged,scan,force)){
+                        if(old==null)slots.put(rule.id(),staged);
+                        else event(rule.id(),CommonFeatureDiagnostics.Stage.BLOCKED,"replacement unavailable; previous revision retained",1);
+                        continue;
+                    }
+                    // Staged callback is inactive. Switch only after old registration is released.
+                    if(old!=null&&!release(old)){
+                        if(!release(staged))retired.add(staged);
+                        continue;
+                    }
+                    slots.put(rule.id(),staged);staged.active=true;
+                    event(rule.id(),CommonFeatureDiagnostics.Stage.REGISTERED,"physical/logical lease",1);
+                }
+            }catch(Exception|LinkageError e){event("engine",CommonFeatureDiagnostics.Stage.ERROR,"scan close "+e.getClass().getSimpleName(),1);}
+            return snapshot();
+        }finally{changing.set(false);}
     }
-    private void install(Slot slot,DexCore scan,boolean force){
+    private boolean prepare(Slot slot,DexCore scan,boolean force){
         Rule<C> rule=slot.rule;
         long start=System.nanoTime();
         event(rule.id(),CommonFeatureDiagnostics.Stage.DISCOVERY,"resolve",1);
         try{
             Method method=null;
             if(rule.universal()!=null){
-                try {
-                    Method candidate=rule.universal().resolve();
-                    if(candidate!=null&&rule.validator().test(candidate))method=candidate;
-                }catch(Exception|LinkageError e){event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,"universal unavailable",1);}
+                try{Method candidate=rule.universal().resolve();if(candidate!=null&&rule.validator().test(candidate))method=candidate;}
+                catch(Exception|LinkageError e){event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,"universal unavailable",1);}
             }
             if(method==null&&rule.query()!=null)method=dynamic(rule,scan,force);
-            if(method==null){
-                slot.phase="MISSING";event(rule.id(),CommonFeatureDiagnostics.Stage.MISSING,"no validated target",1);return;
-            }
+            if(method==null){slot.phase="MISSING";event(rule.id(),CommonFeatureDiagnostics.Stage.MISSING,"no validated target",1);return false;}
             slot.phase="MATCHED";
             event(rule.id(),CommonFeatureDiagnostics.Stage.MATCHED,"elapsed_us="+(System.nanoTime()-start)/1000,1);
             slot.handle=dispatch.subscribe(method,rule.priority(),slot);
-            slot.phase="REGISTERED";slot.active=true;
-            event(rule.id(),CommonFeatureDiagnostics.Stage.REGISTERED,"physical/logical lease",1);
+            slot.phase="REGISTERED";
+            return true;
         }catch(Exception|LinkageError e){
-            slot.phase="ERROR";slot.errors.incrementAndGet();
-            event(rule.id(),CommonFeatureDiagnostics.Stage.ERROR,e.getClass().getSimpleName(),1);
+            slot.phase="ERROR";slot.errors.incrementAndGet();event(rule.id(),CommonFeatureDiagnostics.Stage.ERROR,e.getClass().getSimpleName(),1);return false;
         }
     }
     private Method dynamic(Rule<C> rule,DexCore scan,boolean force) throws Exception {
@@ -175,7 +209,10 @@ public final class YDexEngine<C> implements AutoCloseable {
             }catch(Exception|LinkageError ignored){}
         }
         cache.erase(scope,rule.id());
-        var match=DexMatcher.select(scan.scan(rule.query(),limit),rule.policy());
+        var match=DexMatcher.selectValidated(scan.scan(rule.query(),limit),rule.policy(),descriptor->{
+            try{return rule.validator().test(DexMatcher.resolve(descriptor,project.loader()));}
+            catch(Exception|LinkageError e){return false;}
+        });
         event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,match.outcome()+" candidates="+match.candidates(),1);
         if(match.candidate()==null)return null;
         Method method=DexMatcher.resolve(match.candidate().descriptor(),project.loader());
@@ -195,14 +232,15 @@ public final class YDexEngine<C> implements AutoCloseable {
             event(slot.rule.id(),CommonFeatureDiagnostics.Stage.BLOCKED,"release uncertain",1);return false;
         }
     }
-    public synchronized Map<String,Status> snapshot(){
+    public Map<String,Status> snapshot(){
         Map<String,Status> result=new LinkedHashMap<>();
         slots.forEach((id,s)->result.put(id,s.status()));
         return Collections.unmodifiableMap(result);
     }
-    public synchronized SharedHookDispatch.Snapshot registrations(){return dispatch.snapshot();}
-    @Override public synchronized void close(){
-        closed=true;
-        slots.values().removeIf(this::release);
+    public SharedHookDispatch.Snapshot registrations(){return dispatch.snapshot();}
+    @Override public void close(){
+        if(!changing.compareAndSet(false,true))throw new IllegalStateException("rule transition already running");
+        try{closed=true;slots.values().removeIf(this::release);retired.removeIf(this::release);}
+        finally{changing.set(false);}
     }
 }

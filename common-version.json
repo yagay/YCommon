@@ -1,5 +1,5 @@
 {
-  "version": "0.2.32",
+  "version": "0.3.0",
   "apiMajor": 0,
   "compileSdk": 37,
   "minSdk": 29,
@@ -10,6 +10,7 @@
   ],
   "status": "experimental",
   "optionalSources": [
-    "common-media"
+    "common-media",
+    "common-services"
   ]
 }

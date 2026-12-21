@@ -1,4 +1,4 @@
-# YCommon 0.2.2
+# YCommon 0.3.0
 
 Host-neutral Android/LSPosed foundations. The two base artifacts are host-neutral. Optional source packs share proven cross-project domain helpers without requiring them in every module. Host behavior belongs to consumers.
 
@@ -21,7 +21,7 @@ python3 common-build/aar_manifest.py verify
 Domain boundary checks run in the JVM regression workflow. New typed settings store supports all five declared types; optional catalog position persistence is local to the supplied preferences.
 
 ## Sharing policy
-Keep stable source and API names when there is no benefit to changing them. Share proven equivalent mechanisms, not app behavior. `common-media` is an optional source pack (not a third mandatory AAR), used only by consumers needing the six shared implementations. A source pack must be pinned and checked for modifications along with the base. Domain review checks concrete host contracts rather than class names or vocabulary. Single-consumer code may remain local; no speculative extraction or blanket prohibition.
+Keep stable source and API names when there is no benefit to changing them. Share proven equivalent mechanisms, not app behavior. `common-media` is an optional source pack (not a third mandatory AAR), used only by consumers needing the shared media implementations. A source pack must be pinned and checked for modifications along with the base. Domain review checks concrete host contracts rather than class names or vocabulary. Single-consumer code may remain local; no speculative extraction or blanket prohibition.
 
 ## 0.2.3
 Reusable settings panel container with caller-owned keys and content; optional root command runner with bounded capture and explicit package allowlist; diagnostic text redaction and file tail; scan-local hierarchy index with explicit invalidation. Consumers retain host-specific entry discovery, permissions, settings policy and diagnostic section selection.
@@ -72,3 +72,14 @@ JVM descriptors of the named API classes from the verified 0.2.31 AARs.
 New API can be added without removing existing signatures. Refresh the baseline
 from verified release AARs (record source commit and AAR hashes), not an
 unverified candidate. JVM and device integration checks remain separate.
+
+
+## 0.3.0 — experimental stability refactor
+
+- YDexEngine prepares replacement rules before releasing existing leases, supports optional bounded repair, structural validation of candidates and bounded probe reuse. Existing per-rule actions remain consumer-owned. DexCore.fallback accepts a second compatible backend for open failures; no second parser is bundled.
+- SharedHookDispatch publishes allocation-free callback lists and performs framework installation/release outside its registry monitor. Concurrent transitions reject rather than overlap.
+- YLogEngine exposes writer health, trace IDs, scoped report registration, configurable retention and bounded full-history ZIP export. StartupRecovery records interrupted startup evidence, not confirmed native-crash causes.
+- Settings retain five supported types across startup and UI. CommonConfigCoordinator distinguishes persisted/delivered/applied revisions. Consumers provide authorized IPC. Catalog batching, indexed/debounced search and explicit disposal preserve existing UI entry points.
+- CommonModuleUpdater delegates transport and APK verification to the existing common utilities.
+- [common-services](common-services/README.md) is an optional source-only pack, never a mandatory dependency. [common-media](common-media/README.md) includes an owner-loop media session/focus coordinator, with consumer-provided native player and system session adapters.
+- No host project or dependency pin is modified automatically. Source changes are experimental until build, regression and device validation have been completed.

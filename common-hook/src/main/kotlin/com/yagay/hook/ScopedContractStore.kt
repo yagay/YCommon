@@ -23,5 +23,7 @@ class ScopedContractStore<S:Any,K:Any>(private val scopeLimit:Int=4,private val 
         check(accept(scope,listOf(claim))) { "Native contract capacity exhausted or invalid" }
         return claim.value
     }
+    @Synchronized fun invalidateScope(scope:S):Boolean=scopes.remove(scope)!=null
+    @Synchronized fun clear(){scopes.clear()}
     @Synchronized fun scopeCount()=scopes.size
 }

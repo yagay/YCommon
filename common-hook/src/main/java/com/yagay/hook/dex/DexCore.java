@@ -36,6 +36,7 @@ public final class DexCore implements AutoCloseable {
     private final List<String> paths;
     private final Map<String,Session> sessions = new LinkedHashMap<>();
     private boolean closed;
+    private final Map<Session,IdentityHashMap<Object,List<String>>> probeCache=new IdentityHashMap<>();
     public DexCore(Backend backend, ApkInventory.Snapshot apk) {
         this.backend = Objects.requireNonNull(backend);
         paths = apk.dex().stream().map(ApkInventory.Dex::path).distinct().collect(java.util.stream.Collectors.toList());
@@ -52,13 +53,20 @@ public final class DexCore implements AutoCloseable {
             }
             Map<DexMatcher.Feature,Set<String>> evidenceByProbe=new EnumMap<>(DexMatcher.Feature.class);
             for(var probe:query.probes().entrySet()){
-                Set<String> descriptors=new HashSet<>();
-                int seen=0;
-                for(Object data:session.find(probe.getValue())){
-                    if(++seen>limit)throw new IllegalStateException("probe overflow");
-                    if(!descriptors.add(session.descriptor(data)))
-                        throw new IllegalStateException("duplicate probe definition");
+                var cached=probeCache.computeIfAbsent(session,k->new IdentityHashMap<>());
+                List<String> hits=cached.get(probe.getValue());
+                if(hits==null){
+                    Set<String> fresh=new LinkedHashSet<>();
+                    int seen=0;
+                    for(Object data:session.find(probe.getValue())){
+                        if(++seen>limit)throw new IllegalStateException("probe overflow");
+                        if(!fresh.add(session.descriptor(data)))throw new IllegalStateException("duplicate probe definition");
+                    }
+                    hits=Api29.copyList(fresh);
+                    if(cached.size()<32&&hits.size()<=1024)cached.put(probe.getValue(),hits);
                 }
+                if(hits.size()>limit)throw new IllegalStateException("probe overflow");
+                Set<String> descriptors=new HashSet<>(hits);
                 evidenceByProbe.put(probe.getKey(),descriptors);
             }
             for (Object data : session.find(query.request())) {
@@ -82,8 +90,23 @@ public final class DexCore implements AutoCloseable {
                 else first.addSuppressed(e);
             }
         }
-        sessions.clear();
+        sessions.clear();probeCache.clear();
         if (first != null) throw first;
+    }
+    /** Optional backend fallback when a backend cannot open an APK. Both adapters must
+     * implement the same query contract; never fall back after an ambiguous/partial result. */
+    public static Backend fallback(Backend primary,Backend secondary){
+        Objects.requireNonNull(primary);Objects.requireNonNull(secondary);
+        return new Backend(){
+            public String identity(){return "fallback:"+DexCache.fingerprint(primary.identity(),secondary.identity());}
+            public Session open(String apk)throws Exception{
+                try{return primary.open(apk);}
+                catch(Exception|LinkageError first){
+                    try{return secondary.open(apk);}
+                    catch(Exception|LinkageError second){second.addSuppressed(first);throw second;}
+                }
+            }
+        };
     }
     /** DexKit 2.x adapter. The consumer supplies the actual FindMethod object and its DexKit
      * classloader, and loads the native library before opening a scan. No mandatory JNI in YCommon. */
@@ -100,11 +123,14 @@ public final class DexCore implements AutoCloseable {
                 Method close = bridge.getMethod("close");
                 Object handle = invoke(create,null,apk);
                 return new Session() {
+                    private final Map<Class<?>,Method> descriptors=new HashMap<>();
                     public Iterable<?> find(Object request) throws Exception {
                         return (Iterable<?>) invoke(find,handle,request);
                     }
                     public String descriptor(Object data) throws Exception {
-                        return (String) invoke(data.getClass().getMethod("getDescriptor"),data);
+                        Method method=descriptors.get(data.getClass());
+                        if(method==null){method=data.getClass().getMethod("getDescriptor");if(descriptors.size()<16)descriptors.put(data.getClass(),method);}
+                        return (String) invoke(method,data);
                     }
                     public void close() throws Exception { invoke(close,handle); }
                 };

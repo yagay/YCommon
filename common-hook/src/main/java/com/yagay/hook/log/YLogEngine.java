@@ -19,6 +19,7 @@ public final class YLogEngine implements AutoCloseable {
     private final String project,process;
     private final int pid;
     private final CommonProcessLog writer;
+    private final long retention;
     private final Map<String,Supplier<String>> sections=new LinkedHashMap<>();
     private volatile boolean debug,network,closed;
     private record BuildInfo(String appVersion,String appBuild,String libraryVersion){}
@@ -26,9 +27,12 @@ public final class YLogEngine implements AutoCloseable {
     private Thread.UncaughtExceptionHandler crashHandler,previousHandler;
     private final ThreadLocal<Boolean> crashing=new ThreadLocal<>();
     public YLogEngine(File privateRoot,String project,String process,int pid){
-        this.project=id(project);this.process=id(process);this.pid=pid;
+        this(privateRoot,project,process,pid,8,86_400_000L,2*1024*1024L);
+    }
+    public YLogEngine(File privateRoot,String project,String process,int pid,int parts,long retention,long partBytes){
+        this.project=id(project);this.process=id(process);this.pid=pid;this.retention=retention;
         directory=new File(Objects.requireNonNull(privateRoot),"ylog-v1");
-        writer=new CommonProcessLog(directory,process,pid,8);
+        writer=new CommonProcessLog(directory,process,pid,parts,retention,partBytes);
         event(Level.INFO,Category.APP,"process.start",Outcome.START,0,0,null);
     }
     private static String id(String value){
@@ -49,6 +53,14 @@ public final class YLogEngine implements AutoCloseable {
         if(closed||(level==Level.DEBUG&&!debug)||(category==Category.NETWORK&&!network))return;
         writer.record(level.ordinal(),"level="+level+" category="+category+" project="+project+" process="+process+
             " pid="+pid+" event="+id(event)+" outcome="+outcome+" value="+value+" duration_ms="+Math.max(0,durationMs),error);
+    }
+    /** Opaque code-generated correlation token, never a user/account identifier. */
+    public static String newTraceId(){return UUID.randomUUID().toString();}
+    public void traced(Level level,Category category,String operation,String trace,Outcome outcome,long value,long durationMs){
+        Objects.requireNonNull(level);Objects.requireNonNull(category);Objects.requireNonNull(outcome);
+        if(closed||(level==Level.DEBUG&&!debug)||(category==Category.NETWORK&&!network))return;
+        writer.record(level.ordinal(),"level="+level+" category="+category+" project="+project+" process="+process+
+            " pid="+pid+" event="+id(operation)+" trace_id="+id(trace)+" outcome="+outcome+" value="+value+" duration_ms="+Math.max(0,durationMs),null);
     }
     public void lifecycle(String event){event(Level.INFO,Category.LIFECYCLE,event,Outcome.OBSERVED,0,0,null);}
     public void network(String operation,int status,long durationMs){
@@ -90,6 +102,11 @@ public final class YLogEngine implements AutoCloseable {
         if(name.length()>96||name.contains(":")||name.equals(".")||name.equals("..")||(!sections.containsKey(name)&&sections.size()>=16))
             throw new IllegalArgumentException("invalid section");
         sections.put(name,Objects.requireNonNull(source));
+    }
+    public synchronized boolean unregisterSection(String name){return sections.remove(name)!=null;}
+    public AutoCloseable ownSection(String name,Supplier<String> source){
+        registerSection(name,source);
+        return ()->{synchronized(this){sections.remove(name,source);}};
     }
     /** Optional, process-local default-handler chaining. Never replace another owner's handler on close. */
     public synchronized void installCrashCapture(){
@@ -141,7 +158,7 @@ public final class YLogEngine implements AutoCloseable {
             Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
             long now=System.currentTimeMillis();
             for(File file:files){
-                if(!file.isFile()||!file.getName().matches("[A-Za-z0-9._-]{1,96}\\.log")||now-file.lastModified()>86_400_000L||Files.isSymbolicLink(file.toPath()))continue;
+                if(!file.isFile()||!file.getName().matches("[A-Za-z0-9._-]{1,96}\\.log")||now-file.lastModified()>retention||Files.isSymbolicLink(file.toPath()))continue;
                 eligible++;
                 if(included>=32){omittedLimit++;continue;}
                 try{
@@ -181,6 +198,7 @@ public final class YLogEngine implements AutoCloseable {
         result.put("manifest.txt","YLogEngine v1\nproject="+project+"\nprocess="+process+"\npid="+pid+"\ncreated="+Instant.now()
             +"\napp_version="+build.appVersion()+"\napp_build="+build.appBuild()+"\nycommon_version="+build.libraryVersion()
             +"\nlocal_flush="+flushed+"\nremote_flush=not_requested"
+            +"\nwriter_state="+writer.state()+"\nwriter_failure="+writer.failureType()
             +"\nlocal_queue_rejected_since_start="+writer.queueRejectedCount()
             +"\nlocal_write_unconfirmed_since_start="+writer.writeUnconfirmedCount()
             +"\nlog_directory_listed="+(files!=null)
@@ -192,6 +210,45 @@ public final class YLogEngine implements AutoCloseable {
             +"\nLogs are bounded tails; other processes may still have pending writes.\n");
         return Collections.unmodifiableMap(result);
     }
+    /** Full retained history export, worker only. Bounded by explicit input/output budgets.
+     * Redaction is applied per complete line, with oversized lines omitted. */
+    public void exportFull(OutputStream output,long maxBytes)throws IOException{
+        if(maxBytes<1024||maxBytes>256L*1024*1024)throw new IllegalArgumentException("export budget");
+        Map<String,String> quick=snapshot();
+        long remaining=maxBytes;int copied=0,omitted=0;
+        try(var zip=new java.util.zip.ZipOutputStream(output)){
+            for(var entry:quick.entrySet()){
+                if(entry.getKey().startsWith("process/"))continue;
+                byte[] data=entry.getValue().getBytes(StandardCharsets.UTF_8);
+                if(data.length>remaining){omitted++;continue;}
+                zip.putNextEntry(new java.util.zip.ZipEntry(entry.getKey()));zip.write(data);zip.closeEntry();remaining-=data.length;
+            }
+            File[] files=directory.listFiles();
+            if(files!=null){
+                Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed().thenComparing(File::getName));
+                for(File file:files){
+                    if(!file.isFile()||Files.isSymbolicLink(file.toPath())||!file.getName().matches("[A-Za-z0-9._-]{1,100}\\.log")||System.currentTimeMillis()-file.lastModified()>retention)continue;
+                    if(file.length()>remaining||remaining<1024||copied>=512){omitted++;continue;}
+                    zip.putNextEntry(new java.util.zip.ZipEntry("full/"+file.getName()));copied++;
+                    try(var reader=new InputStreamReader(new FileInputStream(file),StandardCharsets.UTF_8)){
+                        StringBuilder line=new StringBuilder();boolean oversized=false;
+                        long readBudget=remaining;
+                        for(int c;readBudget-->0&&(c=reader.read())!=-1;){
+                            if(c=='\n'){
+                                byte[] data=(oversized?"[oversized line omitted]\n":CommonDiagnosticText.redact(line.toString())+"\n").getBytes(StandardCharsets.UTF_8);
+                                if(data.length>remaining){omitted++;break;}
+                                zip.write(data);remaining-=data.length;line.setLength(0);oversized=false;
+                            }else if(line.length()<16384)line.append((char)c);else oversized=true;
+                        }
+                        if(line.length()>0||oversized)omitted++; // never export a potentially partial secret
+                    }
+                    zip.closeEntry();
+                }
+            }
+            zip.putNextEntry(new java.util.zip.ZipEntry("coverage.txt"));
+            zip.write(("files_included="+copied+"\nomissions="+omitted+"\nremaining_budget="+remaining+"\n").getBytes(StandardCharsets.UTF_8));zip.closeEntry();
+        }
+    }
     private static Instant timestamp(String line){
         try{return Instant.parse(line.substring(0,line.indexOf(' ')));}
         catch(RuntimeException ignored){return Instant.EPOCH;}
@@ -200,6 +257,7 @@ public final class YLogEngine implements AutoCloseable {
     public boolean clearHistory(){
         if(!writer.flush(1500))return false;
         boolean ok=true;File[] files=directory.listFiles();
+        if(files==null)return !directory.exists();
         if(files!=null)for(File file:files)if(file.isFile()&&file.getName().matches("[A-Za-z0-9._-]{1,100}\\.log")&&!Files.isSymbolicLink(file.toPath()))ok=file.delete()&&ok;
         return ok;
     }
@@ -209,7 +267,7 @@ public final class YLogEngine implements AutoCloseable {
         closed=true;
         if(crashHandler!=null&&Thread.getDefaultUncaughtExceptionHandler()==crashHandler)
             Thread.setDefaultUncaughtExceptionHandler(previousHandler);
-        writer.close();
+        sections.clear();writer.close();
     }
     public boolean awaitClosed(long timeoutMillis){return writer.awaitClosed(timeoutMillis);}
 }

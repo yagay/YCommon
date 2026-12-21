@@ -24,52 +24,63 @@ public final class SharedHookDispatch<K,H,C> {
     private final RegistrationGate<K> gate=new RegistrationGate<>();
     private long sequence;
     private final class Slot {
-        volatile List<Entry<H>> entries=Api29.list();
+        List<Entry<H>> entries=Api29.list();
+        volatile List<H> published=Api29.list();
         Handle physical;
-        boolean releaseUncertain;
-        Object invoke(C chain)throws Throwable{
-            var snapshot=entries;
-            var hooks=new ArrayList<H>(snapshot.size());
-            for(var entry:snapshot)hooks.add(entry.hook());
-            return dispatcher.dispatch(Api29.copyList(hooks),chain);
+        boolean releaseUncertain,transition;
+        void publish(List<Entry<H>> next){
+            entries=Api29.copyList(next);
+            var hooks=new ArrayList<H>(next.size());
+            for(var entry:next)hooks.add(entry.hook());
+            published=Api29.copyList(hooks);
         }
+        Object invoke(C chain)throws Throwable{return dispatcher.dispatch(published,chain);}
     }
     public SharedHookDispatch(Installer<K,C> installer,Dispatcher<H,C> dispatcher){
         this.installer=Objects.requireNonNull(installer);this.dispatcher=Objects.requireNonNull(dispatcher);
     }
-    public synchronized Handle subscribe(K key,int priority,H hook){
+    public Handle subscribe(K key,int priority,H hook){
         Objects.requireNonNull(key);Objects.requireNonNull(hook);
-        var entry=new Entry<>(priority,++sequence,hook);
-        Slot slot=slots.get(key);
-        if(slot==null){
-            if(gate.begin(key)!=RegistrationGate.Result.RESERVED)
-                throw new IllegalStateException("physical registration pending or installed");
-            slot=new Slot();slot.entries=Api29.list(entry);
-            try{
-                slot.physical=Objects.requireNonNull(installer.install(key,slot::invoke));
-                gate.commit(key);slots.put(key,slot);
-            }catch(RuntimeException|LinkageError failure){
-                slot.entries=Api29.list();
-                throw failure;
-            }finally{gate.abort(key);}
-        }else{
-            if(slot.releaseUncertain)throw new IllegalStateException("physical release status unknown");
-            var copy=new ArrayList<>(slot.entries);copy.add(entry);
-            copy.sort(Comparator.comparingInt(Entry<H>::priority).thenComparingLong(Entry<H>::sequence));
-            slot.entries=Api29.copyList(copy);
+        final Entry<H> entry;final Slot slot;
+        synchronized(this){
+            entry=new Entry<>(priority,++sequence,hook);
+            Slot existing=slots.get(key);
+            if(existing!=null){
+                if(existing.transition||existing.releaseUncertain)throw new IllegalStateException("physical transition pending or uncertain");
+                var copy=new ArrayList<>(existing.entries);copy.add(entry);
+                copy.sort(Comparator.comparingInt(Entry<H>::priority).thenComparingLong(Entry<H>::sequence));
+                existing.publish(copy);
+                return ()->remove(key,existing,entry);
+            }
+            if(gate.begin(key)!=RegistrationGate.Result.RESERVED)throw new IllegalStateException("physical registration pending");
+            slot=new Slot();slot.transition=true;slot.publish(Api29.list(entry));slots.put(key,slot);
         }
-        Slot owner=slot;
-        return ()->remove(key,owner,entry);
+        try{
+            Handle handle=Objects.requireNonNull(installer.install(key,slot::invoke));
+            synchronized(this){slot.physical=handle;gate.commit(key);slot.transition=false;}
+        }catch(RuntimeException|LinkageError failure){
+            synchronized(this){slot.publish(Api29.list());slots.remove(key,slot);gate.abort(key);}
+            throw failure;
+        }
+        return ()->remove(key,slot,entry);
     }
-    private synchronized void remove(K key,Slot slot,Entry<H> entry){
-        if(slots.get(key)!=slot||!slot.entries.contains(entry))return;
-        if(slot.entries.size()==1){
-            // Preserve ownership after an uncertain release; never create a duplicate hook.
-            try{slot.physical.unhook();}catch(RuntimeException|LinkageError failure){slot.releaseUncertain=true;throw failure;}
-            slot.entries=Api29.list();slots.remove(key,slot);gate.released(key);
-        }else{
-            var copy=new ArrayList<>(slot.entries);copy.remove(entry);slot.entries=Api29.copyList(copy);
+    private void remove(K key,Slot slot,Entry<H> entry){
+        synchronized(this){
+            if(slots.get(key)!=slot||!slot.entries.contains(entry))return;
+            if(slot.transition)throw new IllegalStateException("physical transition pending");
+            if(slot.entries.size()>1){
+                var copy=new ArrayList<>(slot.entries);copy.remove(entry);slot.publish(copy);return;
+            }
+            slot.transition=true;
+            // Gate new invocations while releasing; keep the entry for explicit release retry.
+            slot.published=Api29.list();
         }
+        try{slot.physical.unhook();}
+        catch(RuntimeException|LinkageError failure){
+            synchronized(this){slot.releaseUncertain=true;slot.transition=false;}
+            throw failure;
+        }
+        synchronized(this){slot.publish(Api29.list());slots.remove(key,slot);gate.released(key);slot.transition=false;}
     }
     public synchronized Snapshot snapshot(){
         int subscribers=0,shared=0,uncertain=0;

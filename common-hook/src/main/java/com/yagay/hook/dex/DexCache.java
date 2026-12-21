@@ -10,6 +10,7 @@ import java.util.*;
  * Local cache is not a signature or authorization mechanism. */
 public final class DexCache {
     private final Path directory;
+    private long lastPrune;
     public DexCache(File privateDirectory) { directory=privateDirectory.toPath(); }
     public static String fingerprint(String... parts) {
         try {
@@ -43,6 +44,22 @@ public final class DexCache {
         try {
             Files.write(temp,(identity+"\n"+descriptor+"\n").getBytes(StandardCharsets.UTF_8));
             Files.move(temp,path(scope,rule),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            long now=System.currentTimeMillis();if(now-lastPrune>60_000){lastPrune=now;prune(512,30L*24*60*60*1000);}
         }finally{Files.deleteIfExists(temp);}
     }
+    /** Best-effort bounded retention; only cache-owned descriptor files are eligible. */
+    public synchronized int prune(int maxFiles,long maxAgeMillis){
+        if(maxFiles<1||maxAgeMillis<1)throw new IllegalArgumentException("retention");
+        int removed=0;
+        try(var stream=Files.list(directory)){
+            var files=stream.filter(p->p.getFileName().toString().matches("[a-f0-9]{64}\\.ydex")&&Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS))
+                .sorted(Comparator.comparingLong(DexCache::modified).reversed()).collect(java.util.stream.Collectors.toList());
+            long cutoff=System.currentTimeMillis()-maxAgeMillis;
+            for(int i=0;i<files.size();i++)if(i>=maxFiles||modified(files.get(i))<cutoff)
+                if(Files.deleteIfExists(files.get(i)))removed++;
+        }catch(IOException|RuntimeException ignored){}
+        return removed;
+    }
+    private static long modified(Path p){try{return Files.getLastModifiedTime(p).toMillis();}catch(IOException e){return 0;}}
 }
+

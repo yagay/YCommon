@@ -25,6 +25,9 @@ object ClassMemberIndex {
         override fun removeEldestEntry(eldest:MutableMap.MutableEntry<Class<*>,Members>)=size>192
     }
     @Synchronized private fun members(type:Class<*>)=classes.getOrPut(type) { Members(type) }
+    @Synchronized fun invalidateClassLoader(loader:ClassLoader?){classes.keys.removeAll{it.classLoader===loader}}
+    @Synchronized fun clear(){classes.clear()}
+    @Synchronized fun size()=classes.size
     fun extendsType(type:Class<*>?,name:String)=type!=null && name in members(type).ancestry
     fun publicMethods(type:Class<*>)=members(type).publicMethods
     fun declaredMethods(type:Class<*>)=members(type).declaredMethods

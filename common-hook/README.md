@@ -79,3 +79,18 @@ tail-limited log files, timeline/report cutoffs, and cumulative local queue
 rejections or unconfirmed disk writes. `local_flush=true` does not mean
 that all records were captured; remote writers are not flushed by this operation.
 Consumers must never supply user/device identifiers as build metadata.
+
+
+### 0.3.0 lifecycle additions
+
+Run reload and repair scheduling on the owning worker. A failed replacement lookup keeps
+an existing revision only within the same immutable project/APK scope. Physical release
+uncertainty blocks replacement; old callbacks are gated. Configure repair with a real
+asynchronous scheduler, or leave disabled by default. StartupRecovery is an optional
+private startup marker; repeated interrupted starts suggest safe mode, not proof of
+a crash or evidence that any particular feature caused one.
+
+Log full-history export is opt-in and bounded by explicit byte budget; quick export is
+unchanged. Use ownSection to release report suppliers. Use generated trace IDs and
+code-defined operation IDs; never log user content. Full export and persistence are
+worker-only. Native crash, ANR and cross-UID transport remain consumer responsibilities.

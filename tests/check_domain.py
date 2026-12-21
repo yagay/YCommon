@@ -7,11 +7,14 @@ root=Path(__file__).resolve().parent.parent
 config=json.loads((root/"tests/domain-boundary.json").read_text())
 pack=json.loads((root/"common-media/manifest.json").read_text())
 base_dirs=("common-hook/src/main","common-ui/src/main")
-all_dirs=base_dirs+("common-media/src/main",)
+all_dirs=base_dirs+("common-media/src/main","common-services/src/main")
 errors=[]
 optional={str(p.relative_to(root)) for p in (root/"common-media/src/main").rglob("*") if p.suffix in (".kt",".java")}
 if optional!=set(pack["files"]):
     errors.append("Optional media source inventory differs: "+str(sorted(optional^set(pack["files"]))))
+services=json.loads((root/"common-services/manifest.json").read_text())
+service_files={str(p.relative_to(root)) for p in (root/"common-services/src/main").rglob("*") if p.suffix in (".kt",".java")}
+if service_files!=set(services["files"]):errors.append("Optional service source inventory differs")
 # Detect duplicate compiled types across the base and optional pack by package+file name
 # (these source files use one stable primary type per file).
 seen={}
@@ -32,6 +35,6 @@ for directory in all_dirs:
 # Keep the pack separate from base build wiring, without banning named classes forever.
 for artifact in ("ui","hook"):
     definition=(root/"common-build"/artifact/"build.gradle").read_text()
-    if "common-media/src" in definition:errors.append("Optional source pack wired into base "+artifact)
+    if "common-media/src" in definition or "common-services/src" in definition:errors.append("Optional source pack wired into base "+artifact)
 if errors:raise SystemExit("\n".join(errors))
 print("YCommon host boundary and optional-source inventory passed")

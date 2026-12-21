@@ -44,6 +44,13 @@ public final class CommonRuntimeSnapshot {
         var result=CommonRootCommand.run("cat "+dataDir+"/files/ycommon-runtime-v1.txt",12,LIMIT,false);
         return result.ok()&&!result.truncated()?parse(result.output(),pkg,build,keys):null;
     }
+    /** Explicit current Android user supplied by the authorized consumer. */
+    public static Snapshot readRoot(String dataDir,String pkg,long build,Collection<String> keys,int currentUser){
+        if(currentUser<0||dataDir==null||!CommonRootCommand.validPackage(pkg))return null;
+        if(!(currentUser==0&&dataDir.equals("/data/data/"+pkg))&&!dataDir.equals("/data/user/"+currentUser+"/"+pkg)
+            &&!dataDir.equals("/data/user_de/"+currentUser+"/"+pkg))return null;
+        return readRoot(dataDir,pkg,build,keys);
+    }
     public static String title(String state){
         return switch(state){
             case "DISABLED"->"未启用";case "MASTER_DISABLED"->"总开关关闭";case "POLICY_ENABLED"->"配置已开启";

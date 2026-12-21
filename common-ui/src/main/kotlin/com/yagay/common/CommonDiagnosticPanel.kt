@@ -31,6 +31,12 @@ object CommonDiagnosticPanel {
         stream.use { ReportZip.writeTree(it, sections) }
     }
 
+    /** Optional streaming export for an engine's full-history writer. */
+    @JvmStatic fun writeFullExport(context:Context,uri:Uri,writer:java.util.function.Consumer<java.io.OutputStream>){
+        require(uri.scheme=="content")
+        val stream=context.contentResolver.openOutputStream(uri,"wt")?:error("Cannot open export destination")
+        stream.use{writer.accept(it)}
+    }
     /** Launch on main thread. Export callback launches createExportIntent; caller reports write result. */
     @JvmStatic fun show(theme: UiTheme, snapshot: Supplier<Map<String,String>>, clear: BooleanSupplier,
                         export: Runnable): AlertDialog {

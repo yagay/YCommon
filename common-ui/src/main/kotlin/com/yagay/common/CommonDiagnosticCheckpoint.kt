@@ -33,13 +33,12 @@ class CommonDiagnosticCheckpoint(private val directory:File,private val limit:In
         runCatching {
             require(directory.isDirectory||directory.mkdirs())
             val data=snapshot.get().toByteArray(Charsets.UTF_8)
-            write(File(directory,"current.txt"),if(data.size<=limit)data else data.copyOf(limit))
+            if(data.size>limit)throw java.io.IOException("checkpoint exceeds limit")
+            write(File(directory,"current.txt"),data)
         }.onFailure { failure.accept("checkpoint "+it.javaClass.simpleName) }
     }
     private fun write(file:File,bytes:ByteArray){
-        val atomic=AtomicFile(file);var stream:FileOutputStream?=null
-        try { val output=atomic.startWrite();stream=output;output.write(bytes);atomic.finishWrite(output) }
-        catch(e:Exception){stream?.let { atomic.failWrite(it) };throw e}
+        CommonAtomicText.write(file,bytes.toString(Charsets.UTF_8),limit)
     }
     override fun close(){worker.shutdownNow()}
 }
