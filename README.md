@@ -83,3 +83,7 @@ unverified candidate. JVM and device integration checks remain separate.
 - CommonModuleUpdater delegates transport and APK verification to the existing common utilities.
 - [common-services](common-services/README.md) is an optional source-only pack, never a mandatory dependency. [common-media](common-media/README.md) includes an owner-loop media session/focus coordinator, with consumer-provided native player and system session adapters.
 - No host project or dependency pin is modified automatically. Source changes are experimental until build, regression and device validation have been completed.
+
+## Modular SDK (0.4)
+
+New Android apps should use the optional Maven SDK and version catalog template. Existing source/AAR consumers remain supported. See [SDK integration](docs/SDK-INTEGRATION.md).

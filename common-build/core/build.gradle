@@ -1,0 +1,17 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.yagay.common.core'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    sourceSets {
+        main {
+            java.srcDirs = [rootProject.file('../common-hook/src/main/java'), rootProject.file('../common-core/src/main/java'), rootProject.file('../common-core/src/android/java')]
+            java.include(rootProject.ext.coreSourcePaths as String[])
+            java.include('com/yagay/common/sdk/**')
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

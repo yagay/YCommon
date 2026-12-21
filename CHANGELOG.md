@@ -1,3 +1,9 @@
+## 0.4.0
+
+- Add an independent core SDK and explicit process/module lifecycle, typed config revisions and diagnostic state.
+- Package existing UI, hook, media and services as optional Maven artifacts with a BOM; preserve legacy source/AAR layout and ABI.
+- Add a new Android app template and modular Maven distribution CI checks.
+
 ## 0.3.0 (experimental, implementation candidate)
 
 - Prepare-before-release rule replacement; fast immutable dispatch, validated DEX candidates, bounded query cache and optional repair.

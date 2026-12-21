@@ -54,3 +54,10 @@ java -cp "$OUT" com.yagay.hook.log.YLogEngineTest
 find common-services/src/main/java -name '*.java' -print > "$OUT/services"
 javac --release 17 -cp "$OUT" -d "$OUT" @"$OUT/services" tests/CommonServicesTest.java
 java -cp "$OUT" com.yagay.common.services.CommonServicesTest
+
+# Compile SDK in isolation: no hook engine or optional artifacts on the classpath.
+mkdir "$OUT/core"
+python3 -c 'import json; print("\n".join("common-hook/src/main/java/"+p for p in json.load(open("common-build/core-sources.json"))))' > "$OUT/core-sources"
+find common-core/src/main/java -name '*.java' -print >> "$OUT/core-sources"
+javac --release 17 -d "$OUT/core" @"$OUT/core-sources" tests/YCommonSdkTest.java
+java -cp "$OUT/core" com.yagay.common.sdk.YCommonSdkTest

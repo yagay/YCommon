@@ -1,0 +1,18 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.yagay.common.hook'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    sourceSets {
+        main {
+            java.srcDir rootProject.file('../common-hook/src/main/java')
+            java.exclude(rootProject.ext.coreSourcePaths as String[])
+            kotlin.directories.add(rootProject.file('../common-hook/src/main/kotlin').absolutePath)
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies { api project(':core') }

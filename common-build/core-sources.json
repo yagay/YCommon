@@ -1,0 +1,15 @@
+[
+  "com/yagay/hook/CommonDiagnosticText.java",
+  "com/yagay/hook/CommonEarlyConfig.java",
+  "com/yagay/hook/CommonProcessLog.java",
+  "com/yagay/hook/CommonRootCommand.java",
+  "com/yagay/hook/ConfigDelta.java",
+  "com/yagay/hook/CallbackBoundary.java",
+  "com/yagay/hook/CallbackEpoch.java",
+  "com/yagay/hook/CallbackLifetime.java",
+  "com/yagay/hook/FailureFuse.java",
+  "com/yagay/hook/IdentitySlot.java",
+  "com/yagay/hook/OwnedResources.java",
+  "com/yagay/hook/StartupRecovery.java",
+  "com/yagay/hook/internal/Api29.java"
+]

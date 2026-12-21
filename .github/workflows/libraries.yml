@@ -42,6 +42,37 @@ jobs:
             common-build/build/aar-manifest.json
             common-version.json
           if-no-files-found: error
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install API 37.0
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Publish modular Maven distribution
+        run: |
+          bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          python3 common-build/check_sdk.py
+      - name: Build template against published Maven artifacts
+        run: |
+          bash gradlew -p templates/android-app :app:assembleDebug --stacktrace
+          bash gradlew -p templates/android-app -PycommonFullSdk=true :app:assembleDebug --stacktrace
+      - name: Pack offline Maven distribution
+        run: |
+          cd common-build/build/sdk-repository
+          zip -qr ../YCommon-sdk-maven.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YCommon-sdk-maven
+          path: common-build/build/YCommon-sdk-maven.zip
+          if-no-files-found: error
   android29:
     runs-on: ubuntu-24.04
     needs: libraries
@@ -137,7 +168,7 @@ jobs:
           python3 tests/check-apk-startup.py app/build/outputs/apk/debug/app-debug.apk
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [libraries, android29, downstream]
+    needs: [libraries, sdk, android29, downstream]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -147,6 +178,10 @@ jobs:
         with:
           name: YCommon-aar
           path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: YCommon-sdk-maven
+          path: sdk-artifacts
       - name: Verify tag and publish validated artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -156,4 +191,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "YCommon $VERSION" --notes-file CHANGELOG.md \
             artifacts/common-build/ui/build/outputs/aar/ui-release.aar \
             artifacts/common-build/hook/build/outputs/aar/hook-release.aar \
-            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json
+            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json sdk-artifacts/YCommon-sdk-maven.zip
