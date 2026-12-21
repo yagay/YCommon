@@ -8,6 +8,21 @@ import java.util.Locale
 /** User-triggered metadata check, not an updater or installer. No credentials or private feeds. */
 object CommonReleaseCheck {
     enum class Status { AVAILABLE,CURRENT,NO_RELEASE,UNKNOWN_VERSION,FAILED }
+    enum class Channel { RELEASE,BETA,DEBUG }
+    enum class Eligibility { ELIGIBLE,WRONG_CHANNEL,NOT_NEWER,SDK_INCOMPATIBLE,IGNORED }
+    /** Metadata decision only; existing transport and mandatory APK verification remain unchanged.
+     * Consumer explicitly chooses channel and supplies installed version and SDK API requirement. */
+    @JvmStatic fun eligibility(installedCode:Long,candidateCode:Long,selected:Channel,candidate:Channel,
+        installedSdkApi:Int,minimumSdkApi:Int,ignoredCode:Long):Eligibility {
+        require(installedCode>=0&&candidateCode>0&&installedSdkApi>=0&&minimumSdkApi>=0&&ignoredCode>=0)
+        return when {
+            selected!=candidate -> Eligibility.WRONG_CHANNEL
+            candidateCode<=installedCode -> Eligibility.NOT_NEWER
+            minimumSdkApi>installedSdkApi -> Eligibility.SDK_INCOMPATIBLE
+            candidateCode==ignoredCode -> Eligibility.IGNORED
+            else -> Eligibility.ELIGIBLE
+        }
+    }
     data class Result(val status:Status,val tag:String="",val page:String="")
     private val repository=Regex("[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
     private val stable=Regex("v?(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})")

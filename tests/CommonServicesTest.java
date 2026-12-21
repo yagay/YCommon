@@ -14,6 +14,18 @@ public final class CommonServicesTest {
         var privilege=new PrivilegeCoordinator();
         check(privilege.probe(new PrivilegeCoordinator.Request("test","sample",0,false)).get(PrivilegeCoordinator.Mode.ROOT)==PrivilegeCoordinator.State.UNAVAILABLE);
         var backup=new BackupCoordinator.Backup("sample",1,Map.of("one",new byte[]{1,2,3}));
+        backup.records().get("one")[0]=99;check(backup.records().get("one")[0]==1);
+        var tx=new YDataMigration.Transaction(){
+            int version=1,old;
+            public int version(){return version;}
+            public void begin(){old=version;}
+            public void setVersion(int v){version=v;}
+            public void commit(){}
+            public void rollback(){version=old;}
+        };
+        check(YDataMigration.migrate(tx,2,Map.of(1,t->{})));check(tx.version()==2);
+        try{YDataMigration.migrate(tx,3,Map.of(2,t->{throw new IOException("failure");}));throw new AssertionError();}catch(IOException expected){}
+        check(tx.version()==2);
         var out=new ByteArrayOutputStream();BackupCoordinator.write(out,backup);
         byte[] encoded=BackupCoordinator.encrypt(out.toByteArray(),"test-pass".toCharArray());
         var restored=BackupCoordinator.read(new ByteArrayInputStream(BackupCoordinator.decrypt(encoded,"test-pass".toCharArray())),"sample");

@@ -10,7 +10,24 @@ import javax.crypto.spec.*;
 /** Bounded portable backup envelope. Consumers own business validation, merge and atomic restore transactions. */
 public final class BackupCoordinator {
     private BackupCoordinator(){}
-    public record Backup(String project,int schema,Map<String,byte[]> records){}
+    public record Backup(String project,int schema,Map<String,byte[]> records){
+        public Backup {
+            key(project);
+            if(schema<1||records.size()>4096)throw new IllegalArgumentException("schema");
+            records=copyRecords(records);
+        }
+        /** Each snapshot is defensive, including mutable record bytes. */
+        @Override public Map<String,byte[]> records(){return copyRecords(records);}
+    }
+    private static Map<String,byte[]> copyRecords(Map<String,byte[]> input){
+        Map<String,byte[]> copy=new LinkedHashMap<>();long total=0;
+        for(var entry:input.entrySet()){
+            byte[] bytes=Objects.requireNonNull(entry.getValue());total+=bytes.length;
+            if(total>LIMIT)throw new IllegalArgumentException("backup limit");
+            copy.put(key(entry.getKey()),bytes.clone());
+        }
+        return Collections.unmodifiableMap(copy);
+    }
     public record Preview(int added,int changed,int unchanged,int absent){}
     @FunctionalInterface public interface Migration {Backup migrate(Backup input)throws Exception;}
     public interface RestoreTransaction {void stage(Backup backup)throws Exception;void commit()throws Exception;void rollback();}
@@ -28,11 +45,11 @@ public final class BackupCoordinator {
         return out.toByteArray();
     }
     public static void write(OutputStream target,Backup backup)throws IOException{
-        if(backup.schema()<1||backup.records().size()>4096)throw new IllegalArgumentException("schema");
+        if(backup.schema()<1||backup.records.size()>4096)throw new IllegalArgumentException("schema");
         long total=0;
         try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(target))){
-            out.writeInt(0x59424131);out.writeUTF(key(backup.project()));out.writeInt(backup.schema());out.writeInt(backup.records().size());
-            for(var entry:backup.records().entrySet()){
+            out.writeInt(0x59424131);out.writeUTF(key(backup.project()));out.writeInt(backup.schema());out.writeInt(backup.records.size());
+            for(var entry:backup.records.entrySet()){
                 byte[] bytes=Objects.requireNonNull(entry.getValue());total+=bytes.length;
                 if(total>LIMIT)throw new IOException("backup limit");
                 out.writeUTF(key(entry.getKey()));out.writeInt(bytes.length);out.write(digest(bytes));out.write(bytes);
@@ -59,18 +76,18 @@ public final class BackupCoordinator {
     public static Preview preview(Backup current,Backup incoming){
         if(!current.project().equals(incoming.project()))throw new IllegalArgumentException("project mismatch");
         int added=0,changed=0,unchanged=0,absent=0;
-        for(var e:incoming.records().entrySet()){
-            if(!current.records().containsKey(e.getKey()))added++;
-            else if(Arrays.equals(current.records().get(e.getKey()),e.getValue()))unchanged++;
+        for(var e:incoming.records.entrySet()){
+            if(!current.records.containsKey(e.getKey()))added++;
+            else if(Arrays.equals(current.records.get(e.getKey()),e.getValue()))unchanged++;
             else changed++;
         }
-        for(String key:current.records().keySet())if(!incoming.records().containsKey(key))absent++;
+        for(String key:current.records.keySet())if(!incoming.records.containsKey(key))absent++;
         return new Preview(added,changed,unchanged,absent);
     }
     public static Backup delta(Backup current,Backup previous){
         if(!current.project().equals(previous.project())||current.schema()!=previous.schema())throw new IllegalArgumentException("backup identity");
         Map<String,byte[]> changes=new LinkedHashMap<>();
-        for(var e:current.records().entrySet())if(!Arrays.equals(e.getValue(),previous.records().get(e.getKey())))changes.put(e.getKey(),e.getValue().clone());
+        for(var e:current.records.entrySet())if(!Arrays.equals(e.getValue(),previous.records.get(e.getKey())))changes.put(e.getKey(),e.getValue());
         return new Backup(current.project(),current.schema(),Collections.unmodifiableMap(changes)); // merge-only delta
     }
     public static Backup migrate(Backup backup,int target,Map<Integer,Migration> steps)throws Exception{
@@ -84,7 +101,7 @@ public final class BackupCoordinator {
     }
     public static void restore(Backup backup,boolean confirmed,RestoreTransaction transaction)throws Exception{
         if(!confirmed)throw new IllegalArgumentException("restore not confirmed");
-        try{transaction.stage(backup);transaction.commit();}catch(Exception|LinkageError e){transaction.rollback();throw e;}
+        try{transaction.stage(backup);transaction.commit();}catch(Exception|LinkageError e){try{transaction.rollback();}catch(RuntimeException|LinkageError rollback){if(rollback!=e)e.addSuppressed(rollback);}throw e;}
     }
     /** Optional password envelope, authenticated before any restore data is exposed. */
     public static byte[] encrypt(byte[] plain,char[] password)throws GeneralSecurityException{

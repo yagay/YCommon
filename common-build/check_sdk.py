@@ -35,6 +35,11 @@ for artifact in artifacts:
 for name, owner in {
     "com/yagay/common/sdk/YCommon.class": "common-core",
     "com/yagay/common/sdk/YCommonAndroid.class": "common-core",
+    "com/yagay/common/sdk/config/YConfigStore.class": "common-core",
+    "com/yagay/common/sdk/plugin/YPluginEventProvider.class": "common-core",
+    "com/yagay/common/sdk/events/YEventBus.class": "common-core",
+    "com/yagay/hook/YHookCoordinator.class": "common-hook",
+    "com/yagay/common/services/YDataMigration.class": "common-services",
     "com/yagay/hook/CommonProcessLog.class": "common-core",
     "com/yagay/hook/dex/YDexEngine.class": "common-hook",
     "com/yagay/hook/log/YLogEngine.class": "common-hook",

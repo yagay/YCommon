@@ -9,6 +9,7 @@
     "common-services/src/main/java/com/yagay/common/services/PersistentTaskCoordinator.java",
     "common-services/src/main/java/com/yagay/common/services/PrivilegeCoordinator.java",
     "common-services/src/main/java/com/yagay/common/services/RequestCoordinator.java",
-    "common-services/src/main/java/com/yagay/common/services/ScopedCache.java"
+    "common-services/src/main/java/com/yagay/common/services/ScopedCache.java",
+    "common-services/src/main/java/com/yagay/common/services/YDataMigration.java"
   ]
 }

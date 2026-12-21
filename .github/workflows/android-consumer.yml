@@ -1,0 +1,77 @@
+name: YCommon reusable Android consumer
+on:
+  workflow_call:
+    inputs:
+      ycommon_commit:
+        required: true
+        type: string
+      ycommon_version:
+        required: true
+        type: string
+      project_dir:
+        required: false
+        default: "."
+        type: string
+      assemble_task:
+        required: false
+        default: ":app:assembleDebug"
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: consumer
+          persist-credentials: false
+      - name: Validate immutable inputs
+        env:
+          SDK_SHA: ${{ inputs.ycommon_commit }}
+          SDK_VERSION: ${{ inputs.ycommon_version }}
+          PROJECT: ${{ inputs.project_dir }}
+          TASK: ${{ inputs.assemble_task }}
+        run: |
+          python3 - <<'PY'
+          import os,re,pathlib
+          assert re.fullmatch(r'[0-9a-f]{40}',os.environ['SDK_SHA'])
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',os.environ['SDK_VERSION'])
+          assert re.fullmatch(r'(?::[A-Za-z0-9_-]+)+',os.environ['TASK'])
+          root=pathlib.Path('consumer').resolve()
+          project=(root/os.environ['PROJECT']).resolve()
+          assert project.is_relative_to(root) and project.is_dir()
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: yagay/YCommon
+          ref: ${{ inputs.ycommon_commit }}
+          path: ycommon
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+      - name: Verify pin and prepare Android SDK
+        env:
+          SDK_SHA: ${{ inputs.ycommon_commit }}
+          SDK_VERSION: ${{ inputs.ycommon_version }}
+        run: |
+          test "$(git -C ycommon rev-parse HEAD)" = "$SDK_SHA"
+          python3 -c 'import json,os; assert json.load(open("ycommon/common-version.json"))["version"] == os.environ["SDK_VERSION"]'
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Publish pinned SDK
+        run: |
+          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Assemble consumer
+        env:
+          PROJECT: ${{ inputs.project_dir }}
+          TASK: ${{ inputs.assemble_task }}
+        run: |
+          gradle -p "consumer/$PROJECT" "-PycommonRepository=$PWD/ycommon/common-build/build/sdk-repository" "$TASK" --stacktrace
