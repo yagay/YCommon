@@ -93,6 +93,21 @@ public final class YPluginRegistry {
         return new Intent(Intent.ACTION_MAIN).setComponent(entry).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
+    /** Read optional declarations from the currently verified entry. Declarations are not runtime evidence. */
+    public YPluginProtocol.Descriptor describe(Plugin plugin) {
+        if(!plugin.installed()||plugin.support()!=YPluginProtocol.Support.COMPATIBLE||plugin.entry()==null)
+            return YPluginProtocol.Descriptor.unknown();
+        try {
+            String pkg=plugin.candidate().packageName();
+            ActivityInfo a=pm.getActivityInfo(plugin.entry(),PackageManager.GET_META_DATA);
+            if(!pkg.equals(a.packageName)||!a.enabled||!a.exported||a.metaData==null||
+                !plugin.candidate().id().equals(a.metaData.getString(YPluginProtocol.ID))||
+                a.metaData.getInt(YPluginProtocol.PROTOCOL,0)!=YPluginProtocol.VERSION)
+                return YPluginProtocol.Descriptor.unknown();
+            return YPluginProtocol.descriptor(a.metaData.getString(YPluginProtocol.SDK_VERSION),a.metaData.getString(YPluginProtocol.CAPABILITIES));
+        } catch(PackageManager.NameNotFoundException|RuntimeException invalid){return YPluginProtocol.Descriptor.unknown();}
+    }
+
     /** Explicit read only, worker thread. The target Application may start; never auto-probe at startup.
      * Verify both provider ownership and the current signing relationship, not merely its authority. */
     public YPluginProtocol.Status readStatus(Plugin plugin) {

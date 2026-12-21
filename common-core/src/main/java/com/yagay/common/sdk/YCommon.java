@@ -34,8 +34,11 @@ public final class YCommon implements AutoCloseable {
     public static final class Options {
         private final String projectId;
         private final List<Module> modules = new ArrayList<>();
+        private final Set<String> disabled = new HashSet<>();
         private Config config = new Config(0, new CommonEarlyConfig(Collections.emptyMap()));
         public Options(String projectId) { this.projectId = id(projectId); }
+        /** Explicit user/owner-selected startup safe mode. Does not infer a crash from process death. */
+        public Options disableModule(String moduleId) { disabled.add(id(moduleId)); return this; }
         public Options module(Module module) { modules.add(Objects.requireNonNull(module)); return this; }
         public Options config(long revision, Map<String, ?> values) {
             if (revision < 0) throw new IllegalArgumentException("negative revision");
@@ -47,6 +50,7 @@ public final class YCommon implements AutoCloseable {
     private final CommonProcessLog log;
     private final File directory;
     private final List<Entry> order;
+    private final Set<String> startupDisabled;
     private final Map<String, AutoCloseable> ownership = new LinkedHashMap<>();
     private final Map<String, ModuleStatus> statuses = new LinkedHashMap<>();
     private volatile Config config;
@@ -57,6 +61,7 @@ public final class YCommon implements AutoCloseable {
         projectId = options.projectId;
         processName = Objects.requireNonNull(process);
         config = options.config;
+        startupDisabled = Api29.copySet(options.disabled);
         order = sorted(options.modules); // validate before allocating a writer
         this.directory = Objects.requireNonNull(directory);
         log = new CommonProcessLog(directory, process, pid, 8);
@@ -95,6 +100,7 @@ public final class YCommon implements AutoCloseable {
         dispatching = true;
         try {
             for (Entry entry : order) {
+                if (startupDisabled.contains(entry.id())) { status(entry, ModuleState.BLOCKED, "safe_mode"); continue; }
                 if (!ownership.keySet().containsAll(entry.dependencies())) {
                     status(entry, ModuleState.BLOCKED, "dependency"); continue;
                 }
@@ -156,6 +162,27 @@ public final class YCommon implements AutoCloseable {
             }
             return true;
         } finally { dispatching = false; }
+    }
+
+    /** Explicitly disable a running module and its dependents; re-enable requires a fresh SDK instance.
+     * Worker/owner thread only, using existing resource release and evidence. */
+    public synchronized boolean disableModule(String moduleId) {
+        id(moduleId);
+        if (state != State.RUNNING || dispatching) throw new IllegalStateException("SDK not available");
+        if (!ownership.containsKey(moduleId)) return false;
+        Set<String> disabled = new HashSet<>(); disabled.add(moduleId);
+        for (Entry dependent : order)
+            if (!Collections.disjoint(disabled, dependent.dependencies())) disabled.add(dependent.id());
+        dispatching = true;
+        try {
+            for (int i=order.size()-1;i>=0;i--) {
+                Entry entry=order.get(i);
+                if(disabled.contains(entry.id()) && ownership.containsKey(entry.id())) {
+                    release(entry); status(entry,ModuleState.BLOCKED,entry.id().equals(moduleId)?"safe_mode":"dependency");
+                }
+            }
+            return true;
+        } finally { dispatching=false; }
     }
 
     public synchronized Diagnostics diagnostics() {

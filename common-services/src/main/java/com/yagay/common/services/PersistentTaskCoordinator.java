@@ -17,6 +17,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     private final File journal;
     private final ExecutorService workers;
+    private final int parallelism;
     private final Map<String,Task> tasks=new LinkedHashMap<>();
     private final Map<String,Handler> handlers=new HashMap<>();
     private final Set<String> active=new HashSet<>();
@@ -25,7 +26,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     private boolean journalFailed;
     public PersistentTaskCoordinator(File privateJournal,int parallelism,Consumer<Task> observer)throws IOException{
         if(parallelism<1||parallelism>16)throw new IllegalArgumentException("parallelism");
-        journal=privateJournal;this.observer=Objects.requireNonNull(observer);
+        this.parallelism=parallelism; journal=privateJournal;this.observer=Objects.requireNonNull(observer);
         workers=Executors.newFixedThreadPool(parallelism);
         load();
     }
@@ -37,7 +38,11 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     public synchronized Task enqueue(String id,String kind,String reference){
         if(closed||tasks.size()>=4096)throw new IllegalStateException("task store unavailable");
         Task t=new Task(token(id),token(kind),token(reference),State.QUEUED,0,0,"queued");
-        if(tasks.containsKey(id))return tasks.get(id);
+        if(tasks.containsKey(id)){
+            Task old=tasks.get(id);
+            if(!old.kind().equals(kind)||!old.reference().equals(reference))throw new IllegalArgumentException("task identity conflict");
+            return old;
+        }
         publish(t);pump();return t;
     }
     public synchronized List<Task> snapshot(){return Collections.unmodifiableList(new ArrayList<>(tasks.values()));}
@@ -61,6 +66,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     private void pump(){
         if(closed||journalFailed)return;
         for(Task t:new ArrayList<>(tasks.values())){
+            if(active.size()>=parallelism)break;
             if(t.state()!=State.QUEUED||!handlers.containsKey(t.kind())||!active.add(t.id()))continue;
             Handler handler=handlers.get(t.kind());
             workers.execute(()->run(t.id(),handler));
@@ -76,7 +82,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             handler.execute(initial,new Control(){
                 public boolean cancelled(){synchronized(PersistentTaskCoordinator.this){return closed||tasks.get(id).state()!=State.RUNNING;}}
                 public void progress(int pct){synchronized(PersistentTaskCoordinator.this){
-                    Task t=tasks.get(id);if(t.state()==State.RUNNING)publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
+                    Task t=tasks.get(id);if(t.state()==State.RUNNING&&pct>t.progress())publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
                 }}
             });
             synchronized(this){Task t=tasks.get(id);if(closed||t.state()!=State.RUNNING)return;publish(change(t,State.VERIFYING,t.progress(),t.attempts(),"verifying"));}
@@ -100,9 +106,10 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             for(int i=0;i<n;i++){
                 Task t=new Task(token(in.readUTF()),token(in.readUTF()),token(in.readUTF()),State.valueOf(in.readUTF()),in.readInt(),in.readInt(),in.readUTF());
                 if(t.state()==State.RUNNING||t.state()==State.VERIFYING)t=change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),"interrupted");
-                tasks.put(t.id(),t);
+                if(t.progress()<0||t.progress()>100||t.attempts()<0||tasks.put(t.id(),t)!=null)throw new IOException("invalid task journal");
             }
-        }
+            if(in.read()!=-1)throw new IOException("trailing task journal");
+        }catch(IllegalArgumentException failure){throw new IOException("invalid task journal",failure);}
         persist();
     }
     private void persist()throws IOException{

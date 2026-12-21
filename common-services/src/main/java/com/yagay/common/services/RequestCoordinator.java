@@ -14,7 +14,7 @@ public final class RequestCoordinator<T> implements AutoCloseable {
     private final Policy policy;
     private final Map<String,Lane> lanes=new HashMap<>();
     private final Map<Key,CompletableFuture<T>> inflight=new HashMap<>();
-    private boolean closed;
+    private volatile boolean closed;
     private final Set<CompletableFuture<T>> pending=new HashSet<>();
     private final class Lane{
         final Semaphore permits=new Semaphore(policy.concurrency(),true);
@@ -31,6 +31,7 @@ public final class RequestCoordinator<T> implements AutoCloseable {
     }
     public synchronized CompletableFuture<T> submit(Key key,boolean idempotent,Operation<T> operation,java.util.function.Predicate<Exception> retryable){
         if(closed)throw new IllegalStateException("closed");
+        Objects.requireNonNull(key);Objects.requireNonNull(operation);Objects.requireNonNull(retryable);
         if(idempotent&&inflight.containsKey(key))return inflight.get(key).thenApply(x->x);
         if(!lanes.containsKey(key.service())&&lanes.size()>=64)throw new RejectedExecutionException("service limit");
         Lane lane=lanes.computeIfAbsent(key.service(),x->new Lane());
@@ -39,12 +40,14 @@ public final class RequestCoordinator<T> implements AutoCloseable {
         try{workers.execute(()->{
             try{
                 for(int i=0;;i++){
+                    if(closed||result.isCancelled())throw new CancellationException();
                     lane.permits.acquire();
                     try{
                         TimeUnit.NANOSECONDS.sleep(lane.reserve());
+                        if(closed||result.isCancelled())throw new CancellationException();
                         result.complete(operation.run());break;
                     }catch(Exception error){
-                        if(error instanceof InterruptedException||!idempotent||i>=policy.retryCount()||!retryable.test(error))throw error;
+                        if(error instanceof InterruptedException||error instanceof CancellationException||!idempotent||i>=policy.retryCount()||!retryable.test(error))throw error;
                     }finally{lane.permits.release();}
                     Thread.sleep(Math.min(60000,policy.baseDelayMillis()*(1L<<i)));
                 }
@@ -53,9 +56,13 @@ public final class RequestCoordinator<T> implements AutoCloseable {
         });}catch(RuntimeException error){inflight.remove(key,result);pending.remove(result);result.completeExceptionally(error);}
         return result.thenApply(x->x);
     }
-    public synchronized void close(){
-        closed=true;workers.shutdownNow();
-        for(var f:pending)f.cancel(false);
-        pending.clear();inflight.clear();
+    public void close(){
+        List<CompletableFuture<T>> cancellations;
+        synchronized(this){
+            if(closed)return;closed=true;
+            cancellations=new ArrayList<>(pending);pending.clear();inflight.clear();
+        }
+        workers.shutdownNow();
+        for(var f:cancellations)f.cancel(false);
     }
 }

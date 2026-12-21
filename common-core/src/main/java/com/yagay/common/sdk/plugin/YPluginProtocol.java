@@ -9,6 +9,8 @@ public final class YPluginProtocol {
     public static final String ENTRY = "com.yagay.ycommon.PLUGIN_ENTRY";
     public static final String ID = "com.yagay.ycommon.PLUGIN_ID";
     public static final String PROTOCOL = "com.yagay.ycommon.PLUGIN_PROTOCOL";
+    public static final String SDK_VERSION = "com.yagay.ycommon.SDK_VERSION";
+    public static final String CAPABILITIES = "com.yagay.ycommon.CAPABILITIES";
     public static final String STATUS_SUFFIX = ".ycommon.plugin.status";
     public static final String GET_STATUS = "get_status_v1";
     public static final String HOST = "com.yagay.YSuite";
@@ -22,6 +24,24 @@ public final class YPluginProtocol {
                     || observedHooks > registeredHooks) throw new IllegalArgumentException("invalid status");
         }
         public static Status unknown() { return new Status(Runtime.UNKNOWN, 0, 0, 0, 0); }
+    }
+    /** Optional additive v1 metadata. Absence is unknown rather than an inferred capability. */
+    public record Descriptor(String sdkVersion, java.util.Set<String> capabilities) {
+        public Descriptor {
+            if(sdkVersion==null || (!sdkVersion.isEmpty() && !sdkVersion.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")))throw new IllegalArgumentException("SDK version");
+            java.util.Set<String> copy=new java.util.TreeSet<>(capabilities);
+            if(copy.size()>32 || copy.stream().anyMatch(id->!validId(id)))throw new IllegalArgumentException("capability");
+            capabilities=java.util.Collections.unmodifiableSet(copy);
+        }
+        public static Descriptor unknown(){return new Descriptor("",java.util.Collections.emptySet());}
+        public boolean advertises(String feature){return capabilities.contains(feature);}
+    }
+    public static Descriptor descriptor(String sdkVersion,String raw) {
+        if(raw==null||raw.isEmpty())return new Descriptor(sdkVersion==null?"":sdkVersion,java.util.Collections.emptySet());
+        if(raw.length()>1024)throw new IllegalArgumentException("capabilities size");
+        java.util.Set<String> result=new java.util.TreeSet<>();
+        for(String token:raw.split(",",-1))if(!validId(token)||!result.add(token))throw new IllegalArgumentException("capability");
+        return new Descriptor(sdkVersion==null?"":sdkVersion,result);
     }
     public static boolean validId(String value) {
         return value != null && value.matches("[a-z][a-z0-9_.-]{0,63}");

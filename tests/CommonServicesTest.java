@@ -10,6 +10,9 @@ public final class CommonServicesTest {
         cache.put("a",1,"k","value",60000);
         check(cache.get("a",1,"k").equals("value"));check(cache.get("b",1,"k")==null);
         cache.invalidateScope("a");check(cache.get("a",1,"k")==null);
+        check(cache.pruneExpired()==0);
+        var privilege=new PrivilegeCoordinator();
+        check(privilege.probe(new PrivilegeCoordinator.Request("test","sample",0,false)).get(PrivilegeCoordinator.Mode.ROOT)==PrivilegeCoordinator.State.UNAVAILABLE);
         var backup=new BackupCoordinator.Backup("sample",1,Map.of("one",new byte[]{1,2,3}));
         var out=new ByteArrayOutputStream();BackupCoordinator.write(out,backup);
         byte[] encoded=BackupCoordinator.encrypt(out.toByteArray(),"test-pass".toCharArray());
@@ -31,7 +34,9 @@ public final class CommonServicesTest {
                     public void execute(PersistentTaskCoordinator.Task t,PersistentTaskCoordinator.Control c){c.progress(80);}
                     public boolean verify(PersistentTaskCoordinator.Task t){return true;}
                 });
-                tasks.enqueue("task","verify","reference");check(complete.await(5,TimeUnit.SECONDS));
+                tasks.enqueue("task","verify","reference");
+                try{tasks.enqueue("task","verify","different");throw new AssertionError();}catch(IllegalArgumentException expected){}
+                check(complete.await(5,TimeUnit.SECONDS));
             }
             try(var tasks=new PersistentTaskCoordinator(directory.resolve("journal").toFile(),1,t->{})){
                 check(tasks.snapshot().get(0).state()==PersistentTaskCoordinator.State.SUCCEEDED);

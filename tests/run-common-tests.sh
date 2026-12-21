@@ -66,3 +66,7 @@ java -ea -cp "$OUT/core" YPluginProtocolTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YLocalePolicyTest.java
 java -ea -cp "$OUT/core" YLocalePolicyTest
 python3 tests/check-locales.py
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java
+java -ea -cp "$OUT/core" YFoundationTest
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YHookCoordinatorTest.java
+java -ea -cp "$OUT" YHookCoordinatorTest

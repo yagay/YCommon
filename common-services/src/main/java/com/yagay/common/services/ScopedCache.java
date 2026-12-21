@@ -14,7 +14,7 @@ public final class ScopedCache<K,V> {
     public ScopedCache(int limit){if(limit<1)throw new IllegalArgumentException("capacity");this.limit=limit;}
     public synchronized V get(String scope,long revision,K key){
         Key<K> id=new Key<>(scope,revision,key);Value<V> value=entries.get(id);
-        if(value==null||value.expires()<System.nanoTime()){entries.remove(id);misses++;return null;}
+        if(value==null||System.nanoTime()-value.expires()>=0){entries.remove(id);misses++;return null;}
         hits++;return value.value();
     }
     public synchronized void put(String scope,long revision,K key,V value,long ttlMillis){
@@ -24,5 +24,9 @@ public final class ScopedCache<K,V> {
     }
     public synchronized void invalidateScope(String scope){entries.keySet().removeIf(k->Objects.equals(k.scope(),scope));}
     public synchronized void clear(){entries.clear();}
+    /** Remove expired values without changing cache hit/miss counters. */
+    public synchronized int pruneExpired(){
+        int before=entries.size();long now=System.nanoTime();entries.values().removeIf(value->now-value.expires()>=0);return before-entries.size();
+    }
     public synchronized Stats stats(){return new Stats(hits,misses,evictions,entries.size());}
 }

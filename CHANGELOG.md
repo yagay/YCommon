@@ -1,3 +1,7 @@
+## 0.7.0
+
+- Extend the existing foundation: typed atomic configuration journal, delivery evidence, explicit module safe mode, logical Hook ownership and fusion, structured events, aggregate metrics, optional signed event pull and capability declarations. Harden task scheduling, request cancellation, cache expiration and permission probing.
+
 ## 0.6.0
 
 - Add 10-language shared string catalog, persisted per-app locale policy, formatting and localized context APIs, signed YSuite preference pull, Hook locale snapshot adapter, template and localization regression checks.
