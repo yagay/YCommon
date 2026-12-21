@@ -42,20 +42,6 @@ jobs:
             common-build/build/aar-manifest.json
             common-version.json
           if-no-files-found: error
-  sdk:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Install API 37.0
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
-          "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Publish modular Maven distribution
         run: |
           bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
@@ -168,7 +154,7 @@ jobs:
           python3 tests/check-apk-startup.py app/build/outputs/apk/debug/app-debug.apk
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [libraries, sdk, android29, downstream]
+    needs: [libraries, android29, downstream]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
