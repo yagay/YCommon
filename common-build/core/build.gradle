@@ -1,13 +1,25 @@
 plugins { id 'com.android.library' }
+// Stage an exact Java inventory: AGP's Kotlin compiler also sees Java source roots,
+// and may ignore source-set filters while resolving Java sources.
+def stagedJava = layout.buildDirectory.dir('generated/sdk-java')
+def stageSdkJava = tasks.register('stageSdkJava', Sync) {
+    from(rootProject.file('../common-hook/src/main/java')) {
+        include(rootProject.ext.coreSourcePaths as String[])
+    }
+    into(stagedJava)
+}
+tasks.configureEach {
+    if (name == 'preBuild' || name.startsWith('compile') || name.startsWith('source') || name.startsWith('extract')) {
+        dependsOn(stageSdkJava)
+    }
+}
 android {
     namespace 'com.yagay.common.core'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig { minSdk 29 }
     sourceSets {
         main {
-            java.srcDirs = [rootProject.file('../common-hook/src/main/java'), rootProject.file('../common-core/src/main/java'), rootProject.file('../common-core/src/android/java')]
-            java.include(rootProject.ext.coreSourcePaths as String[])
-            java.include('com/yagay/common/sdk/**')
+            java.srcDirs = [stagedJava.get().asFile, rootProject.file('../common-core/src/main/java'), rootProject.file('../common-core/src/android/java')]
         }
     }
     compileOptions {
