@@ -1,3 +1,10 @@
+# 0.11.0 — Hook 框架接入及多进程诊断
+
+- 增加可选 `common-hook-modern`：LSPosed API 102 typed adapter、逻辑共享注册、异常隔离、DEX 观察适配、明确释放。
+- Gradle 声明式接入支持 `hook-modern`，BOM 与 Maven 分发纳入新模块，框架 API 仅 compileOnly。
+- Android 诊断新增 SDK 私有目录中多进程有界日志采集、脱敏及截断信息。
+- 同签名插件状态 Provider 增加近期多进程状态查询，原 v1 接口不变。
+
 # 0.10.0 — 声明式接入及开发管理
 
 - 发布独立 Gradle 构建插件、严格的项目描述文件、按需依赖模式、可选 manifest-only AAR 和 Doctor。

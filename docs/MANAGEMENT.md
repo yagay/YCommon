@@ -13,7 +13,7 @@
 ```groovy
 plugins {
     id 'com.android.application' version '9.2.1'
-    id 'com.yagay.ycommon.android' version '0.10.0'
+    id 'com.yagay.ycommon.android' version '0.11.0'
 }
 ```
 
@@ -25,7 +25,7 @@ id = "demo"
 profile = "hook"
 
 [sdk]
-version = "0.10.0"
+version = "0.11.0"
 
 [modules]
 media = true
@@ -88,3 +88,29 @@ python3 tools/ycommon_doctor.py --checkouts /path/to/checkouts
 本地 ref 不是实时 GitHub 数据；先由用户或 CI 明确 fetch 指定分支。当前目录来自源码审计，
 不表示所有分支已集成或已通过编译。也可显式使用 --fetch 或手动触发 management-audit.yml，在临时 checkout 中仅只读获取目录中的分支并生成报告，不修改任何其他仓库。发布 CI 同时保存 Maven 插件 marker、SDK、SHA256，
 reusable workflow 继续从精确 commit 构建；不自动升级下游 repo。
+
+### LSPosed API 102（可选）
+
+`[modules]` 中设置 `hook-modern = true`，Gradle 插件会引入
+`common-hook-modern` 及 compileOnly 的 libxposed API 102；普通项目不受影响。
+使用 Maven 时显式添加这两个依赖（框架 API 只能 compileOnly）。
+在模块实际加载的目标作用域中创建一个 `YModernHooks`；使用
+`subscribe(Executable, priority, Hooker, isolated)` 注册逻辑 Hook，保存返回句柄，
+卸载时调用 `unhook()`。同一适配器内逻辑优先级数字越小越先执行；
+物理框架优先级保持默认。DEX 规则可使用 `dexInstaller(BEFORE/AFTER, priority)`，
+不应调用 proceed 或持有回调上下文。原生调用异常保留；可恢复模块错误由独立熔断器处理。
+未知安装结果保留协作占用，需退出进程释放；无法确认卸载时可重试原句柄。
+不提供 LSPosed API 82 兼容层，不改变现有 Hook 模块。
+
+### 同应用多进程诊断与状态
+
+`YAndroidDiagnostics.writeExport` 额外收集本应用私有 filesDir 下的 SDK 日志目录，
+区分各进程的匿名目录 ID，限制为 32 个进程、每进程 5 个文件、总输入 2 MiB。
+只有当前进程能够确认 flush；其它进程日志可能滞后，导出报告标记截断/读取失败。
+日志过滤仍是尽力而为，应用不得记录敏感原文。
+由应用自己在工作线程上定期调用 `YPluginStatusProvider.publishProcess(context, tracker)`，
+建议 30–60 秒及实际状态变更时发布，停止时 tracker.stop() 后再发布。
+`YPluginRegistry.readProcessStatus(plugin)` 返回最近 120 秒的观察汇总、过期和读取失败计数；
+近期观察不保证进程仍存活，统计是进程内计数相加，非全局唯一 Hook 数。
+原有 v1 status 读取保持不变。外部被注入进程需要消费者另行提供明确授权的传输，
+不能通过本功能读取/写入其它应用的私有文件。

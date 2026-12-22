@@ -76,3 +76,5 @@ javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YFullSdkTest.java
 java -ea -cp "$OUT/core:$OUT" YFullSdkTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YManagementTest.java
 java -ea -cp "$OUT/core" YManagementTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YMultiProcessTest.java
+java -ea -cp "$OUT/core" YMultiProcessTest

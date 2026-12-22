@@ -24,6 +24,7 @@ for artifact in artifacts:
         assert deps(pom, "m:dependencyManagement/m:dependencies/m:dependency") == set(artifacts) - {artifact}
         continue
     expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services", "common-androidx", "common-compose"} else set()
+    if artifact == "common-hook-modern": expected = {"common-hook"}
     assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
     with zipfile.ZipFile(directory / f"{artifact}-{v}.aar") as aar:
         with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
@@ -45,6 +46,7 @@ for name, owner in {
     "com/yagay/common/androidx/YDataStoreConfig.class": "common-androidx",
     "com/yagay/common/androidx/YWorkScheduler.class": "common-androidx",
     "com/yagay/common/compose/YCommonUiKt.class": "common-compose",
+    "com/yagay/common/hook/modern/YModernHooks.class": "common-hook-modern",
     "com/yagay/hook/YHookCoordinator.class": "common-hook",
     "com/yagay/common/services/YDataMigration.class": "common-services",
     "com/yagay/hook/CommonProcessLog.class": "common-core",

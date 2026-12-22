@@ -6,7 +6,7 @@ plugins {
 def sdkVersion = new groovy.json.JsonSlurper().parse(file('../common-version.json')).version
 ext.coreSourcePaths = new groovy.json.JsonSlurper().parse(file('core-sources.json'))
 def sdkArtifacts = [core: 'common-core', ui: 'common-ui', 'sdk-hook': 'common-hook',
-                    media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', bom: 'common-bom']
+                    media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', 'hook-modern': 'common-hook-modern', bom: 'common-bom']
 allprojects {
     group = 'com.yagay.ycommon'
     version = sdkVersion

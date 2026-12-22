@@ -148,4 +148,22 @@ public final class YPluginRegistry {
                 response.getLong("observedAt",0),response.getInt("registered",0),response.getInt("observed",0),response.getInt("errors",0));
         } catch (RuntimeException failure) { return YPluginProtocol.Status.unknown(); }
     }
+    /** Recent app-process observations, not a live-process guarantee. Null means unsupported/unavailable. */
+    public YProcessStatusJournal.Summary readProcessStatus(Plugin plugin){
+        String pkg=plugin.candidate().packageName();
+        if(plugin.support()!=YPluginProtocol.Support.COMPATIBLE||!sameSigner(pkg))return null;
+        String authority=pkg+YPluginProtocol.STATUS_SUFFIX;
+        ProviderInfo provider=pm.resolveContentProvider(authority,0);
+        if(provider==null||!pkg.equals(provider.packageName)||!provider.exported)return null;
+        try{
+            Bundle b=context.getContentResolver().call(Uri.parse("content://"+authority),YPluginProtocol.GET_PROCESS_STATUS,null,null);
+            if(b==null||b.getInt("protocol")!=YPluginProtocol.VERSION||!b.containsKey("recent"))return null;
+            var status=new YPluginProtocol.Status(YPluginProtocol.Runtime.valueOf(b.getString("runtime","UNKNOWN")),
+                b.getLong("observedAt"),b.getInt("registered"),b.getInt("observed"),b.getInt("errors"));
+            int recent=b.getInt("recent"),expired=b.getInt("expired"),unreadable=b.getInt("unreadable");
+            if(recent<0||expired<0||unreadable<0||recent>64||expired>64||unreadable>64)return null;
+            return new YProcessStatusJournal.Summary(recent,expired,unreadable,b.getBoolean("truncated"),status);
+        }catch(RuntimeException failure){return null;}
+    }
+
 }

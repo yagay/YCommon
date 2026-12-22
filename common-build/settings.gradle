@@ -23,7 +23,8 @@ include ':core', ':sdk-hook', ':media', ':services'
 
 // Lean source/legacy builds do not even resolve optional compiler plugins.
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
-    include ':bom', ':androidx', ':compose'
+    include ':bom', ':androidx', ':compose', ':hook-modern'
+    project(':hook-modern').projectDir = file('../common-hook-modern')
     project(':androidx').projectDir = file('../common-androidx')
     project(':compose').projectDir = file('../common-compose')
 }

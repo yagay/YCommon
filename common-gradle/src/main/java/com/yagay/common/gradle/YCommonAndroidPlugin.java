@@ -28,6 +28,7 @@ public final class YCommonAndroidPlugin implements Plugin<Project> {
         String group="com.yagay.ycommon:";
         p.getDependencies().add("implementation",p.getDependencies().platform(group+"common-bom:"+spec.version()));
         for(String m:spec.modules())p.getDependencies().add("implementation",group+"common-"+m+":"+spec.version());
+        if(spec.modules().contains("hook-modern"))p.getDependencies().add("compileOnly","io.github.libxposed:api:102.0.0");
         if(spec.generatedManifest()){
             final File sourceManifest=p.file("src/main/AndroidManifest.xml");
             final File aar=p.getLayout().getBuildDirectory().file("generated/ycommon/integration.aar").get().getAsFile();

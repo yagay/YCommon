@@ -22,6 +22,12 @@ public final class YPluginStatusProvider extends ContentProvider {
     public static void publish(Context context,YPluginStatusTracker tracker) {
         publish(context,tracker.snapshot());
     }
+    /** Explicit worker-only publication for an app-owned process, not an injected external process. */
+    public static void publishProcess(Context context,YPluginStatusTracker tracker)throws java.io.IOException {
+        String process=android.app.Application.getProcessName(),pkg=context.getPackageName();
+        if(!process.equals(pkg)&&!process.startsWith(pkg+":"))throw new SecurityException("not an app-owned process");
+        YProcessStatusJournal.publish(context.getFilesDir().toPath(),process,tracker.snapshot(),System.currentTimeMillis());
+    }
     @Override public boolean onCreate() { return true; }
     @Override public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();
@@ -36,6 +42,17 @@ public final class YPluginStatusProvider extends ContentProvider {
                 result.putString("sdkState",d.state().name());result.putLong("revision",d.revision());
                 result.putInt("modules",d.modules().size());result.putString("logState",String.valueOf(d.logState()));
             }catch(RuntimeException|LinkageError unavailable){result.putString("sdkState","UNKNOWN");}
+            return result;
+        }
+        if(YPluginProtocol.GET_PROCESS_STATUS.equals(method)&&arg==null&&extras==null){
+            Bundle result=new Bundle();result.putInt("protocol",YPluginProtocol.VERSION);
+            try{
+                var summary=YProcessStatusJournal.read(context.getFilesDir().toPath(),System.currentTimeMillis(),YProcessStatusJournal.DEFAULT_FRESHNESS_MILLIS);
+                var status=summary.aggregate();
+                result.putString("runtime",status.runtime().name());result.putLong("observedAt",status.observedAtMillis());
+                result.putInt("registered",status.registeredHooks());result.putInt("observed",status.observedHooks());result.putInt("errors",status.errors());
+                result.putInt("recent",summary.recent());result.putInt("expired",summary.expired());result.putInt("unreadable",summary.unreadable());result.putBoolean("truncated",summary.truncated());
+            }catch(java.io.IOException|RuntimeException unavailable){result.putString("runtime","UNKNOWN");result.putBoolean("truncated",true);}
             return result;
         }
         if (!YPluginProtocol.GET_STATUS.equals(method) || arg != null || extras != null)

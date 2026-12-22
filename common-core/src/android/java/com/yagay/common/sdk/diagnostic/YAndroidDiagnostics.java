@@ -21,6 +21,6 @@ public final class YAndroidDiagnostics {
         if (destination == null || !"content".equals(destination.getScheme())) throw new IllegalArgumentException("document URI");
         OutputStream out = context.getContentResolver().openOutputStream(destination, "wt");
         if (out == null) throw new IOException("document unavailable");
-        YDiagnosticArchive.write(out, runtime, performance, 3000,contributors);
+        YDiagnosticArchive.write(out, runtime, performance, 3000,contributors,context.getFilesDir().toPath());
     }
 }

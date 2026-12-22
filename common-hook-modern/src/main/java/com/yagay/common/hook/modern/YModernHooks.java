@@ -1,0 +1,101 @@
+package com.yagay.common.hook.modern;
+
+import com.yagay.common.sdk.plugin.YProcessHookLease;
+import com.yagay.common.sdk.plugin.YPluginProtocol;
+import com.yagay.hook.NativeInvocationBoundary;
+import com.yagay.hook.SharedHookDispatch;
+import com.yagay.hook.dex.YDexEngine;
+import io.github.libxposed.api.XposedInterface;
+import java.lang.reflect.Executable;
+import java.util.*;
+import java.util.function.Consumer;
+
+/** Optional libxposed 102 adapter. One owner per process/classloader, no bundled framework.
+ * Physical registrations are shared by ordered logical hooks. Unknown install/teardown
+ * failures deliberately retain the cooperative lease until confirmed release or process exit. */
+public final class YModernHooks {
+    public enum Phase { BEFORE, AFTER }
+    private record Listener(XposedInterface.Hooker hook, NativeInvocationBoundary boundary) {}
+    private final SharedHookDispatch<Executable,Listener,XposedInterface.Chain> dispatch;
+    private final int threshold;
+    private final Consumer<Throwable> reporter;
+
+    public YModernHooks(XposedInterface framework,String owner,int failureThreshold,Consumer<Throwable> reporter) {
+        Objects.requireNonNull(framework);
+        if(!YPluginProtocol.validId(owner)||failureThreshold<1)throw new IllegalArgumentException("owner/threshold");
+        this.threshold=failureThreshold;this.reporter=Objects.requireNonNull(reporter);
+        dispatch=new SharedHookDispatch<>((target,callback)->{
+            // Build before acquiring the lease: builder failures cannot leave a physical registration.
+            var builder=framework.hook(target).setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH);
+            var lease=YProcessHookLease.acquire(target,owner);
+            var handle=Objects.requireNonNull(builder.intercept(callback::invoke));
+            return ()->{handle.unhook();lease.close();};
+        },(listeners,chain)->invoke(listeners,0,chain,chain.getThisObject(),chain.getArgs().toArray(),false,false));
+    }
+    /** Lower logical priority executes first. Physical priority remains framework default.
+     * Keep the returned handle and explicitly unhook during owner shutdown/reload. */
+    public SharedHookDispatch.Handle subscribe(Executable target,int priority,XposedInterface.Hooker hook,Runnable isolated) {
+        return dispatch.subscribe(target,priority,new Listener(Objects.requireNonNull(hook),
+            new NativeInvocationBoundary(threshold,reporter,Objects.requireNonNull(isolated))));
+    }
+    /** DEX engine callbacks observe the selected phase; they do not own/proceed the native chain.
+     * The context is call-scoped; never retain it or invoke proceed from a DEX rule. */
+    public YDexEngine.Installer<XposedInterface.Chain> dexInstaller(Phase phase,int priority) {
+        Objects.requireNonNull(phase);
+        return (method,callback)->subscribe(method,priority,chain->{
+            if(phase==Phase.BEFORE){callback.invoke(new Observation(chain));return chain.proceed();}
+            Object result=chain.proceed();callback.invoke(new Observation(chain));return result;
+        },()->{});
+    }
+    public SharedHookDispatch.Snapshot snapshot(){return dispatch.snapshot();}
+    public String summary(){return dispatch.summary();}
+
+    private static Object invoke(List<Listener> hooks,int index,XposedInterface.Chain terminal,
+            Object receiver,Object[] args,boolean receiverChanged,boolean argsChanged)throws Throwable {
+        if(index==hooks.size()){
+            if(receiverChanged)return argsChanged?terminal.proceedWith(receiver,args):terminal.proceedWith(receiver);
+            return argsChanged?terminal.proceed(args):terminal.proceed();
+        }
+        Listener listener=hooks.get(index);
+        NativeInvocationBoundary.Call original=()->invoke(hooks,index+1,terminal,receiver,args,receiverChanged,argsChanged);
+        return listener.boundary.invoke(tracker->{
+            Cursor cursor=new Cursor(terminal,receiver,args,(r,a,rc,ac)->tracker.proceed(
+                ()->invoke(hooks,index+1,terminal,r,a,receiverChanged||rc,argsChanged||ac)));
+            try{return listener.hook.intercept(cursor);}finally{cursor.expire();}
+        },original);
+    }
+    @FunctionalInterface private interface Next { Object call(Object r,Object[] a,boolean rc,boolean ac)throws Throwable; }
+    private static class Cursor implements XposedInterface.Chain {
+        private final Thread thread=Thread.currentThread();
+        private XposedInterface.Chain terminal;
+        private Object receiver;
+        private Object[] args;
+        private Next next;
+        Cursor(XposedInterface.Chain terminal,Object receiver,Object[] args,Next next){
+            this.terminal=terminal;this.receiver=receiver;this.args=args;this.next=next;
+        }
+        void expire(){terminal=null;receiver=null;args=null;next=null;}
+        void check(){if(Thread.currentThread()!=thread||terminal==null)throw new IllegalStateException("expired/cross-thread hook chain");}
+        public Executable getExecutable(){check();return terminal.getExecutable();}
+        public Object getThisObject(){check();return receiver;}
+        public List<Object> getArgs(){check();return Collections.unmodifiableList(Arrays.asList(args.clone()));}
+        public Object getArg(int index){check();return args[index];}
+        public Object proceed()throws Throwable{check();return next.call(receiver,args,false,false);}
+        public Object proceed(Object[] replacement)throws Throwable{check();return next.call(receiver,replacement.clone(),false,true);}
+        public Object proceedWith(Object r)throws Throwable{check();return next.call(r,args,true,false);}
+        public Object proceedWith(Object r,Object[] replacement)throws Throwable{check();return next.call(r,replacement.clone(),true,true);}
+    }
+    private static final class Observation implements XposedInterface.Chain {
+        private final XposedInterface.Chain chain;
+        Observation(XposedInterface.Chain chain){this.chain=chain;}
+        public Executable getExecutable(){return chain.getExecutable();}
+        public Object getThisObject(){return chain.getThisObject();}
+        public List<Object> getArgs(){return chain.getArgs();}
+        public Object getArg(int index){return chain.getArg(index);}
+        private Object forbidden(){throw new IllegalStateException("DEX observation cannot proceed");}
+        public Object proceed(){return forbidden();}
+        public Object proceed(Object[] args){return forbidden();}
+        public Object proceedWith(Object receiver){return forbidden();}
+        public Object proceedWith(Object receiver,Object[] args){return forbidden();}
+    }
+}

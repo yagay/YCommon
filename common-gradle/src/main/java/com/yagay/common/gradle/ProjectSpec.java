@@ -8,7 +8,7 @@ import java.util.*;
 public record ProjectSpec(String id, String version, String profile, Set<String> modules,
                           String entry, List<String> hosts, List<String> peers, boolean localeHost,
                           boolean generatedManifest) {
-    private static final Set<String> MODULES = Set.of("core","ui","hook","media","services","androidx","compose");
+    private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","media","services","androidx","compose");
     private static final Map<String,Set<String>> PROFILES = Map.of(
         "standard", Set.of("core","services"), "hook",Set.of("core","hook"),
         "automation", Set.of("core","services","androidx"), "media",Set.of("core","media","services"),
@@ -27,7 +27,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(eq<1||section.isEmpty())throw new IllegalArgumentException("Invalid YCommon descriptor line");
             String key=section+"."+line.substring(0,eq).strip();
             String value=line.substring(eq+1).strip();
-            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|media|services|androidx|compose)|plugin\\.(entry|hosts|peers|localeHost|generateManifest))")
+            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|media|services|androidx|compose)|plugin\\.(entry|hosts|peers|localeHost|generateManifest))")
                ||values.putIfAbsent(key,value)!=null)throw new IllegalArgumentException("Unknown/duplicate key: "+key);
         }
         String id=str(values,"project.id",null);
