@@ -82,3 +82,6 @@ javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YPlatformFoundation
 java -ea -cp "$OUT/core:$OUT" YPlatformFoundationTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YServiceDirectoryTest.java
 java -ea -cp "$OUT/core" YServiceDirectoryTest
+
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YInsetPolicyTest.java
+java -ea -cp "$OUT/core" YInsetPolicyTest

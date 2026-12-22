@@ -22,7 +22,7 @@ final class ManifestFragment {
         if(!s.entry().isEmpty()){
             provider(x,P+"YPluginStatusProvider","ycommon.plugin.status",true);
             provider(x,P+"YPluginEventProvider","ycommon.plugin.events",true);
-            x.append("<activity android:name=\"").append(P).append("YPluginSettingsActivity\" android:exported=\"true\" android:label=\"@string/yc_settings\" android:theme=\"@android:style/Theme.DeviceDefault\"/>");
+            x.append("<activity android:name=\"").append(P).append("YPluginSettingsActivity\" android:exported=\"true\" android:label=\"@string/yc_settings\" android:theme=\"@android:style/Theme.DeviceDefault.NoActionBar\"/>");
             x.append("<activity-alias android:name=\"${applicationId}.YCommonPluginEntry\" android:targetActivity=\"").append(s.entry()).append("\" android:exported=\"true\">");
             meta(x,"PLUGIN_ID",s.id()); meta(x,"PLUGIN_PROTOCOL","1");meta(x,"SDK_VERSION",s.version());meta(x,"CAPABILITIES","sdk-status,locale,events");if(!s.repository().isEmpty())meta(x,"REPOSITORY",s.repository());
             x.append("<intent-filter><action android:name=\"").append(K).append("PLUGIN_ENTRY\"/><category android:name=\"android.intent.category.DEFAULT\"/></intent-filter></activity-alias>");

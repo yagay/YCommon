@@ -26,3 +26,14 @@ assert 'addOnWindowFocusChangeListener(focus)' in bars and 'removeOnWindowFocusC
 assert 'maxOf(bars.bottom,ime.bottom)' in bars
 assert 'WindowInsetsCompat.Type.displayCutout()' in bars
 print('Common system bar ownership checks passed')
+
+repo=Path(__file__).resolve().parents[1]
+core=repo/'common-core/src/android/java/com/yagay/common/sdk/window'
+assert 'YWindowInsets.bind(content)' in (core/'YSafeActivity.java').read_text()
+assert 'WindowInsets.Type.displayCutout()' in (core/'YWindowInsets.java').read_text()
+assert 'WindowInsets.Type.ime()' in (core/'YWindowInsets.java').read_text()
+assert 'binding.original' in (core/'YWindowInsets.java').read_text()
+for template in ('managed-app','android-app'):
+    p=repo/'templates'/template/'app/src/main/java/com/yagay/template/MainActivity.java'
+    assert 'extends YSafeActivity' in p.read_text(),template
+print('Default safe Activity template contract passed')

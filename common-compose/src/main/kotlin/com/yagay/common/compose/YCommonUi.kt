@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -70,4 +72,14 @@ fun YLanguagePicker(choice: String, onSelect: (String) -> Unit) {
 fun YProgress(value: Float? = null, modifier: Modifier = Modifier) {
     if (value == null || !value.isFinite()) LinearProgressIndicator(modifier.fillMaxWidth())
     else LinearProgressIndicator(progress = { value.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
+}
+
+/** Safe content owner for Compose screens without a Scaffold/insets owner.
+ * For a custom Scaffold use its innerPadding instead of wrapping it a second time. */
+@Composable
+fun YSafeScreen(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
+) {
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize().safeDrawingPadding(), content = content)
 }

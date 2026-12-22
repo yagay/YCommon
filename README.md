@@ -1,4 +1,4 @@
-# YCommon 0.13.0
+# YCommon 0.13.1
 
 [通用 SDK 接入指南（不依赖 YSuite）](docs/FULL-SDK.md)
 
@@ -104,3 +104,7 @@ See [foundation contracts](docs/FOUNDATION.md) for typed persistent configuratio
 See [consumer integration](docs/INTEGRATION.md) for pinned source bootstrap, shared user-controlled settings, SDK evidence, process lease, storage and event adapters.
 
 [声明式接入与项目管理指南](docs/MANAGEMENT.md)
+
+## New application system bars
+Use the default [safe native Activity and Compose safe content](docs/WINDOW-INSETS.md).
+The managed and native app templates inherit the safe Activity automatically.

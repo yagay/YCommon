@@ -1,6 +1,6 @@
 package com.yagay.common.sdk.plugin;
 
-import android.app.Activity;
+import com.yagay.common.sdk.window.YSafeActivity;
 import android.content.Context;
 import android.os.*;
 import android.widget.*;
@@ -12,7 +12,7 @@ import com.yagay.common.sdk.diagnostic.YDiagnosticSnapshot;
 import java.util.*;
 
 /** User-driven local integration settings; exports no commands or data. */
-public final class YPluginSettingsActivity extends Activity {
+public final class YPluginSettingsActivity extends YSafeActivity {
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(YPluginRuntime.supported()?new YLocaleManager(base).wrap(base):base);}
     private String t(String name,String fallback){int id=getResources().getIdentifier(name,"string",getPackageName());return id==0?fallback:getString(id);}
     private int dp(int value){return (int)(getResources().getDisplayMetrics().density*value+0.5f);}
@@ -21,6 +21,7 @@ public final class YPluginSettingsActivity extends Activity {
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(20),dp(20),dp(20));
         ScrollView scroll=new ScrollView(this);scroll.addView(content);setContentView(scroll);
         setTitle("YCommon");
+        if(getActionBar()==null){TextView title=new TextView(this);title.setText("YCommon");title.setTextSize(22);content.addView(title);}
         if(!YPluginRuntime.supported()){TextView msg=new TextView(this);msg.setText("Android 10+");content.addView(msg);return;}
         YLocaleManager manager=new YLocaleManager(this);
         Switch managed=new Switch(this);managed.setText(t("yc_sync_language","Sync plugin language"));
