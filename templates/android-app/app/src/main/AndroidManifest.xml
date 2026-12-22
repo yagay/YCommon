@@ -13,7 +13,7 @@
         <activity android:name=".MainActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.PLUGIN_ID" android:value="yapp"/>
             <meta-data android:name="com.yagay.ycommon.PLUGIN_PROTOCOL" android:value="1"/>
-            <meta-data android:name="com.yagay.ycommon.SDK_VERSION" android:value="0.12.0"/>
+            <meta-data android:name="com.yagay.ycommon.SDK_VERSION" android:value="0.12.1"/>
             <meta-data android:name="com.yagay.ycommon.CAPABILITIES" android:value="locale,status"/>
             <intent-filter>
                 <action android:name="com.yagay.ycommon.PLUGIN_ENTRY"/>

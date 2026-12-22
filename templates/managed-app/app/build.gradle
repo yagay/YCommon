@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application' version '9.2.1'
-    id 'com.yagay.ycommon.android' version '0.12.0'
+    id 'com.yagay.ycommon.android' version '0.12.1'
 }
 android {
     namespace 'com.yagay.template'

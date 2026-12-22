@@ -27,6 +27,9 @@ public final class YPluginRegistry {
         pm = this.context.getPackageManager();
     }
 
+    /** Automatic discovery of installed same-signed declared plugins. No fixed project catalog. */
+    public List<Plugin> discover(){return discover(Collections.emptyList());}
+
     /** Worker-thread operation. Known package catalog is explicit; unknown entries require the same signer. */
     public List<Plugin> discover(Collection<Candidate> catalog) {
         Map<String, Candidate> candidates = new LinkedHashMap<>();
@@ -178,6 +181,41 @@ public final class YPluginRegistry {
                 p.installed()&&sameSigner(p.candidate().packageName()),r.minApi(),r.maxApi(),r.requires(),r.conflicts()));
         }
         return YPluginPlan.resolve(entries,enabled,android.os.Build.VERSION.SDK_INT);
+    }
+
+    /** Automatically plan discovered declarations. No project list; does not enable/start any APK. */
+    public YPluginPlan.Result planDiscovered(){
+        List<Plugin> plugins=discover();
+        List<YPluginPlan.Entry> entries=new ArrayList<>();
+        Set<String> selected=new HashSet<>();
+        for(Plugin plugin:plugins){
+            String id=plugin.candidate().id();selected.add(id);
+            boolean compatible=plugin.support()==YPluginProtocol.Support.COMPATIBLE;
+            int min=29,max=1000;Set<String> requires=Collections.emptySet(),conflicts=Collections.emptySet();
+            try{
+                if(compatible&&plugin.entry()!=null){
+                    var info=pm.getActivityInfo(plugin.entry(),PackageManager.GET_META_DATA);
+                    min=Math.max(29,info.applicationInfo.minSdkVersion);
+                    Bundle meta=info.metaData;
+                    if(meta!=null){
+                        min=Math.max(min,meta.getInt("com.yagay.ycommon.MIN_API",29));
+                        max=meta.getInt("com.yagay.ycommon.MAX_API",1000);
+                        requires=declarationIds(meta.getString("com.yagay.ycommon.REQUIRES",""));
+                        conflicts=declarationIds(meta.getString("com.yagay.ycommon.CONFLICTS",""));
+                    }
+                    if(max<min||max>1000||min>1000)throw new IllegalArgumentException("API range");
+                }
+            }catch(PackageManager.NameNotFoundException|RuntimeException invalid){compatible=false;min=29;max=1000;requires=Collections.emptySet();conflicts=Collections.emptySet();}
+            entries.add(new YPluginPlan.Entry(id,plugin.installed(),compatible,plugin.installed()&&sameSigner(plugin.candidate().packageName()),min,max,requires,conflicts));
+        }
+        return YPluginPlan.resolve(entries,selected,android.os.Build.VERSION.SDK_INT);
+    }
+    private static Set<String> declarationIds(String raw){
+        if(raw.isEmpty())return Collections.emptySet();
+        if(raw.length()>4096)throw new IllegalArgumentException("requirements limit");
+        Set<String> ids=new TreeSet<>();
+        for(String id:raw.split(",",-1))if(!YPluginProtocol.validId(id)||!ids.add(id)||ids.size()>64)throw new IllegalArgumentException("requirements");
+        return ids;
     }
 
 }

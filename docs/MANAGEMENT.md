@@ -148,3 +148,21 @@ reusable workflow 继续从精确 commit 构建；不自动升级下游 repo。
 - **跨应用通信**：YPeerEvents.discover 只发现显式包列表的同签名事件端点，不启动应用。
   poll 复用 YPluginEventProvider 的显式用户授权、签名校验和有界事件序列；
   回调成功后推进游标，检测会话变化和历史缺口。是通知拉取，不是远程命令通道。
+
+### 无项目名单的直接调用与发现
+
+所有 Common 公开 API 均可直接调用，不依赖 Y 项目名单、项目包名或业务模块清单。
+对于同进程模块之间的服务依赖，发布方使用 `runtime.services().publish(moduleId, Contract.class, implementation)`
+并保存租约；调用方仅凭公开接口 `runtime.services().require(Contract.class)` 或
+`invoke(Contract.class, callback)` 调用，不需要任何调用方白名单。
+重复契约拒绝覆盖；模块失败、停用、关闭时撤销以模块 ID 注册的服务，
+已有调用可能结束，调用方不应跨生命周期保留实例。
+对于 APK 内自声明的 SDK Module，生成的集成入口默认从本 APK 发现模块；手动初始化时也可调用 `Options.discoverModules(appClassLoader)`，
+使用 META-INF/services/com.yagay.common.sdk.YCommon$Module 注册实现（打包时合并服务描述文件）。
+不扫描外部 APK 或加载外部代码。
+
+`YPluginRegistry.discover()`、`planDiscovered()` 和 `YPeerEvents.discover(context)` 默认依据
+各 APK 的 PLUGIN_ENTRY 清单声明自动发现，不再要求宿主维护项目名单。
+插件也可在入口声明 REQUIRES、CONFLICTS（逗号分隔的实际依赖 ID）和 MIN_API/MAX_API。
+旧的显式目录接口只保留兼容和未安装项目展示用途。
+跨 APK 仍需系统允许的包可见性、同签名验证与现有用户授权；不把开放的本地 API 误作无认证 IPC。

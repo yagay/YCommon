@@ -12,7 +12,7 @@ final class ManifestFragment {
         StringBuilder x=new StringBuilder("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.yagay.common.integration.generated\">\n<queries>");
         for(String p:s.hosts())x.append("<package android:name=\"").append(p).append("\"/>");
         for(String p:s.peers())if(!s.hosts().contains(p))x.append("<package android:name=\"").append(p).append("\"/>");
-        if(s.localeHost())x.append("<intent><action android:name=\"").append(K).append("PLUGIN_ENTRY\"/></intent>");
+        x.append("<intent><action android:name=\"").append(K).append("PLUGIN_ENTRY\"/></intent>");
         x.append("</queries><application>");
         meta(x,"HOST_PACKAGES",String.join(",",s.hosts()));meta(x,"EVENT_PEERS",String.join(",",s.peers()));
         meta(x,"LOCALE_HOST",Boolean.toString(s.localeHost()));meta(x,"PROJECT_ID",s.id());

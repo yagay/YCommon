@@ -40,6 +40,18 @@ public final class YCommon implements AutoCloseable {
         /** Explicit user/owner-selected startup safe mode. Does not infer a crash from process death. */
         public Options disableModule(String moduleId) { disabled.add(id(moduleId)); return this; }
         public Options module(Module module) { modules.add(Objects.requireNonNull(module)); return this; }
+        /** Discover providers declared in the consumer APK META-INF/services. No hardcoded module list. */
+        public Options discoverModules(ClassLoader loader){
+            Objects.requireNonNull(loader);
+            List<Module> discovered=new ArrayList<>();
+            try{
+                for(Module module:ServiceLoader.load(Module.class,loader)){
+                    if(discovered.size()>=256)throw new IllegalStateException("module discovery limit");
+                    discovered.add(module);
+                }
+            }catch(ServiceConfigurationError invalid){throw new IllegalStateException("invalid packaged module provider",invalid);}
+            modules.addAll(discovered);return this;
+        }
         public Options config(long revision, Map<String, ?> values) {
             if (revision < 0) throw new IllegalArgumentException("negative revision");
             config = new Config(revision, new CommonEarlyConfig(values)); return this;
@@ -48,6 +60,7 @@ public final class YCommon implements AutoCloseable {
 
     private final String projectId, processName;
     private final CommonProcessLog log;
+    private final YServiceDirectory services=new YServiceDirectory();
     private final File directory;
     private final List<Entry> order;
     private final Set<String> startupDisabled;
@@ -109,6 +122,7 @@ public final class YCommon implements AutoCloseable {
                     status(entry, ModuleState.ACTIVE, "");
                 } catch (Exception | LinkageError failure) {
                     if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+                    services.releaseOwner(entry.id());
                     status(entry, ModuleState.FAILED, failure.getClass().getName());
                     log.record(6, "sdk.module.start_failed " + entry.id(), failure);
                 }
@@ -124,6 +138,7 @@ public final class YCommon implements AutoCloseable {
     }
 
     public Config config() { return config; }
+    public YServiceDirectory services(){return services;}
     public State state() { return state; }
     public void log(int level, String safeMessage, Throwable error) { log.record(level, safeMessage, error); }
     /** Worker-thread operation; reports whether accepted records before the barrier reached the writer. */
@@ -196,6 +211,7 @@ public final class YCommon implements AutoCloseable {
     }
 
     private void release(Entry entry) {
+        services.releaseOwner(entry.id());
         AutoCloseable resource = ownership.remove(entry.id());
         if (resource == null) return;
         try { resource.close(); }
@@ -217,6 +233,7 @@ public final class YCommon implements AutoCloseable {
                 }
             }
         } finally {
+            services.close();
             log.record(4, "sdk.closed", null);
             log.close(); state = State.CLOSED;
         }

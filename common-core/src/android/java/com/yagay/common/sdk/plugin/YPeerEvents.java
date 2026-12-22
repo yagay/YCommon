@@ -20,6 +20,13 @@ public final class YPeerEvents {
         this.context=Objects.requireNonNull(context.getApplicationContext());this.owner=owner;
     }
     /** Does not start apps. AVAILABLE denotes a matching exported endpoint, not remote authorization. */
+    /** Discover peers from their own plugin declarations; no manually maintained package list. */
+    public static List<Peer> discover(Context context){
+        Set<String> packages=new TreeSet<>();
+        for(var plugin:new YPluginRegistry(context).discover())
+            if(plugin.installed()&&plugin.support()==YPluginProtocol.Support.COMPATIBLE)packages.add(plugin.candidate().packageName());
+        return discover(context,packages);
+    }
     public static List<Peer> discover(Context context,Collection<String> packages){
         if(packages.size()>128)throw new IllegalArgumentException("peer limit");
         PackageManager pm=context.getPackageManager();List<Peer> peers=new ArrayList<>();
