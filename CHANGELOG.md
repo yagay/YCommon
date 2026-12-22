@@ -1,3 +1,10 @@
+# 0.10.0 — 声明式接入及开发管理
+
+- 发布独立 Gradle 构建插件、严格的项目描述文件、按需依赖模式、可选 manifest-only AAR 和 Doctor。
+- 补充运行时项目标识、显式初始化选项、Hook 实际安装证据与状态快照、诊断贡献者和语言状态桥。
+- 管理目录/本地分支检查工具，Maven SDK ZIP 同时发布构建插件和 SHA256。
+- 保留既有源码及 Maven 接入模式；所有业务应用仍独立，不自动升级下游分支。
+
 # 0.9.0 — 通用 SDK 独立基础设施
 
 - 增加可选 AndroidX（DataStore、Room、WorkManager）与 Compose 模块。

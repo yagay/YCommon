@@ -24,11 +24,13 @@ public final class YPluginRuntime {
     public static Context wrap(Context base){
         return supported()&&Build.VERSION.SDK_INT<33&&managesLanguage(base)?new YLocaleManager(base).wrap(base):base;
     }
-    public static void start(Application app){
+    public static void start(Application app){ start(app,null); }
+    /** Explicit Application initializer may supply existing SDK modules before deferred provider startup. */
+    public static void start(Application app,YCommon.Options options){
         if(!supported()||!app.getPackageName().equals(Application.getProcessName())||!STARTED.compareAndSet(false,true))return;
         try {
             try{YCommonAndroid.get();}catch(IllegalStateException noRuntime){
-                YCommonAndroid.init(app,new YCommon.Options(app.getPackageName().length()<=100?app.getPackageName():"integration"));
+                YCommonAndroid.init(app,options!=null?options:new YCommon.Options(projectId(app)));
             }
             YCommonAndroid.get().log(4,"integration.initialized",null);
         }catch(RuntimeException|LinkageError failure){STARTED.set(false);android.util.Log.w("YCommon","Integration initialization unavailable",failure);return;}
@@ -42,6 +44,14 @@ public final class YPluginRuntime {
             public void onActivityDestroyed(Activity a){}
         });
         refresh(app);
+    }
+    private static String projectId(Application app){
+        try{
+            var info=app.getPackageManager().getApplicationInfo(app.getPackageName(),android.content.pm.PackageManager.GET_META_DATA);
+            String id=info.metaData==null?null:info.metaData.getString("com.yagay.ycommon.PROJECT_ID");
+            if(YPluginProtocol.validId(id))return id;
+        }catch(Exception ignored){}
+        return app.getPackageName().length()<=100?app.getPackageName():"integration";
     }
     /** Pull only when explicit language management is enabled. No host-side unsolicited push. */
     public static void refresh(Context context){

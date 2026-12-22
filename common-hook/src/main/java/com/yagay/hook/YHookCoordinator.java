@@ -37,10 +37,24 @@ public final class YHookCoordinator {
         List<Evidence> result=new ArrayList<>();for(Lease l:claims.values())result.add(l.evidence());
         result.sort(Comparator.comparingInt(e->e.claim().priority()));return Collections.unmodifiableList(result);
     }
+    /** Framework adapter calls markInstalled only after actual installation; reserving a claim is not evidence. */
+    public record RuntimeEvidence(int installed,int observed,int failed) {}
+    public synchronized RuntimeEvidence runtimeEvidence(){
+        int installed=0,observed=0,failed=0;
+        for(Lease l:claims.values()){
+            Evidence e=l.evidence();
+            if(l.installed.get()){installed++;if(e.calls()>e.errors())observed++;}
+            if(e.isolated()||e.errors()>0)failed++;
+        }
+        return new RuntimeEvidence(installed,observed,failed);
+    }
     public final class Lease implements AutoCloseable {
         private final Claim claim;
         private final FailureFuse fuse;
         private final AtomicBoolean active=new AtomicBoolean(true);
+        private final AtomicBoolean installed=new AtomicBoolean(false);
+        /** Explicit framework installation acknowledgement. */
+        public void markInstalled(){if(!active.get())throw new IllegalStateException("closed lease");installed.set(true);}
         private long calls,errors,maxNanos;
         private Lease(Claim claim,int threshold){this.claim=claim;fuse=new FailureFuse(threshold);}
         /** Guard only module-owned work, never wrap an original target method or framework chain here.

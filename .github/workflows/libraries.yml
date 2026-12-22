@@ -47,6 +47,15 @@ jobs:
           bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
           python3 common-build/check_sdk.py
           bash gradlew -p common-build :androidx:testDebugUnitTest --stacktrace
+      - name: Build and publish Gradle integration plugin
+        run: bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Test managed application (generated manifest, Doctor and Maven plugin)
+        run: |
+          bash gradlew -p templates/managed-app :app:ycommonDoctor :app:assembleDebug --stacktrace
+          APK=templates/managed-app/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > /tmp/yc-manifest.txt
+          grep -F 'com.yagay.ycommon.PLUGIN_ENTRY' /tmp/yc-manifest.txt
+          grep -F 'com.yagay.common.sdk.plugin.YPluginRuntimeProvider' /tmp/yc-manifest.txt
       - name: Build template against published Maven artifacts
         run: |
           bash gradlew -p templates/android-app :app:assembleDebug --stacktrace
@@ -55,10 +64,14 @@ jobs:
         run: |
           cd common-build/build/sdk-repository
           zip -qr ../YCommon-sdk-maven.zip .
+          cd ..
+          sha256sum YCommon-sdk-maven.zip > YCommon-sdk-maven.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: YCommon-sdk-maven
-          path: common-build/build/YCommon-sdk-maven.zip
+          path: |
+            common-build/build/YCommon-sdk-maven.zip
+            common-build/build/YCommon-sdk-maven.zip.sha256
           if-no-files-found: error
   android29:
     runs-on: ubuntu-24.04
@@ -117,4 +130,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "YCommon $VERSION" --notes-file CHANGELOG.md \
             artifacts/common-build/ui/build/outputs/aar/ui-release.aar \
             artifacts/common-build/hook/build/outputs/aar/hook-release.aar \
-            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json sdk-artifacts/YCommon-sdk-maven.zip
+            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json sdk-artifacts/YCommon-sdk-maven.zip sdk-artifacts/YCommon-sdk-maven.zip.sha256

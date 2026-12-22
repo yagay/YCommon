@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "projects": [
+    {
+      "repository": "yagay/ChromeX",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/ListCleaner",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/NeXtep",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/Xhongguo",
+      "branch": "rewrite",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/Y115",
+      "branch": "main",
+      "profile": "media"
+    },
+    {
+      "repository": "yagay/YAuto",
+      "branch": "main",
+      "profile": "automation"
+    },
+    {
+      "repository": "yagay/YBrowser",
+      "branch": "main",
+      "profile": "standard"
+    },
+    {
+      "repository": "yagay/YClipboard",
+      "branch": "main",
+      "profile": "expo"
+    },
+    {
+      "repository": "yagay/YDouyin",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/YEdge",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/YFloat",
+      "branch": "main",
+      "profile": "automation"
+    },
+    {
+      "repository": "yagay/YJavDB",
+      "branch": "main",
+      "profile": "standard"
+    },
+    {
+      "repository": "yagay/YNFC",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/YProjectJAV",
+      "branch": "main",
+      "profile": "standard"
+    },
+    {
+      "repository": "yagay/YSpace",
+      "branch": "main",
+      "profile": "standard"
+    },
+    {
+      "repository": "yagay/YToutiao",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/YagaYHub",
+      "branch": "main",
+      "profile": "standard"
+    },
+    {
+      "repository": "yagay/hongguo-android",
+      "branch": "rewrite",
+      "profile": "media"
+    },
+    {
+      "repository": "yagay/kaixinguo-android",
+      "branch": "main",
+      "profile": "media"
+    },
+    {
+      "repository": "yagay/YSuite",
+      "branch": "main",
+      "profile": "host"
+    },
+    {
+      "repository": "yagay/Y115",
+      "branch": "rewrite",
+      "profile": "media"
+    },
+    {
+      "repository": "yagay/Xhongguo",
+      "branch": "main",
+      "profile": "hook"
+    },
+    {
+      "repository": "yagay/hongguo-android",
+      "branch": "main",
+      "profile": "media"
+    }
+  ]
+}

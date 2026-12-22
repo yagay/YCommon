@@ -1,0 +1,32 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+}
+group = 'com.yagay.ycommon'
+version = new groovy.json.JsonSlurper().parse(file('../common-version.json')).version
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+gradlePlugin {
+    plugins {
+        ycommonAndroid {
+            id = 'com.yagay.ycommon.android'
+            implementationClass = 'com.yagay.common.gradle.YCommonAndroidPlugin'
+        }
+    }
+}
+tasks.named('processResources') {
+    inputs.property('sdkVersion', project.version.toString())
+    doLast { file("$destinationDir/ycommon-plugin.version").text = project.version.toString() }
+}
+tasks.named('test') { enabled = false } // JavaExec contract checks; no JUnit dependency
+tasks.named('jar') { manifest { attributes('Implementation-Version': project.version) } }
+publishing.repositories.maven {
+    name = 'sdkLocal'
+    url = file('../common-build/build/sdk-repository')
+}
+tasks.register('contractTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.yagay.common.gradle.ContractTest'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn contractTest }

@@ -1,4 +1,4 @@
-# YCommon 0.9.0
+# YCommon 0.10.0
 
 [通用 SDK 接入指南（不依赖 YSuite）](docs/FULL-SDK.md)
 
@@ -102,3 +102,5 @@ See [foundation contracts](docs/FOUNDATION.md) for typed persistent configuratio
 
 ## Integration SDK 0.8
 See [consumer integration](docs/INTEGRATION.md) for pinned source bootstrap, shared user-controlled settings, SDK evidence, process lease, storage and event adapters.
+
+[声明式接入与项目管理指南](docs/MANAGEMENT.md)

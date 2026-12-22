@@ -69,6 +69,7 @@ jobs:
       - name: Publish pinned SDK
         run: |
           gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          bash ycommon/gradlew -p ycommon/common-gradle publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Assemble consumer
         env:
           PROJECT: ${{ inputs.project_dir }}

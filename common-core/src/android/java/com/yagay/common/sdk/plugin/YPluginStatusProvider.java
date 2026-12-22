@@ -18,6 +18,10 @@ public final class YPluginStatusProvider extends ContentProvider {
             .putInt("registered",status.registeredHooks()).putInt("observed",status.observedHooks())
             .putInt("errors",status.errors()).apply();
     }
+    /** Caller owns the app process and decides when to persist; never write preferences on every Hook callback. */
+    public static void publish(Context context,YPluginStatusTracker tracker) {
+        publish(context,tracker.snapshot());
+    }
     @Override public boolean onCreate() { return true; }
     @Override public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();

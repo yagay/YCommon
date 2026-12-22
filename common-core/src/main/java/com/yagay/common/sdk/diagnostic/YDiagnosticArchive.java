@@ -12,12 +12,17 @@ public final class YDiagnosticArchive {
     private YDiagnosticArchive() {}
     public static void write(OutputStream output, YCommon runtime, YPerformance performance, long flushMillis)
         throws IOException {
+        write(output,runtime,performance,flushMillis,null);
+    }
+    /** Optional owner-registered metrics; existing archive format and method remain compatible. */
+    public static void write(OutputStream output,YCommon runtime,YPerformance performance,long flushMillis,YDiagnosticContributors contributors)throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(Objects.requireNonNull(output))) {
             Objects.requireNonNull(runtime);
             if (flushMillis < 0 || flushMillis > 5000) throw new IllegalArgumentException("flush timeout");
             boolean flushed = runtime.flushLogs(flushMillis);
             Map<String,String> status = new TreeMap<>(YDiagnosticSnapshot.collect(runtime, performance));
             status.put("export.localFlushConfirmed", Boolean.toString(flushed));
+            if(contributors!=null)status.putAll(contributors.collect(2000));
             StringBuilder report = new StringBuilder();
             status.forEach((key,value) -> report.append(key).append('=').append(value).append('\n'));
             entry(zip, "status.txt", report.toString());

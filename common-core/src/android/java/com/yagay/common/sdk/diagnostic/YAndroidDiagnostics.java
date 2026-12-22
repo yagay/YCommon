@@ -15,9 +15,12 @@ public final class YAndroidDiagnostics {
     }
     public static void writeExport(Context context, Uri destination, YCommon runtime, YPerformance performance)
         throws IOException {
+        writeExport(context,destination,runtime,performance,null);
+    }
+    public static void writeExport(Context context,Uri destination,YCommon runtime,YPerformance performance,YDiagnosticContributors contributors)throws IOException {
         if (destination == null || !"content".equals(destination.getScheme())) throw new IllegalArgumentException("document URI");
         OutputStream out = context.getContentResolver().openOutputStream(destination, "wt");
         if (out == null) throw new IOException("document unavailable");
-        YDiagnosticArchive.write(out, runtime, performance, 3000);
+        YDiagnosticArchive.write(out, runtime, performance, 3000,contributors);
     }
 }

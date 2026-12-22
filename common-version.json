@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
+  "version": "0.10.0",
   "apiMajor": 0,
   "compileSdk": 37,
   "minSdk": 29,
@@ -22,5 +22,9 @@
     "common-androidx",
     "common-compose",
     "common-bom"
-  ]
+  ],
+  "buildPlugin": {
+    "id": "com.yagay.ycommon.android",
+    "artifact": "com.yagay.ycommon:common-gradle"
+  }
 }

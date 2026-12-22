@@ -1,0 +1,19 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'com.yagay.ycommon.android' version '0.10.0'
+}
+android {
+    namespace 'com.yagay.template'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId 'com.yagay.template'
+        minSdk 29
+        targetSdk 37
+        versionCode 1
+        versionName '1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

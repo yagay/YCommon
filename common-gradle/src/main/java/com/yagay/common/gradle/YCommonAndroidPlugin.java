@@ -1,0 +1,82 @@
+package com.yagay.common.gradle;
+
+import org.gradle.api.*;
+import org.gradle.api.artifacts.*;
+import java.io.File;
+import java.lang.reflect.Method;
+import java.nio.file.*;
+import java.util.*;
+
+/** Build-only plugin. Consumer keeps its own AGP, Kotlin and repository configuration. */
+public final class YCommonAndroidPlugin implements Plugin<Project> {
+    @Override public void apply(Project project){
+        project.getPluginManager().withPlugin("com.android.application", ignored -> configure(project));
+        project.afterEvaluate(p->{if(!p.getPlugins().hasPlugin("com.android.application"))throw new GradleException("YCommon requires Android application plugin");});
+    }
+    private void configure(Project p){
+        final String ownVersion;
+        try(var version=YCommonAndroidPlugin.class.getResourceAsStream("/ycommon-plugin.version")){
+            if(version==null)throw new GradleException("Unversioned YCommon plugin; use published artifact");
+            ownVersion=new String(version.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
+        }catch(java.io.IOException e){throw new GradleException("Cannot read plugin version",e);}
+        File descriptor=p.file("ycommon.toml");
+        if(!descriptor.isFile())descriptor=p.getRootProject().file("ycommon.toml");
+        if(!descriptor.isFile())descriptor=p.getRootProject().file("../ycommon.toml");
+        final ProjectSpec spec;
+        try{spec=ProjectSpec.read(descriptor.toPath(),ownVersion);}
+        catch(Exception e){throw new GradleException("Cannot read ycommon.toml",e);}
+        String group="com.yagay.ycommon:";
+        p.getDependencies().add("implementation",p.getDependencies().platform(group+"common-bom:"+spec.version()));
+        for(String m:spec.modules())p.getDependencies().add("implementation",group+"common-"+m+":"+spec.version());
+        if(spec.generatedManifest()){
+            final File sourceManifest=p.file("src/main/AndroidManifest.xml");
+            final File aar=p.getLayout().getBuildDirectory().file("generated/ycommon/integration.aar").get().getAsFile();
+            var generate=p.getTasks().register("generateYCommonManifest",t->{
+                t.getInputs().property("manifest",ManifestFragment.xml(spec));t.getInputs().file(sourceManifest);
+                t.getOutputs().file(aar);
+                t.doLast(task->{try{
+                    String raw=Files.readString(sourceManifest.toPath());
+                    if(raw.contains("com.yagay.ycommon.PLUGIN_ENTRY")||raw.contains("YPluginRuntimeProvider")||raw.contains("YPluginStatusProvider")||raw.contains("com.yagay.ycommon.HOST_PACKAGES"))
+                        throw new GradleException("Existing manual YCommon manifest; use generateManifest=false or remove manual declarations");
+                    ManifestFragment.write(aar.toPath(),spec);
+                }catch(java.io.IOException e){throw new GradleException("Manifest generation failed",e);}});
+            });
+            p.getDependencies().add("implementation",p.files(aar).builtBy(generate));
+        }
+        p.getTasks().register("ycommonDoctor", t->{
+            t.setGroup("verification");t.setDescription("Check declared SDK and resolved runtime modules");
+            t.doLast(task->{
+                inspectAndroid(p);
+                if(p.getRootProject().file("gradle/ycommon-runtime.gradle").isFile()||p.getRootProject().file("common-independent.lock.json").isFile())
+                    throw new GradleException("Legacy source loader present; remove old wiring before using Maven plugin");
+                int variants=0;
+                for(Configuration c:p.getConfigurations())if(c.isCanBeResolved()&&c.getName().endsWith("RuntimeClasspath")){
+                    variants++;
+                    Set<String> resolved=new TreeSet<>();
+                    c.getIncoming().getResolutionResult().getAllComponents().forEach(component->{
+                        var m=component.getModuleVersion();
+                        if(m!=null&&m.getGroup().equals("com.yagay.ycommon")){
+                            if(!m.getVersion().equals(spec.version()))throw new GradleException("YCommon version drift: "+m);
+                            resolved.add(m.getName());
+                        }
+                    });
+                    for(String m:spec.modules())if(!resolved.contains("common-"+m))throw new GradleException("Missing module "+m+" in "+c.getName());
+                }
+                if(variants==0)throw new GradleException("No Android runtime classpath");
+                p.getLogger().lifecycle("YCommon doctor: {} SDK {} modules {} variants {}",spec.id(),spec.version(),spec.modules(),variants);
+            });
+        });
+    }
+    private static Object call(Object target,String name)throws ReflectiveOperationException{
+        Method m=target.getClass().getMethod(name);return m.invoke(target);
+    }
+    private static void inspectAndroid(Project p){
+        try{
+            Object android=p.getExtensions().getByName("android");
+            Object min=call(call(android,"getDefaultConfig"),"getMinSdk");
+            if(!(min instanceof Number)||((Number)min).intValue()<29)throw new GradleException("YCommon requires minSdk >= 29 (do not silently raise it)");
+            Object compile=call(android,"getCompileSdk");
+            if(!(compile instanceof Number)||((Number)compile).intValue()<37)throw new GradleException("YCommon standard toolchain requires compileSdk >= 37");
+        }catch(ReflectiveOperationException e){throw new GradleException("Unsupported AGP DSL; review minSdk/compileSdk manually",e);}
+    }
+}
