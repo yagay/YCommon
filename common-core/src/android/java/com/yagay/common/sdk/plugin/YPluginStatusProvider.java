@@ -22,7 +22,7 @@ public final class YPluginStatusProvider extends ContentProvider {
     @Override public Bundle call(String method, String arg, Bundle extras) {
         Context context = getContext();
         String caller = getCallingPackage();
-        if (context == null || !YPluginProtocol.hostPackage(caller)
+        if (context == null || !YAndroidPluginPolicy.read(context).acceptsHost(caller)
                 || context.getPackageManager().checkSignatures(Binder.getCallingUid(), Process.myUid()) != PackageManager.SIGNATURE_MATCH)
             throw new SecurityException("unauthorized plugin status caller");
         if(YPluginProtocol.GET_SDK_STATUS.equals(method)&&arg==null&&extras==null){

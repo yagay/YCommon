@@ -38,7 +38,7 @@ public final class YEventBus implements AutoCloseable {
     public synchronized Batch since(long cursor){
         if(cursor<0)throw new IllegalArgumentException("cursor");
         List<Event> events=new ArrayList<>();for(Event e:history)if(e.sequence()>cursor)events.add(e);
-        boolean gap=!history.isEmpty()&&cursor<history.getFirst().sequence()-1;
+        boolean gap=cursor>sequence||(!history.isEmpty()&&cursor<history.getFirst().sequence()-1);
         return new Batch(Collections.unmodifiableList(events),sequence,gap);
     }
     @Override public synchronized void close(){closed=true;subscribers.clear();history.clear();}

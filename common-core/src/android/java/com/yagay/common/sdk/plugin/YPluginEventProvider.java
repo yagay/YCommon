@@ -20,9 +20,22 @@ public final class YPluginEventProvider extends ContentProvider {
     public record Event(long sequence,String topic,String code,long at){}
     public record Batch(String session,long latest,boolean gap,List<Event> events){}
     /** The app owner must explicitly choose the permitted recipients. No automatic peer authorization. */
-    public static void allowPeer(Context owner,String pkg,boolean allowed){
+    public static synchronized void allowPeer(Context owner,String pkg,boolean allowed){
         if(!YPluginProtocol.validPackage(pkg))throw new IllegalArgumentException("package");
-        owner.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putBoolean(pkg,allowed).apply();
+        var prefs=owner.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+        if(allowed){
+            if(owner.getPackageManager().checkSignatures(pkg,owner.getPackageName())!=PackageManager.SIGNATURE_MATCH)
+                throw new SecurityException("peer signature mismatch");
+            if(!prefs.getBoolean(pkg,false)&&allowedPeers(owner).size()>=128)throw new IllegalStateException("peer limit");
+            prefs.edit().putBoolean(pkg,true).apply();
+        }else prefs.edit().remove(pkg).apply();
+    }
+    public static Set<String> allowedPeers(Context owner){
+        Set<String> peers=new TreeSet<>();
+        for(var e:owner.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getAll().entrySet()){
+            if(Boolean.TRUE.equals(e.getValue())&&YPluginProtocol.validPackage(e.getKey()))peers.add(e.getKey());
+        }
+        return Collections.unmodifiableSet(peers);
     }
     public static boolean peerAllowed(Context owner,String pkg){
         if(!YPluginProtocol.validPackage(pkg))return false;

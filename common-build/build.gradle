@@ -1,12 +1,13 @@
 plugins {
     id 'com.android.library' version '9.2.1' apply false
     id 'com.android.application' version '9.2.1' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.20' apply false
 }
 
 def sdkVersion = new groovy.json.JsonSlurper().parse(file('../common-version.json')).version
 ext.coreSourcePaths = new groovy.json.JsonSlurper().parse(file('core-sources.json'))
 def sdkArtifacts = [core: 'common-core', ui: 'common-ui', 'sdk-hook': 'common-hook',
-                    media: 'common-media', services: 'common-services', bom: 'common-bom']
+                    media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', bom: 'common-bom']
 allprojects {
     group = 'com.yagay.ycommon'
     version = sdkVersion

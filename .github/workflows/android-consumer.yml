@@ -68,7 +68,7 @@ jobs:
           "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Publish pinned SDK
         run: |
-          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Assemble consumer
         env:
           PROJECT: ${{ inputs.project_dir }}

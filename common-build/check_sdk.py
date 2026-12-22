@@ -23,7 +23,7 @@ for artifact in artifacts:
     if artifact == "common-bom":
         assert deps(pom, "m:dependencyManagement/m:dependencies/m:dependency") == set(artifacts) - {artifact}
         continue
-    expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services"} else set()
+    expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services", "common-androidx", "common-compose"} else set()
     assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
     with zipfile.ZipFile(directory / f"{artifact}-{v}.aar") as aar:
         with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
@@ -38,6 +38,13 @@ for name, owner in {
     "com/yagay/common/sdk/config/YConfigStore.class": "common-core",
     "com/yagay/common/sdk/plugin/YPluginEventProvider.class": "common-core",
     "com/yagay/common/sdk/events/YEventBus.class": "common-core",
+    "com/yagay/common/sdk/concurrent/YTaskScope.class": "common-core",
+    "com/yagay/common/sdk/diagnostic/YDiagnosticArchive.class": "common-core",
+    "com/yagay/common/services/YHttpClient.class": "common-services",
+    "com/yagay/common/services/YAndroidSecretBox.class": "common-services",
+    "com/yagay/common/androidx/YDataStoreConfig.class": "common-androidx",
+    "com/yagay/common/androidx/YWorkScheduler.class": "common-androidx",
+    "com/yagay/common/compose/YCommonUiKt.class": "common-compose",
     "com/yagay/hook/YHookCoordinator.class": "common-hook",
     "com/yagay/common/services/YDataMigration.class": "common-services",
     "com/yagay/hook/CommonProcessLog.class": "common-core",

@@ -7,6 +7,7 @@ import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
+import com.yagay.common.sdk.plugin.YAndroidPluginPolicy;
 
 /** Host policy is read-only across APKs; transport is an explicit same-signer pull. */
 public final class YLocaleBridge {
@@ -14,7 +15,7 @@ public final class YLocaleBridge {
     private static final String PREFS = "ycommon_locale_host_v1";
     private YLocaleBridge() {}
     private static SharedPreferences prefs(Context c) {
-        if (!YPluginProtocol.hostPackage(c.getPackageName())) throw new SecurityException("not locale host");
+        if (!YAndroidPluginPolicy.read(c).localeHost()) throw new SecurityException("not locale host");
         return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
     }
     public static boolean enabled(Context host) { return prefs(host).getBoolean("enabled",true); }
@@ -39,7 +40,7 @@ public final class YLocaleBridge {
     public static boolean refresh(Context plugin) {
         YLocaleManager manager=new YLocaleManager(plugin);
         PackageManager pm=plugin.getPackageManager();
-        for (String host:new String[]{YPluginProtocol.HOST,YPluginProtocol.PREVIEW_HOST}) {
+        for (String host:YAndroidPluginPolicy.read(plugin).hosts()) {
             if (host.equals(plugin.getPackageName())) continue;
             String authority=host+SUFFIX;
             try {

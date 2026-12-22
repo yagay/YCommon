@@ -12,3 +12,7 @@ include ':ui', ':hook'
 include ':compat-smoke'
 
 include ':core', ':sdk-hook', ':media', ':services', ':bom'
+
+include ':androidx', ':compose'
+project(':androidx').projectDir = file('../common-androidx')
+project(':compose').projectDir = file('../common-compose')

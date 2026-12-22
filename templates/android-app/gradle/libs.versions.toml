@@ -1,6 +1,6 @@
 [versions]
 agp = "9.2.1"
-ycommon = "0.8.0"
+ycommon = "0.9.0"
 
 [libraries]
 ycommon-bom = { module = "com.yagay.ycommon:common-bom", version.ref = "ycommon" }
@@ -9,6 +9,9 @@ ycommon-ui = { module = "com.yagay.ycommon:common-ui" }
 ycommon-hook = { module = "com.yagay.ycommon:common-hook" }
 ycommon-services = { module = "com.yagay.ycommon:common-services" }
 ycommon-media = { module = "com.yagay.ycommon:common-media" }
+
+ycommon-androidx = { module = "com.yagay.ycommon:common-androidx" }
+ycommon-compose = { module = "com.yagay.ycommon:common-compose" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

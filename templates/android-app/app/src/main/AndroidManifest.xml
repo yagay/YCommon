@@ -1,16 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
-        <package android:name="com.yagay.YSuite"/>
-        <package android:name="com.yagay.YSuite.plugins"/>
+        <intent>
+            <action android:name="com.yagay.ycommon.PLUGIN_ENTRY"/>
+        </intent>
     </queries>
     <application android:name=".YApp" android:label="YApp" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <meta-data android:name="com.yagay.ycommon.HOST_PACKAGES" android:value=""/>
+        <meta-data android:name="com.yagay.ycommon.LOCALE_HOST" android:value="false"/>
         <provider android:name="com.yagay.common.sdk.plugin.YPluginStatusProvider"
             android:authorities="${applicationId}.ycommon.plugin.status" android:exported="true"
             android:grantUriPermissions="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <meta-data android:name="com.yagay.ycommon.PLUGIN_ID" android:value="yapp"/>
             <meta-data android:name="com.yagay.ycommon.PLUGIN_PROTOCOL" android:value="1"/>
-            <meta-data android:name="com.yagay.ycommon.SDK_VERSION" android:value="0.8.0"/>
+            <meta-data android:name="com.yagay.ycommon.SDK_VERSION" android:value="0.9.0"/>
             <meta-data android:name="com.yagay.ycommon.CAPABILITIES" android:value="locale,status"/>
             <intent-filter>
                 <action android:name="com.yagay.ycommon.PLUGIN_ENTRY"/>

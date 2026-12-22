@@ -49,7 +49,7 @@
     <string name="yc_hook_observed">Hook observado</string>
     <string name="yc_hook_failed">Falha do hook</string>
     <string name="yc_system">Idioma do sistema</string>
-    <string name="yc_inherit">Idioma do YSuite</string>
+    <string name="yc_inherit">Seguir a aplicação anfitriã</string>
     <string name="yc_global_language">Idioma global</string>
     <string name="yc_sync_language">Sincronizar idioma dos plugins</string>
     <string name="yc_plugin_language">Idioma do plugin</string>

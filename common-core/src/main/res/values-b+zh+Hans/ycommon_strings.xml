@@ -49,7 +49,7 @@
     <string name="yc_hook_observed">Hook 已命中</string>
     <string name="yc_hook_failed">Hook 失败</string>
     <string name="yc_system">跟随系统</string>
-    <string name="yc_inherit">跟随 YSuite</string>
+    <string name="yc_inherit">跟随宿主</string>
     <string name="yc_global_language">全局语言</string>
     <string name="yc_sync_language">同步插件语言</string>
     <string name="yc_plugin_language">插件语言</string>

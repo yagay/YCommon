@@ -6,6 +6,8 @@ dependencies {
         api project(':sdk-hook')
         api project(':media')
         api project(':services')
+        api project(':androidx')
+        api project(':compose')
     }
 }
 publishing {

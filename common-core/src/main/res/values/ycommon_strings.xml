@@ -49,7 +49,7 @@
     <string name="yc_hook_observed">Hook observed</string>
     <string name="yc_hook_failed">Hook failed</string>
     <string name="yc_system">Follow system</string>
-    <string name="yc_inherit">Follow YSuite</string>
+    <string name="yc_inherit">Follow host</string>
     <string name="yc_global_language">Global language</string>
     <string name="yc_sync_language">Sync plugin language</string>
     <string name="yc_plugin_language">Plugin language</string>

@@ -3,6 +3,10 @@ package com.yagay.template;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
+import android.widget.Toast;
+import com.yagay.common.sdk.concurrent.YTaskScope;
+import com.yagay.common.sdk.diagnostic.YAndroidDiagnostics;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -14,7 +18,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class MainActivity extends Activity {
-    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final YTaskScope worker=new YTaskScope("template",1,4);
     private YLocaleManager languages;
     private AutoCloseable subscription;
     private String renderedLocale;
@@ -37,6 +41,10 @@ public final class MainActivity extends Activity {
         choice.setText(R.string.yc_app_language);
         choice.setOnClickListener(v -> chooseLanguage());
         layout.addView(choice);
+        Button export=new Button(this);
+        export.setText(R.string.yc_export_logs);
+        export.setOnClickListener(v -> startActivityForResult(YAndroidDiagnostics.createExportIntent(), 301));
+        layout.addView(export);
         setContentView(layout);
     }
     private void chooseLanguage() {
@@ -57,11 +65,25 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         Context app=getApplicationContext();
-        worker.execute(()->YLocaleBridge.refresh(app));
+        worker.submit(()->YLocaleBridge.refresh(app));
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(request!=301||result!=RESULT_OK||data==null||data.getData()==null)return;
+        Context app=getApplicationContext();
+        android.net.Uri uri=data.getData();
+        worker.submit(() -> {
+            boolean ok;
+            try { YAndroidDiagnostics.writeExport(app,uri,YCommonAndroid.get(),null); ok=true; }
+            catch(Exception failure) { ok=false; }
+            final boolean success=ok;
+            runOnUiThread(()->{ if(!isDestroyed())Toast.makeText(this,success?R.string.yc_completed:R.string.yc_failed,Toast.LENGTH_SHORT).show(); });
+            return null;
+        });
     }
     @Override protected void onDestroy() {
         if(subscription!=null) try { subscription.close(); } catch(Exception ignored) {}
-        worker.shutdownNow();
+        worker.close();
         super.onDestroy();
     }
 }

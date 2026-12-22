@@ -49,7 +49,7 @@
     <string name="yc_hook_observed">Хук сработал</string>
     <string name="yc_hook_failed">Ошибка хука</string>
     <string name="yc_system">Язык системы</string>
-    <string name="yc_inherit">Язык YSuite</string>
+    <string name="yc_inherit">Следовать языку приложения-хоста</string>
     <string name="yc_global_language">Общий язык</string>
     <string name="yc_sync_language">Синхронизировать языки плагинов</string>
     <string name="yc_plugin_language">Язык плагина</string>

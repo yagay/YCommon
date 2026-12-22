@@ -1,0 +1,21 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+android {
+    namespace 'com.yagay.common.compose'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    buildFeatures { compose true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    api project(':core')
+    api platform('androidx.compose:compose-bom:2025.04.01')
+    api 'androidx.compose.material3:material3'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.ui:ui'
+}

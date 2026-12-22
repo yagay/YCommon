@@ -6,14 +6,15 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.*;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
+import com.yagay.common.sdk.plugin.YAndroidPluginPolicy;
 
-/** Install only in YSuite; caller can read its own language policy, not others' settings. */
+/** Install only in the explicitly configured locale host; caller can read its own language policy, not others' settings. */
 public final class YLocaleHostProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public Bundle call(String method,String arg,Bundle extras) {
         Context c=getContext();
         String caller=getCallingPackage();
-        if (c==null || !YPluginProtocol.hostPackage(c.getPackageName()) || !YPluginProtocol.validPackage(caller)
+        if (c==null || !YAndroidPluginPolicy.read(c).localeHost() || !YPluginProtocol.validPackage(caller)
             || c.getPackageManager().checkSignatures(Binder.getCallingUid(),android.os.Process.myUid())!=PackageManager.SIGNATURE_MATCH)
             throw new SecurityException("unauthorized locale caller");
         if (!YLocaleBridge.METHOD.equals(method) || arg!=null || extras!=null) throw new IllegalArgumentException("unsupported call");

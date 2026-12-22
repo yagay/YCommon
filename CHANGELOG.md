@@ -1,3 +1,11 @@
+# 0.9.0 — 通用 SDK 独立基础设施
+
+- 增加可选 AndroidX（DataStore、Room、WorkManager）与 Compose 模块。
+- 宿主与事件候选配置去项目化，保留原 v1 协议和旧默认宿主。
+- 新增可取消有界任务 scope、物理 Hook lease 包装、标准诊断 ZIP/SAF、HTTPS 传输和 Keystore 安全存储。
+- 保留 legacy AAR ABI，独立 Maven/BOM 发布及全 SDK 模板；CI 不依赖具体下游应用。
+- 新增 JVM/AndroidX 回归测试，十种语言资源统一宿主文案。
+
 ## 0.8.0
 
 - Add independent-app runtime bootstrap and settings, same-signed SDK status, process-wide cooperative hook leases, scoped disk cache, SQLite/SAF and privilege adapter helpers, and locked consumer source loader.

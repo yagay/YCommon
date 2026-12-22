@@ -1,5 +1,5 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "apiMajor": 0,
   "compileSdk": 37,
   "minSdk": 29,
@@ -19,6 +19,8 @@
     "common-hook",
     "common-media",
     "common-services",
+    "common-androidx",
+    "common-compose",
     "common-bom"
   ]
 }

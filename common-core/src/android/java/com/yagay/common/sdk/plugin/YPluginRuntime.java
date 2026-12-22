@@ -28,7 +28,7 @@ public final class YPluginRuntime {
         if(!supported()||!app.getPackageName().equals(Application.getProcessName())||!STARTED.compareAndSet(false,true))return;
         try {
             try{YCommonAndroid.get();}catch(IllegalStateException noRuntime){
-                YCommonAndroid.init(app,new YCommon.Options("integration"));
+                YCommonAndroid.init(app,new YCommon.Options(app.getPackageName().length()<=100?app.getPackageName():"integration"));
             }
             YCommonAndroid.get().log(4,"integration.initialized",null);
         }catch(RuntimeException|LinkageError failure){STARTED.set(false);android.util.Log.w("YCommon","Integration initialization unavailable",failure);return;}

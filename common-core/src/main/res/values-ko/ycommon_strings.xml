@@ -49,7 +49,7 @@
     <string name="yc_hook_observed">후크 감지됨</string>
     <string name="yc_hook_failed">후크 실패</string>
     <string name="yc_system">시스템 언어 사용</string>
-    <string name="yc_inherit">YSuite 언어 사용</string>
+    <string name="yc_inherit">호스트 앱 따르기</string>
     <string name="yc_global_language">전체 언어</string>
     <string name="yc_sync_language">플러그인 언어 동기화</string>
     <string name="yc_plugin_language">플러그인 언어</string>
