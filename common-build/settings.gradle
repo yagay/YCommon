@@ -19,8 +19,11 @@ include ':ui', ':hook'
 // Test fixture only. Not an exported YCommon artifact.
 include ':compat-smoke'
 
-include ':core', ':sdk-hook', ':media', ':services', ':bom'
+include ':core', ':sdk-hook', ':media', ':services'
 
-include ':androidx', ':compose'
-project(':androidx').projectDir = file('../common-androidx')
-project(':compose').projectDir = file('../common-compose')
+// Lean source/legacy builds do not even resolve optional compiler plugins.
+if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
+    include ':bom', ':androidx', ':compose'
+    project(':androidx').projectDir = file('../common-androidx')
+    project(':compose').projectDir = file('../common-compose')
+}

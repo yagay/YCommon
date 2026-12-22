@@ -16,6 +16,8 @@
 | common-androidx | DataStore、Room 迁移、WorkManager 可选适配 | core、AndroidX |
 | common-compose | Material 3 主题、设置、确认、语言、进度组件 | core、Compose |
 
+只构建不含 AndroidX/Compose 的基础 AAR 时使用 `bash gradlew -p common-build -PycommonBaseOnly=true :ui:assembleRelease :hook:assembleRelease`，不解析可选编译器插件。完整 Maven/BOM 发布使用默认模式。
+
 旧源码 loader 可在 lock 文件中设置 `"services": false` 省去 services（默认兼容旧行为）。AndroidX 与 Compose 通过 Maven 单独引入。
 
 仓库 CI 打包 Maven ZIP 后，解压作为本地 Maven 仓库；也可用 reusable workflow
