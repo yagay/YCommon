@@ -40,6 +40,11 @@ public final class CommonServicesTest {
         }
         Path directory=Files.createTempDirectory("ytask");
         try{
+            var disk=new YScopedDiskCache(directory.resolve("disk").toFile(),4096,2);
+            disk.put("images",1,"one",new byte[]{1,2},60000);
+            check(java.util.Arrays.equals(disk.get("images",1,"one"),new byte[]{1,2}));
+            check(disk.get("images",2,"one")==null);
+            disk.clear();check(disk.get("images",1,"one")==null);
             CountDownLatch complete=new CountDownLatch(1);
             try(var tasks=new PersistentTaskCoordinator(directory.resolve("journal").toFile(),2,t->{if(t.state()==PersistentTaskCoordinator.State.SUCCEEDED)complete.countDown();})){
                 tasks.register("verify",new PersistentTaskCoordinator.Handler(){

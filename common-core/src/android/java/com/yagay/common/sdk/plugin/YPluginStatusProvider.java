@@ -25,6 +25,15 @@ public final class YPluginStatusProvider extends ContentProvider {
         if (context == null || !YPluginProtocol.hostPackage(caller)
                 || context.getPackageManager().checkSignatures(Binder.getCallingUid(), Process.myUid()) != PackageManager.SIGNATURE_MATCH)
             throw new SecurityException("unauthorized plugin status caller");
+        if(YPluginProtocol.GET_SDK_STATUS.equals(method)&&arg==null&&extras==null){
+            Bundle result=new Bundle();result.putInt("protocol",YPluginProtocol.VERSION);
+            try{
+                var d=com.yagay.common.sdk.YCommonAndroid.get().diagnostics();
+                result.putString("sdkState",d.state().name());result.putLong("revision",d.revision());
+                result.putInt("modules",d.modules().size());result.putString("logState",String.valueOf(d.logState()));
+            }catch(RuntimeException|LinkageError unavailable){result.putString("sdkState","UNKNOWN");}
+            return result;
+        }
         if (!YPluginProtocol.GET_STATUS.equals(method) || arg != null || extras != null)
             throw new IllegalArgumentException("unsupported call");
         var p = context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);

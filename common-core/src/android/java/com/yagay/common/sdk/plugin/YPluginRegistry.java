@@ -108,6 +108,28 @@ public final class YPluginRegistry {
         } catch(PackageManager.NameNotFoundException|RuntimeException invalid){return YPluginProtocol.Descriptor.unknown();}
     }
 
+    public record SdkStatus(String state,long revision,int modules,String logState){}
+    /** Explicit same-signed aggregate query. SDK state is separate from Hook evidence. */
+    public SdkStatus readSdkStatus(Plugin plugin){
+        String pkg=plugin.candidate().packageName();
+        if(plugin.support()!=YPluginProtocol.Support.COMPATIBLE||!sameSigner(pkg))return new SdkStatus("UNKNOWN",0,0,"UNKNOWN");
+        String authority=pkg+YPluginProtocol.STATUS_SUFFIX;
+        ProviderInfo provider=pm.resolveContentProvider(authority,0);
+        if(provider==null||!pkg.equals(provider.packageName)||!provider.exported)return new SdkStatus("UNKNOWN",0,0,"UNKNOWN");
+        try{
+            Bundle b=context.getContentResolver().call(Uri.parse("content://"+authority),YPluginProtocol.GET_SDK_STATUS,null,null);
+            if(b!=null&&b.getInt("protocol")==YPluginProtocol.VERSION)return new SdkStatus(b.getString("sdkState","UNKNOWN"),Math.max(0,b.getLong("revision")),Math.max(0,b.getInt("modules")),b.getString("logState","UNKNOWN"));
+        }catch(RuntimeException failure){}
+        return new SdkStatus("UNKNOWN",0,0,"UNKNOWN");
+    }
+    public Intent integrationSettings(Plugin plugin){
+        if(!plugin.installed())return null;
+        ComponentName component=new ComponentName(plugin.candidate().packageName(),"com.yagay.common.sdk.plugin.YPluginSettingsActivity");
+        try{ActivityInfo info=pm.getActivityInfo(component,0);if(info.exported&&info.enabled)return new Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);}
+        catch(PackageManager.NameNotFoundException|RuntimeException unavailable){}
+        return null;
+    }
+
     /** Explicit read only, worker thread. The target Application may start; never auto-probe at startup.
      * Verify both provider ownership and the current signing relationship, not merely its authority. */
     public YPluginProtocol.Status readStatus(Plugin plugin) {

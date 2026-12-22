@@ -70,3 +70,5 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java
 java -ea -cp "$OUT/core" YFoundationTest
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YHookCoordinatorTest.java
 java -ea -cp "$OUT" YHookCoordinatorTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YIntegrationTest.java
+java -ea -cp "$OUT/core" YIntegrationTest

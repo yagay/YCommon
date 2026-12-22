@@ -5,7 +5,7 @@ android {
     defaultConfig { minSdk 29 }
     sourceSets {
         main {
-            java.srcDir rootProject.file('../common-services/src/main/java')
+            java.srcDirs = [rootProject.file('../common-services/src/main/java'), rootProject.file('../common-services/src/android/java')]
         }
     }
     compileOptions {

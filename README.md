@@ -1,4 +1,4 @@
-# YCommon 0.7.0
+# YCommon 0.8.0
 
 Host-neutral Android/LSPosed foundations. The two base artifacts are host-neutral. Optional source packs share proven cross-project domain helpers without requiring them in every module. Host behavior belongs to consumers.
 
@@ -97,3 +97,6 @@ See [localization integration](docs/LOCALES.md) for shared UI resources, local s
 
 ## Foundation SDK (0.7.0)
 See [foundation contracts](docs/FOUNDATION.md) for typed persistent configuration, safety, ownership, event exchange, diagnostics, capability discovery, and service hardening.
+
+## Integration SDK 0.8
+See [consumer integration](docs/INTEGRATION.md) for pinned source bootstrap, shared user-controlled settings, SDK evidence, process lease, storage and event adapters.

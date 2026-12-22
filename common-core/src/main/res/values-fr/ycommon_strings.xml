@@ -60,4 +60,5 @@
     <string name="yc_select">Sélectionner</string>
     <string name="yc_all">Tout</string>
     <string name="yc_none">Aucun</string>
+    <string name="yc_event_peers">Destinataires autorisés des événements</string>
 </resources>

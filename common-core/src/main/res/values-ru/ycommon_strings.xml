@@ -60,4 +60,5 @@
     <string name="yc_select">Выбрать</string>
     <string name="yc_all">Все</string>
     <string name="yc_none">Нет</string>
+    <string name="yc_event_peers">Разрешённые получатели событий</string>
 </resources>

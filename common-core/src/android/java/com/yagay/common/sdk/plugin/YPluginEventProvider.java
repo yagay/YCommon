@@ -24,6 +24,10 @@ public final class YPluginEventProvider extends ContentProvider {
         if(!YPluginProtocol.validPackage(pkg))throw new IllegalArgumentException("package");
         owner.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putBoolean(pkg,allowed).apply();
     }
+    public static boolean peerAllowed(Context owner,String pkg){
+        if(!YPluginProtocol.validPackage(pkg))return false;
+        return owner.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean(pkg,false);
+    }
     /** Publish only code-defined non-sensitive event IDs, no business record identifiers or commands.
      * Call from the provider's own app process (not an injected target process). */
     public static void publish(String topic,String code){

@@ -12,6 +12,7 @@ public final class YPluginProtocol {
     public static final String SDK_VERSION = "com.yagay.ycommon.SDK_VERSION";
     public static final String CAPABILITIES = "com.yagay.ycommon.CAPABILITIES";
     public static final String STATUS_SUFFIX = ".ycommon.plugin.status";
+    public static final String GET_SDK_STATUS = "get_sdk_status_v1";
     public static final String GET_STATUS = "get_status_v1";
     public static final String HOST = "com.yagay.YSuite";
     public static final String PREVIEW_HOST = "com.yagay.YSuite.plugins";

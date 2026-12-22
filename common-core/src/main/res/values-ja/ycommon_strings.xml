@@ -60,4 +60,5 @@
     <string name="yc_select">選択</string>
     <string name="yc_all">すべて</string>
     <string name="yc_none">なし</string>
+    <string name="yc_event_peers">イベント受信を許可するプラグイン</string>
 </resources>

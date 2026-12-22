@@ -60,4 +60,5 @@
     <string name="yc_select">選擇</string>
     <string name="yc_all">全部</string>
     <string name="yc_none">無</string>
+    <string name="yc_event_peers">允許接收事件的插件</string>
 </resources>

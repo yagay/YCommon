@@ -60,4 +60,5 @@
     <string name="yc_select">선택</string>
     <string name="yc_all">모두</string>
     <string name="yc_none">없음</string>
+    <string name="yc_event_peers">이벤트 수신 허용 플러그인</string>
 </resources>

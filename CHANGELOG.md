@@ -1,3 +1,7 @@
+## 0.8.0
+
+- Add independent-app runtime bootstrap and settings, same-signed SDK status, process-wide cooperative hook leases, scoped disk cache, SQLite/SAF and privilege adapter helpers, and locked consumer source loader.
+
 ## 0.7.0
 
 - Extend the existing foundation: typed atomic configuration journal, delivery evidence, explicit module safe mode, logical Hook ownership and fusion, structured events, aggregate metrics, optional signed event pull and capability declarations. Harden task scheduling, request cancellation, cache expiration and permission probing.
