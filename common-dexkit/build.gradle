@@ -1,0 +1,15 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.yagay.common.dexkit'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    api project(':sdk-hook')
+    api 'org.luckypray:dexkit:2.3.0'
+    testImplementation 'junit:junit:4.13.2'
+}

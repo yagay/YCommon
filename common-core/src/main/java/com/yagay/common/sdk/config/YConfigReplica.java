@@ -1,0 +1,55 @@
+package com.yagay.common.sdk.config;
+
+import java.io.File;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+
+/** Read-only same-app process replica of a single-writer YConfigStore.
+ * Polls atomically published snapshots off the hook thread, never writes or rolls back the journal.
+ * Acknowledgement is explicit: the owner's Applier must return true only after applying the revision. */
+public final class YConfigReplica implements AutoCloseable {
+    @FunctionalInterface public interface Applier {boolean apply(YConfigStore.Snapshot snapshot)throws Exception;}
+    public enum State { WAITING, APPLIED, REJECTED, UNAVAILABLE, CLOSED }
+    public record Status(long appliedRevision,State state,String code){}
+    private final File file;
+    private final Map<String,?> defaults;
+    private final Applier applier;
+    private final Consumer<Status> observer;
+    private final ScheduledExecutorService worker;
+    private volatile Status status=new Status(-1,State.WAITING,"initial");
+    private volatile boolean closed;
+    private YConfigStore.Snapshot applied;
+    public YConfigReplica(File file,Map<String,?> defaults,long intervalMillis,Applier applier,Consumer<Status> observer){
+        if(intervalMillis<250||intervalMillis>60000)throw new IllegalArgumentException("poll interval");
+        this.file=Objects.requireNonNull(file);this.defaults=Collections.unmodifiableMap(new LinkedHashMap<>(defaults));
+        this.applier=Objects.requireNonNull(applier);this.observer=Objects.requireNonNull(observer);
+        worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"YCommon-config-replica");t.setDaemon(true);return t;});
+        worker.scheduleWithFixedDelay(this::refresh,0,intervalMillis,TimeUnit.MILLISECONDS);
+    }
+    public Status status(){return status;}
+    /** Poll worker owns application order. A deleted/stale/corrupt file never resets an applied revision. */
+    private void refresh(){
+        if(closed)return;
+        try{
+            var candidate=new YConfigStore(file,defaults).snapshot();
+            if(applied!=null&&candidate.revision()<applied.revision()){report(State.REJECTED,"stale_revision");return;}
+            if(applied!=null&&candidate.revision()==applied.revision()){
+                if(!candidate.values().snapshot().equals(applied.values().snapshot()))report(State.REJECTED,"revision_conflict");
+                else report(State.APPLIED,"observed");
+                return;
+            }
+            if(closed)return;
+            if(applier.apply(candidate)){applied=candidate;report(State.APPLIED,"observed");}
+            else report(State.REJECTED,"not_applied");
+        }catch(Exception|LinkageError failure){report(State.UNAVAILABLE,failure.getClass().getSimpleName());}
+    }
+    private synchronized void report(State state,String code){
+        if(closed)return;
+        Status next=new Status(applied==null?-1:applied.revision(),state,code);
+        if(next.equals(status))return;status=next;
+        try{observer.accept(next);}catch(RuntimeException|LinkageError ignored){}
+    }
+    /** Stops scheduling; an already executing owner callback may finish. */
+    @Override public synchronized void close(){closed=true;worker.shutdownNow();status=new Status(status.appliedRevision(),State.CLOSED,"closed");}
+}

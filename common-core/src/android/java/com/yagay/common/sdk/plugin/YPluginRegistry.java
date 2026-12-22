@@ -166,4 +166,18 @@ public final class YPluginRegistry {
         }catch(RuntimeException failure){return null;}
     }
 
+    /** Read-only planning for discovered plugins, with explicit host-owned dependency/conflict policy. */
+    public record Requirements(int minApi,int maxApi,Set<String> requires,Set<String> conflicts){}
+    public YPluginPlan.Result plan(Collection<Plugin> plugins,Map<String,Requirements> requirements,Set<String> enabled){
+        if(plugins.size()>512||requirements.size()>512)throw new IllegalArgumentException("catalog limit");
+        List<YPluginPlan.Entry> entries=new ArrayList<>();
+        for(Plugin p:plugins){
+            String id=p.candidate().id();
+            Requirements r=requirements.getOrDefault(id,new Requirements(29,1000,Collections.emptySet(),Collections.emptySet()));
+            entries.add(new YPluginPlan.Entry(id,p.installed(),p.support()==YPluginProtocol.Support.COMPATIBLE,
+                p.installed()&&sameSigner(p.candidate().packageName()),r.minApi(),r.maxApi(),r.requires(),r.conflicts()));
+        }
+        return YPluginPlan.resolve(entries,enabled,android.os.Build.VERSION.SDK_INT);
+    }
+
 }

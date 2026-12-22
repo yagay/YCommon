@@ -1,5 +1,5 @@
 {
-  "version": "0.11.0",
+  "version": "0.12.0",
   "apiMajor": 0,
   "compileSdk": 37,
   "minSdk": 29,
@@ -22,6 +22,7 @@
     "common-androidx",
     "common-compose",
     "common-hook-modern",
+    "common-dexkit",
     "common-bom"
   ],
   "buildPlugin": {

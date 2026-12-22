@@ -13,7 +13,7 @@
 ```groovy
 plugins {
     id 'com.android.application' version '9.2.1'
-    id 'com.yagay.ycommon.android' version '0.11.0'
+    id 'com.yagay.ycommon.android' version '0.12.0'
 }
 ```
 
@@ -25,7 +25,7 @@ id = "demo"
 profile = "hook"
 
 [sdk]
-version = "0.11.0"
+version = "0.12.0"
 
 [modules]
 media = true
@@ -114,3 +114,37 @@ reusable workflow 继续从精确 commit 构建；不自动升级下游 repo。
 近期观察不保证进程仍存活，统计是进程内计数相加，非全局唯一 Hook 数。
 原有 v1 status 读取保持不变。外部被注入进程需要消费者另行提供明确授权的传输，
 不能通过本功能读取/写入其它应用的私有文件。
+
+## 0.12 后续接入基础能力
+
+- **DexKit**：在 `[modules]` 设置 `dexkit = true`，或依赖 `common-dexkit`。使用
+  `new YDexKitBackend()` 作为已有 `YDexEngine` 的 Backend，查询仍为 DexKit FindMethod。
+  JNI 首次扫描时显式加载；可传入应用自己的加载策略。固定 2.3.0，普通项目不引入 JNI。
+  仍可使用原有反射适配，不能同时打包两个不兼容 DexKit 版本。
+- **插件规划**：YSuite 未来通过 `YPluginRegistry.plan` 传入发现结果、显式启用列表
+  和 host-owned Requirements（支持 Android API 区间、依赖 ID、冲突 ID）。
+  结果包括稳定依赖顺序、缺失/循环/签名/兼容性/冲突诊断，不自动安装、授权或启动插件。
+  规则由宿主维护，不把第三方清单声明视为授权。
+- **多进程配置**：`YAndroidConfig.writer` 在默认应用主进程取得唯一 writer，
+  其它自有进程通过 `replica` 只读轮询原子版本（建议间隔 1 秒以上）。
+  业务 Applier 只在实际成功后返回 true；低版本、损坏和未应用均不会覆盖最新已确认状态。
+  close 停止调度；已开始的回调可能完成。外部注入进程仍需认证传输。
+- **权限**：沿用 PrivilegeCoordinator 的 Root→LSPosed→Shizuku→无障碍→普通权限策略，
+  新增 Shizuku binder/授权探测及 LSPosed 已确认作用域状态映射。探测不请求权限；
+  操作需由授权且支持指定操作的应用后端执行，不自动升级权限或重复副作用。
+- **任务**：沿用 PersistentTaskCoordinator；失败/不确定/暂停任务可在显式确认后
+  使用 retry(id, confirmed, maxAttempts)，重试必须幂等。关闭后不再写进度/结果；
+  重启仍将中断中的任务标为 NEEDS_REVIEW。结合既有 YWorkScheduler 进行系统级调度。
+- **备份**：YAndroidStorage 增加用户选择 SAF 文档的密码加密读/写，沿用
+  BackupCoordinator 校验、AES-GCM 和迁移/事务接口。密码由调用方管理，内存型格式
+  仍有 64 MiB 业务数据限制；大数据库必须按业务拆分，不能自动恢复未确认内容。
+- **更新**：YGitHubUpdates.fetch 在工作线程拉取公开 GitHub release（需 INTERNET），
+  识别 vX.Y.Z 数字标签，返回更新日志和 release 页面；YUpdatePolicy 比较版本、预发布、
+  Android API 和 Common 最低版本。GitHub 未声明兼容元数据时返回 COMPATIBILITY_UNKNOWN；
+  不自动下载或安装 APK。业务可提供可信的兼容元数据。
+- **悬浮窗**：YOverlayController 由应用/Service 管理，使用系统 overlay 权限，
+  show/move/hide/close、拖动、点击和长按释放时回调；只在主线程使用。
+  不自行申请权限、启动服务或规避 Android 后台限制，宿主负责在生命周期结束时 close。
+- **跨应用通信**：YPeerEvents.discover 只发现显式包列表的同签名事件端点，不启动应用。
+  poll 复用 YPluginEventProvider 的显式用户授权、签名校验和有界事件序列；
+  回调成功后推进游标，检测会话变化和历史缺口。是通知拉取，不是远程命令通道。

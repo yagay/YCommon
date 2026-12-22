@@ -35,4 +35,18 @@ public final class YAndroidPrivilegeAdapters {
             }
         };
     }
+    /** Optional Shizuku probe. No permission request or command execution. */
+    public static PrivilegeCoordinator.State shizuku(ClassLoader loader){
+        try{
+            Class<?> api=Class.forName("rikka.shizuku.Shizuku",false,loader);
+            if(!Boolean.TRUE.equals(api.getMethod("pingBinder").invoke(null)))return PrivilegeCoordinator.State.UNAVAILABLE;
+            return Integer.valueOf(PackageManager.PERMISSION_GRANTED).equals(api.getMethod("checkSelfPermission").invoke(null))
+                ?PrivilegeCoordinator.State.AVAILABLE:PrivilegeCoordinator.State.DENIED;
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError unavailable){return PrivilegeCoordinator.State.UNAVAILABLE;}
+    }
+    /** LSPosed evidence must come from the injected module, not an installed manager package. */
+    public static PrivilegeCoordinator.State lsposed(boolean frameworkConfirmed,boolean scopeAuthorized){
+        return !frameworkConfirmed?PrivilegeCoordinator.State.UNAVAILABLE:scopeAuthorized?PrivilegeCoordinator.State.AVAILABLE:PrivilegeCoordinator.State.DENIED;
+    }
+
 }

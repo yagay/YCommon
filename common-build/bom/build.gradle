@@ -5,6 +5,7 @@ dependencies {
         api project(':ui')
         api project(':sdk-hook')
         api project(':hook-modern')
+        api project(':dexkit')
         api project(':media')
         api project(':services')
         api project(':androidx')
