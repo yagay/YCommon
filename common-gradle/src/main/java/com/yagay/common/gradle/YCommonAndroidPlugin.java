@@ -50,7 +50,7 @@ public final class YCommonAndroidPlugin implements Plugin<Project> {
                 if(p.getRootProject().file("gradle/ycommon-runtime.gradle").isFile()||p.getRootProject().file("common-independent.lock.json").isFile())
                     throw new GradleException("Legacy source loader present; remove old wiring before using Maven plugin");
                 int variants=0;
-                for(Configuration c:p.getConfigurations())if(c.isCanBeResolved()&&c.getName().endsWith("RuntimeClasspath")){
+                for(Configuration c:p.getConfigurations())if(c.isCanBeResolved()&&c.getName().endsWith("RuntimeClasspath")&&!c.getName().matches("(?i).*(AndroidTest|UnitTest|TestFixtures)RuntimeClasspath")){
                     variants++;
                     Set<String> resolved=new TreeSet<>();
                     c.getIncoming().getResolutionResult().getAllComponents().forEach(component->{

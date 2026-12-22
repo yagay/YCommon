@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 def show(repo,ref,path):
@@ -34,15 +35,27 @@ def main():
     p.add_argument("--catalog",type=Path,default=Path(__file__).resolve().parents[1]/"management/projects.json")
     p.add_argument("--sdk",default=json.loads((Path(__file__).resolve().parents[1]/"common-version.json").read_text())["version"])
     p.add_argument("--ref-prefix",default="refs/heads/")
+    p.add_argument("--fetch",action="store_true",help="Fetch catalog branches into isolated temporary repositories (read only on GitHub)")
     args=p.parse_args()
     rows=json.loads(args.catalog.read_text())["projects"]
     reports=[]
+    temp=tempfile.TemporaryDirectory(prefix="yc-catalog-") if args.fetch else None
+    if temp:
+        args.checkouts=Path(temp.name)
+        args.ref_prefix="refs/ycommon-audit/"
     for row in rows:
         repo=row["repository"];branch=row["branch"]
         if not re.fullmatch(r"yagay/[A-Za-z0-9_.-]+",repo) or not re.fullmatch(r"[A-Za-z0-9_./-]+",branch) or ".." in branch:raise ValueError("invalid catalog row")
         root=args.checkouts/repo.split("/")[-1];ref=args.ref_prefix+branch
+        if temp:
+            root.mkdir(exist_ok=True)
+            if not (root/".git").exists():subprocess.run(["git","-C",str(root),"init","-q"],check=True)
+            try:
+                subprocess.run(["git","-C",str(root),"fetch","--no-tags","--depth=1","https://github.com/"+repo+".git","refs/heads/"+branch+":"+ref],capture_output=True,timeout=90,check=False)
+            except subprocess.TimeoutExpired:pass
         sha=subprocess.run(["git","-C",str(root),"rev-parse","--verify",ref+"^{commit}"],capture_output=True,text=True) if root.is_dir() else None
         result=inspect(root,sha.stdout.strip(),args.sdk) if sha and sha.returncode==0 else {"state":"UNAVAILABLE"}
         reports.append({**row,"commit":sha.stdout.strip() if sha and sha.returncode==0 else None,**result})
     print(json.dumps({"sdk":args.sdk,"projects":reports},ensure_ascii=False,indent=2))
+    if temp:temp.cleanup()
 if __name__=="__main__":main()

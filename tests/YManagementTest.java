@@ -18,6 +18,7 @@ public class YManagementTest {
         try(var registration=c.register("bad",()->Collections.singletonMap("token","secret"))){
             assert "FAILED".equals(c.collect(1000).get("contributor.bad.state"));
         }
+        c.close();
         System.out.println("Management status and contributor checks passed");
     }
 }

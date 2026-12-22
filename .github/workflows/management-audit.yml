@@ -1,0 +1,19 @@
+name: YCommon consumer inventory (read only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read catalog refs without checking out or modifying consumers
+        run: python3 tools/ycommon_doctor.py --checkouts . --fetch > ycommon-consumers.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YCommon-consumer-inventory
+          path: ycommon-consumers.json

@@ -6,35 +6,44 @@ import java.util.concurrent.*;
 
 /** Register only app-owned, non-sensitive typed metrics. Never collect raw clipboard, tokens, or arbitrary files.
  * A single bounded worker and shared deadline prevent a slow collector from blocking export indefinitely. */
-public final class YDiagnosticContributors {
+public final class YDiagnosticContributors implements AutoCloseable {
     @FunctionalInterface public interface Contributor { Map<String,?> collect() throws Exception; }
     private final Map<String,Contributor> entries=new LinkedHashMap<>();
+    private final YTaskScope scope=new YTaskScope("yc-diagnostics",1,32);
+    private final java.util.concurrent.atomic.AtomicBoolean collecting=new java.util.concurrent.atomic.AtomicBoolean();
+    private boolean closed;
     public synchronized AutoCloseable register(String id,Contributor source){
-        if(id==null||!id.matches("[a-z][a-z0-9_.-]{0,63}")||entries.size()>=32||entries.containsKey(id))throw new IllegalArgumentException("contributor id or limit");
+        if(closed||id==null||!id.matches("[a-z][a-z0-9_.-]{0,63}")||entries.size()>=32||entries.containsKey(id))throw new IllegalArgumentException("contributor id or limit");
         entries.put(id,Objects.requireNonNull(source));
         return ()->{synchronized(this){entries.remove(id,source);}};
     }
     public Map<String,String> collect(long timeoutMillis) {
         if(timeoutMillis<1||timeoutMillis>5000)throw new IllegalArgumentException("deadline");
-        Map<String,Contributor> snapshot; synchronized(this){snapshot=new LinkedHashMap<>(entries);}
+        if(!collecting.compareAndSet(false,true))return Collections.singletonMap("contributor.state","BUSY");
+        Map<String,Contributor> snapshot;
+        synchronized(this){if(closed){collecting.set(false);return Collections.singletonMap("contributor.state","CLOSED");}snapshot=new LinkedHashMap<>(entries);}
         Map<String,String> out=new TreeMap<>();
         long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
-        try(YTaskScope scope=new YTaskScope("yc-diagnostics",1,32)){
+        try {
             for(var e:snapshot.entrySet()){
                 String prefix="contributor."+e.getKey()+".";
                 long remaining=deadline-System.nanoTime();
                 if(remaining<=0){out.put(prefix+"state","TIMEOUT");continue;}
-                var future=scope.submit(()->safe(e.getValue().collect()));
+                final Future<Map<String,String>> future;
+                try{future=scope.submit(()->safe(e.getValue().collect()));}
+                catch(RejectedExecutionException rejected){out.put(prefix+"state","UNAVAILABLE");continue;}
                 try{
                     future.get(remaining,TimeUnit.NANOSECONDS).forEach((key,value)->out.put(prefix+"metric."+key,value));
                     out.put(prefix+"state","OK");
                 }catch(TimeoutException x){future.cancel(true);out.put(prefix+"state","TIMEOUT");}
                 catch(InterruptedException x){future.cancel(true);Thread.currentThread().interrupt();out.put(prefix+"state","INTERRUPTED");break;}
-                catch(ExecutionException x){out.put(prefix+"state","FAILED");}
+                catch(ExecutionException|CancellationException x){out.put(prefix+"state","FAILED");}
             }
-        }
+        } finally { collecting.set(false); }
         return Collections.unmodifiableMap(out);
     }
+    /** Once closed, no new collectors are accepted. Uncooperative callbacks cannot create additional workers. */
+    @Override public synchronized void close(){if(!closed){closed=true;entries.clear();scope.close();}}
     private static Map<String,String> safe(Map<String,?> values){
         if(values==null||values.size()>64)throw new IllegalArgumentException("metrics limit");
         Map<String,String> result=new TreeMap<>();

@@ -67,11 +67,11 @@ CI 中 managed-app 使用发布插件，旧 android-app 模板仍单独编译。
   用 YPluginStatusProvider.publish(context, tracker) 在拥有 APK 的进程显式发布。
   不帮助从注入进程任意写宿主私有存储。跨进程同步需要经授权的应用适配器。
 - YDiagnosticContributors 为现有 YDiagnosticArchive/SAF export 提供额外有限数值/布尔指标，
-  每次最多 32 个贡献者、每个 64 指标、共享 2 秒归档收集期限，失败状态写入报告。
+  注册表应由拥有者在结束时 close；每个注册表一个有界 worker，重复导出不会增加 worker。每次最多 32 个贡献者、每个 64 指标、共享 2 秒归档收集期限，失败状态写入报告。
   不接受原始日志/剪贴板/账号字段；不会主动读取其他 APK，也不替代现有脱敏日志引擎。
 - YLocaleStateBridge 公开当前/有效语言、localeTag、更新和可关闭的订阅，
   templates/expo/locale-bridge.ts 是可复用 JS 适配契约；Expo native module 及其 prebuild 插件
-  仍由调用端接入，未替应用实现框架模块或强制迁移 i18n。
+  仍由调用端接入，未替应用实现业务 native module 或强制迁移 i18n。templates/expo/withYCommon.js 提供可选 Groovy prebuild 构建接入模板，仍须配置 Maven 仓库和实际 Expo 版本验证。
 - DataStore、Room、WorkManager、权限及缓存继续使用 0.9 的已有 API；
   实际 Worker、SQL、业务数据和 Hook 框架安装函数由消费项目提供。
 
@@ -84,7 +84,7 @@ management/projects.json 是开发目录，不随 SDK 打包。记录仓库/分�
 python3 tools/ycommon_doctor.py --checkouts /path/to/checkouts
 ```
 
-工具仅使用本地 Git refs，报告 CURRENT / REVIEW / MIXED / MISSING / INVALID / UNAVAILABLE。
+本地模式仅使用本地 Git refs，报告 CURRENT / REVIEW / MIXED / MISSING / INVALID / UNAVAILABLE。
 本地 ref 不是实时 GitHub 数据；先由用户或 CI 明确 fetch 指定分支。当前目录来自源码审计，
-不表示所有分支已集成或已通过编译。发布 CI 同时保存 Maven 插件 marker、SDK、SHA256，
+不表示所有分支已集成或已通过编译。也可显式使用 --fetch 或手动触发 management-audit.yml，在临时 checkout 中仅只读获取目录中的分支并生成报告，不修改任何其他仓库。发布 CI 同时保存 Maven 插件 marker、SDK、SHA256，
 reusable workflow 继续从精确 commit 构建；不自动升级下游 repo。
