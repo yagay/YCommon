@@ -6,9 +6,12 @@ import java.util.Objects;
 public final class YPluginProtocol {
     private YPluginProtocol() {}
     public static final int VERSION = 1;
+    public static final String MANAGER_ENTRY = "com.yagay.ycommon.MANAGER_ENTRY";
+    public static final String MANAGER_PROTOCOL = "com.yagay.ycommon.MANAGER_PROTOCOL";
     public static final String ENTRY = "com.yagay.ycommon.PLUGIN_ENTRY";
     public static final String ID = "com.yagay.ycommon.PLUGIN_ID";
     public static final String PROTOCOL = "com.yagay.ycommon.PLUGIN_PROTOCOL";
+    public static final String REPOSITORY = "com.yagay.ycommon.REPOSITORY";
     public static final String SDK_VERSION = "com.yagay.ycommon.SDK_VERSION";
     public static final String CAPABILITIES = "com.yagay.ycommon.CAPABILITIES";
     public static final String STATUS_SUFFIX = ".ycommon.plugin.status";

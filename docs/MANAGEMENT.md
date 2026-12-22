@@ -166,3 +166,15 @@ reusable workflow 继续从精确 commit 构建；不自动升级下游 repo。
 插件也可在入口声明 REQUIRES、CONFLICTS（逗号分隔的实际依赖 ID）和 MIN_API/MAX_API。
 旧的显式目录接口只保留兼容和未安装项目展示用途。
 跨 APK 仍需系统允许的包可见性、同签名验证与现有用户授权；不把开放的本地 API 误作无认证 IPC。
+
+
+### 通用管理器（0.13）
+
+管理器的独立 Activity 声明 com.yagay.ycommon.MANAGER_ENTRY action、MANAGER_PROTOCOL=1 元数据。
+任意应用使用 Common 公共 SDK 时无需管理器；可在生成式 [plugin] 中显式设置 autoHost = true，
+自动发现唯一同签名管理器。显式 hosts 优先，多个自动候选不任意选择。
+管理器使用 discoverDeclared() 清点所有可见且声明协议的 APK（包含不同签名），
+不同签名应用允许用户导航和系统设置，但状态、语言、事件等私有通信仍需既有授权/签名校验。
+不包含 YSuite 或某个业务应用的名称要求。旧版固定 host 常量仅为既有 APK 保留兼容。
+
+可选 [plugin] repository = "owner/repository" 声明公开 GitHub Release 来源；管理器从入口读取，不根据项目名猜测仓库。

@@ -29,9 +29,13 @@ public final class YPluginRegistry {
 
     /** Automatic discovery of installed same-signed declared plugins. No fixed project catalog. */
     public List<Plugin> discover(){return discover(Collections.emptyList());}
+    /** Public declaration inventory includes different-signature APKs. Private IPC remains
+     * signature-checked; explicit user launch is independent of signing identity. */
+    public List<Plugin> discoverDeclared(){return discoverInternal(Collections.emptyList(),true);}
 
     /** Worker-thread operation. Known package catalog is explicit; unknown entries require the same signer. */
-    public List<Plugin> discover(Collection<Candidate> catalog) {
+    public List<Plugin> discover(Collection<Candidate> catalog) {return discoverInternal(catalog,false);}
+    private List<Plugin> discoverInternal(Collection<Candidate> catalog,boolean publicDeclarations) {
         Map<String, Candidate> candidates = new LinkedHashMap<>();
         for (Candidate c : catalog) {
             if (candidates.putIfAbsent(c.packageName(), c) != null) throw new IllegalArgumentException("duplicate package");
@@ -41,7 +45,7 @@ public final class YPluginRegistry {
             ActivityInfo a = result.activityInfo;
             if (a == null || !a.enabled || !a.exported || a.applicationInfo == null || !a.applicationInfo.enabled
                     || a.packageName.equals(context.getPackageName())) continue;
-            if (!candidates.containsKey(a.packageName) && !sameSigner(a.packageName)) continue;
+            if (!publicDeclarations && !candidates.containsKey(a.packageName) && !sameSigner(a.packageName)) continue;
             Bundle metadata = a.metaData;
             String id = metadata == null ? null : metadata.getString(YPluginProtocol.ID);
             if (!YPluginProtocol.validId(id)) continue;
@@ -94,6 +98,27 @@ public final class YPluginRegistry {
         if (!info.enabled || !info.exported || !info.applicationInfo.enabled)
             throw new IllegalArgumentException("disabled plugin entry");
         return new Intent(Intent.ACTION_MAIN).setComponent(entry).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /** Optional public repository declaration; never infer an owner from a package name. */
+    public record Repository(String owner,String name){
+        public Repository{
+            if(owner==null||name==null||!owner.matches("[A-Za-z0-9-]{1,39}")||
+                !name.matches("[A-Za-z0-9_.-]{1,100}")||name.equals(".")||name.equals(".."))
+                throw new IllegalArgumentException("repository");
+        }
+        public String releases(){return "https://github.com/"+owner+"/"+name+"/releases";}
+    }
+    public Repository repository(Plugin plugin){
+        if(!plugin.installed()||plugin.support()!=YPluginProtocol.Support.COMPATIBLE||plugin.entry()==null)return null;
+        try{
+            ActivityInfo info=pm.getActivityInfo(plugin.entry(),PackageManager.GET_META_DATA);
+            if(!plugin.candidate().packageName().equals(info.packageName)||!info.enabled||!info.exported||info.metaData==null||
+                !plugin.candidate().id().equals(info.metaData.getString(YPluginProtocol.ID)))return null;
+            String value=info.metaData.getString(YPluginProtocol.REPOSITORY,"");
+            String[] parts=value.split("/",-1);if(parts.length!=2)return null;
+            return new Repository(parts[0],parts[1]);
+        }catch(PackageManager.NameNotFoundException|RuntimeException unavailable){return null;}
     }
 
     /** Read optional declarations from the currently verified entry. Declarations are not runtime evidence. */
@@ -184,8 +209,10 @@ public final class YPluginRegistry {
     }
 
     /** Automatically plan discovered declarations. No project list; does not enable/start any APK. */
-    public YPluginPlan.Result planDiscovered(){
-        List<Plugin> plugins=discover();
+    public YPluginPlan.Result planDiscovered(){return planDiscovered(discover());}
+    /** Plan a snapshot already collected by the manager, without a second package scan. */
+    public YPluginPlan.Result planDiscovered(Collection<Plugin> plugins){
+        if(plugins.size()>512)throw new IllegalArgumentException("catalog limit");
         List<YPluginPlan.Entry> entries=new ArrayList<>();
         Set<String> selected=new HashSet<>();
         for(Plugin plugin:plugins){

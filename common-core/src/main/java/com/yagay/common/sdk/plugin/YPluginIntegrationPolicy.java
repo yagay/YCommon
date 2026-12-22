@@ -5,6 +5,7 @@ import java.util.*;
 /** Host/peer policy owned by the consuming app, independent of the installed project catalog.
  * Authorization also requires Android signature verification; declarations never grant privileges. */
 public record YPluginIntegrationPolicy(List<String> hosts, List<String> peers, boolean localeHost) {
+    public static final String AUTO_HOST_METADATA = "com.yagay.ycommon.AUTO_HOST_DISCOVERY";
     public static final String HOSTS_METADATA = "com.yagay.ycommon.HOST_PACKAGES";
     public static final String PEERS_METADATA = "com.yagay.ycommon.EVENT_PEERS";
     public static final String LOCALE_HOST_METADATA = "com.yagay.ycommon.LOCALE_HOST";

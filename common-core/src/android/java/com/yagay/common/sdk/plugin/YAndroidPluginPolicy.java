@@ -16,15 +16,34 @@ public final class YAndroidPluginPolicy {
                 context.getPackageName(), PackageManager.GET_META_DATA).metaData;
             if (b == null) return YPluginIntegrationPolicy.legacy(context.getPackageName());
             var legacy = YPluginIntegrationPolicy.legacy(context.getPackageName());
-            return new YPluginIntegrationPolicy(
-                b.containsKey(YPluginIntegrationPolicy.HOSTS_METADATA)
-                    ? YPluginIntegrationPolicy.parsePackages(b.getString(YPluginIntegrationPolicy.HOSTS_METADATA, ""))
-                    : legacy.hosts(),
+            List<String> hosts=b.containsKey(YPluginIntegrationPolicy.HOSTS_METADATA)
+                ? YPluginIntegrationPolicy.parsePackages(b.getString(YPluginIntegrationPolicy.HOSTS_METADATA, ""))
+                : b.getBoolean(YPluginIntegrationPolicy.AUTO_HOST_METADATA,false)?Collections.emptyList():legacy.hosts();
+            if(hosts.isEmpty()&&b.getBoolean(YPluginIntegrationPolicy.AUTO_HOST_METADATA,false))
+                hosts=discoverManagers(context);
+            return new YPluginIntegrationPolicy(hosts,
                 YPluginIntegrationPolicy.parsePackages(b.getString(YPluginIntegrationPolicy.PEERS_METADATA, "")),
                 b.getBoolean(YPluginIntegrationPolicy.LOCALE_HOST_METADATA, legacy.localeHost()));
         } catch (PackageManager.NameNotFoundException | RuntimeException invalid) {
             return YPluginIntegrationPolicy.standalone(); // fail closed
         }
+    }
+
+    /** Generic, opt-in manager discovery. Explicit hosts take priority; ambiguous automatic
+     * managers fail closed rather than silently selecting one. No external code is loaded. */
+    public static List<String> discoverManagers(Context context){
+        PackageManager pm=context.getPackageManager();
+        Set<String> found=new TreeSet<>();
+        for(var result:pm.queryIntentActivities(new Intent(YPluginProtocol.MANAGER_ENTRY),PackageManager.GET_META_DATA)){
+            var a=result.activityInfo;
+            if(a==null||!a.enabled||!a.exported||a.applicationInfo==null||!a.applicationInfo.enabled||
+                a.packageName.equals(context.getPackageName())||a.metaData==null||
+                a.metaData.getInt(YPluginProtocol.MANAGER_PROTOCOL,0)!=YPluginProtocol.VERSION||
+                pm.checkSignatures(context.getPackageName(),a.packageName)!=PackageManager.SIGNATURE_MATCH)continue;
+            found.add(a.packageName);
+            if(found.size()>1)return Collections.emptyList();
+        }
+        return Collections.unmodifiableList(new ArrayList<>(found));
     }
 
     /** Candidate list for the explicit user-operated consent screen. Does not authorize anyone. */

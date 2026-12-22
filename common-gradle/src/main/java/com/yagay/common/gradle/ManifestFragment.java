@@ -13,9 +13,10 @@ final class ManifestFragment {
         for(String p:s.hosts())x.append("<package android:name=\"").append(p).append("\"/>");
         for(String p:s.peers())if(!s.hosts().contains(p))x.append("<package android:name=\"").append(p).append("\"/>");
         x.append("<intent><action android:name=\"").append(K).append("PLUGIN_ENTRY\"/></intent>");
+        if(s.autoHost())x.append("<intent><action android:name=\"").append(K).append("MANAGER_ENTRY\"/></intent>");
         x.append("</queries><application>");
         meta(x,"HOST_PACKAGES",String.join(",",s.hosts()));meta(x,"EVENT_PEERS",String.join(",",s.peers()));
-        meta(x,"LOCALE_HOST",Boolean.toString(s.localeHost()));meta(x,"PROJECT_ID",s.id());
+        meta(x,"LOCALE_HOST",Boolean.toString(s.localeHost()));meta(x,"PROJECT_ID",s.id());meta(x,"AUTO_HOST_DISCOVERY",Boolean.toString(s.autoHost()));
         provider(x,P+"YPluginRuntimeProvider","ycommon.runtime",false);
         if(s.localeHost())provider(x,"com.yagay.common.sdk.locale.YLocaleHostProvider","ycommon.locale",true);
         if(!s.entry().isEmpty()){
@@ -23,7 +24,7 @@ final class ManifestFragment {
             provider(x,P+"YPluginEventProvider","ycommon.plugin.events",true);
             x.append("<activity android:name=\"").append(P).append("YPluginSettingsActivity\" android:exported=\"true\" android:label=\"@string/yc_settings\" android:theme=\"@android:style/Theme.DeviceDefault\"/>");
             x.append("<activity-alias android:name=\"${applicationId}.YCommonPluginEntry\" android:targetActivity=\"").append(s.entry()).append("\" android:exported=\"true\">");
-            meta(x,"PLUGIN_ID",s.id()); meta(x,"PLUGIN_PROTOCOL","1");meta(x,"SDK_VERSION",s.version());meta(x,"CAPABILITIES","sdk-status,locale,events");
+            meta(x,"PLUGIN_ID",s.id()); meta(x,"PLUGIN_PROTOCOL","1");meta(x,"SDK_VERSION",s.version());meta(x,"CAPABILITIES","sdk-status,locale,events");if(!s.repository().isEmpty())meta(x,"REPOSITORY",s.repository());
             x.append("<intent-filter><action android:name=\"").append(K).append("PLUGIN_ENTRY\"/><category android:name=\"android.intent.category.DEFAULT\"/></intent-filter></activity-alias>");
         }
         return x.append("</application></manifest>").toString();

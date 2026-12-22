@@ -7,7 +7,13 @@ import java.util.*;
 /** A deliberately limited TOML scalar subset. Unknown values fail closed rather than silently changing integration. */
 public record ProjectSpec(String id, String version, String profile, Set<String> modules,
                           String entry, List<String> hosts, List<String> peers, boolean localeHost,
-                          boolean generatedManifest) {
+                          boolean generatedManifest,boolean autoHost,String repository) {
+    public ProjectSpec(String id,String version,String profile,Set<String> modules,String entry,List<String> hosts,List<String> peers,boolean localeHost,boolean generatedManifest){
+        this(id,version,profile,modules,entry,hosts,peers,localeHost,generatedManifest,false,"");
+    }
+    public ProjectSpec(String id,String version,String profile,Set<String> modules,String entry,List<String> hosts,List<String> peers,boolean localeHost,boolean generatedManifest,boolean autoHost){
+        this(id,version,profile,modules,entry,hosts,peers,localeHost,generatedManifest,autoHost,"");
+    }
     private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","dexkit","media","services","androidx","compose");
     private static final Map<String,Set<String>> PROFILES = Map.of(
         "standard", Set.of("core","services"), "hook",Set.of("core","hook"),
@@ -27,7 +33,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(eq<1||section.isEmpty())throw new IllegalArgumentException("Invalid YCommon descriptor line");
             String key=section+"."+line.substring(0,eq).strip();
             String value=line.substring(eq+1).strip();
-            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|dexkit|media|services|androidx|compose)|plugin\\.(entry|hosts|peers|localeHost|generateManifest))")
+            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|dexkit|media|services|androidx|compose)|plugin\\.(entry|hosts|peers|localeHost|generateManifest|autoHost|repository))")
                ||values.putIfAbsent(key,value)!=null)throw new IllegalArgumentException("Unknown/duplicate key: "+key);
         }
         String id=str(values,"project.id",null);
@@ -45,10 +51,12 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
         String entry=str(values,"plugin.entry","");
         if(!entry.isEmpty()&&!pkg(entry))throw new IllegalArgumentException("Fully qualified entry class required");
         boolean generate=bool(values,"plugin.generateManifest",false);
-        if(!generate&&(!entry.isEmpty()||values.containsKey("plugin.hosts")||values.containsKey("plugin.peers")||values.containsKey("plugin.localeHost")))
+        if(!generate&&(!entry.isEmpty()||values.containsKey("plugin.hosts")||values.containsKey("plugin.peers")||values.containsKey("plugin.localeHost")||values.containsKey("plugin.autoHost")||values.containsKey("plugin.repository")))
             throw new IllegalArgumentException("Plugin manifest settings require generateManifest=true");
+        String repository=str(values,"plugin.repository","");
+        if(!repository.isEmpty()&&(!repository.matches("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}")||repository.endsWith("/.")||repository.endsWith("/..")))throw new IllegalArgumentException("plugin.repository");
         return new ProjectSpec(id,version,profile,Collections.unmodifiableSet(modules),entry,
-            packages(str(values,"plugin.hosts","")),packages(str(values,"plugin.peers","")),bool(values,"plugin.localeHost",false),generate);
+            packages(str(values,"plugin.hosts","")),packages(str(values,"plugin.peers","")),bool(values,"plugin.localeHost",false),generate,bool(values,"plugin.autoHost",false),repository);
     }
     private static boolean pkg(String p){return p.length()<=255&&p.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+");}
     private static List<String> packages(String raw){
@@ -59,7 +67,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
     }
     private static String str(Map<String,String> m,String key,String fallback){
         String v=m.get(key); if(v==null)return fallback;
-        if(!v.matches("\"[A-Za-z0-9_., -]*\""))throw new IllegalArgumentException("Invalid string: "+key);
+        if(!v.matches("\"[A-Za-z0-9_., /-]*\""))throw new IllegalArgumentException("Invalid string: "+key);
         return v.substring(1,v.length()-1);
     }
     private static boolean bool(Map<String,String> m,String key,boolean fallback){
