@@ -31,7 +31,7 @@ final class ManifestFragment {
             meta(x,"PLUGIN_LAUNCHER_ICONS","true");
             x.append("<activity android:name=\"").append(P).append("YPluginLauncherActivity\" android:exported=\"true\" android:theme=\"@android:style/Theme.DeviceDefault.Dialog.NoActionBar\"/>");
             x.append("<activity-alias android:name=\"${applicationId}.PluginLauncher\" android:targetActivity=\"").append(s.entry())
-                .append("\" android:exported=\"true\" android:enabled=\"false\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity-alias>");
+                .append("\" android:exported=\"true\" android:enabled=\"true\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity-alias>");
         }
         return x.append("</application></manifest>").toString();
     }

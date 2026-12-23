@@ -102,7 +102,7 @@ launcherIcons = true
 ```
 
 Remove the **manual** MAIN/LAUNCHER filter from the app manifest; keep the activity declaration.
-Common generates a disabled-by-default `PluginLauncher` alias independently of the enabled
+Common generates an enabled-by-default `PluginLauncher` alias independently of the enabled
 `YCommonPluginEntry` discovery alias. Preserve this alias name on migration to keep the OS-owned
 user choice. Apps not opting in keep their current launcher. Always keep an alternative route
 to app settings before hiding a launcher. Common's settings page restores the icon locally.

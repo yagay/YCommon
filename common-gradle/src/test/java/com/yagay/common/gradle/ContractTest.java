@@ -13,7 +13,7 @@ public final class ContractTest {
         var optIn=ProjectSpec.parse(bare+"entry=\"org.demo.MainActivity\"\nautoHost=true\nlauncherIcons=true\n","0.10.0");
         var generated=ManifestFragment.xml(optIn);
         assert generated.contains("${applicationId}.PluginLauncher");
-        assert generated.contains("android:enabled=\"false\"");
+        assert generated.contains("android:exported=\"true\" android:enabled=\"true\"><intent-filter><action android:name=\"android.intent.action.MAIN") : "Plugin launcher should be enabled by default";
         assert generated.contains("${applicationId}.YCommonPluginEntry");
         assert generated.contains("YPluginLauncherActivity");
         assert generated.contains("com.yagay.ycommon.PLUGIN_LAUNCHER_ICONS");
