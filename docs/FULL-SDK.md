@@ -114,3 +114,7 @@ opt-in manager protocol. A recognized same-signer host may execute the user's re
 a different signer always triggers a confirmation in the plugin. Refresh status from Android
 after dispatch. Only the plugin's own desktop alias is writable. No root, background mutation,
 private status access, or package-wide disable is granted by this feature.
+
+### Experimental host capability declarations
+
+An independently installed plugin may declare application metadata `com.yagay.ycommon.HOST_CAPABILITIES`, for example `1;hook:demo.observe@1;root:demo.identity@1`. A token identifies only a host-defined operation; declarations never grant permissions. The host must verify Android caller identity and the current APK/signing identity, then intersect the supported, declared and separately approved tokens using `YCapabilityProtocol.partition`. Scope prompts, target selection, execution and revocation remain host responsibilities. Do not accept executable code or commands through this contract.
