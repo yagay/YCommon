@@ -1,5 +1,6 @@
 package com.yagay.common.sdk.plugin;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -38,14 +39,14 @@ public final class YCapabilityProtocol {
         Set<Token> tokens = new HashSet<>();
         for (int i=1; i<pieces.length; i++)
             if (!tokens.add(parseToken(pieces[i]))) throw new IllegalArgumentException("duplicate capability");
-        return Set.copyOf(tokens);
+        return Collections.unmodifiableSet(tokens);
     }
 
     public record Selection(Set<Token> enabled, Set<Token> awaitingApproval, Set<Token> unsupported) {
         public Selection {
-            enabled = Set.copyOf(enabled);
-            awaitingApproval = Set.copyOf(awaitingApproval);
-            unsupported = Set.copyOf(unsupported);
+            enabled = Collections.unmodifiableSet(new HashSet<>(enabled));
+            awaitingApproval = Collections.unmodifiableSet(new HashSet<>(awaitingApproval));
+            unsupported = Collections.unmodifiableSet(new HashSet<>(unsupported));
         }
     }
 
