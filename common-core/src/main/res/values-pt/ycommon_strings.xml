@@ -61,4 +61,10 @@
     <string name="yc_all">Tudo</string>
     <string name="yc_none">Nenhum</string>
     <string name="yc_event_peers">Destinatários de eventos autorizados</string>
+    <string name="yc_desktop_icon">Ícone do ecrã inicial</string>
+    <string name="yc_show_desktop_icon">Mostrar ícone do ecrã inicial</string>
+    <string name="yc_hide_desktop_icon">Ocultar ícone do ecrã inicial</string>
+    <string name="yc_confirm_show_desktop_icon">Mostrar o ícone de %1$s no ecrã inicial?</string>
+    <string name="yc_confirm_hide_desktop_icon">Ocultar o ícone de %1$s no ecrã inicial?</string>
+    <string name="yc_desktop_icon_failed">Não foi possível alterar o ícone do ecrã inicial</string>
 </resources>

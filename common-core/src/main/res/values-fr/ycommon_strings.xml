@@ -61,4 +61,10 @@
     <string name="yc_all">Tout</string>
     <string name="yc_none">Aucun</string>
     <string name="yc_event_peers">Destinataires autorisés des événements</string>
+    <string name="yc_desktop_icon">Icône d’accueil</string>
+    <string name="yc_show_desktop_icon">Afficher l’icône d’accueil</string>
+    <string name="yc_hide_desktop_icon">Masquer l’icône d’accueil</string>
+    <string name="yc_confirm_show_desktop_icon">Afficher l’icône d’accueil de %1$s ?</string>
+    <string name="yc_confirm_hide_desktop_icon">Masquer l’icône d’accueil de %1$s ?</string>
+    <string name="yc_desktop_icon_failed">Impossible de modifier l’icône d’accueil</string>
 </resources>

@@ -61,4 +61,10 @@
     <string name="yc_all">Все</string>
     <string name="yc_none">Нет</string>
     <string name="yc_event_peers">Разрешённые получатели событий</string>
+    <string name="yc_desktop_icon">Значок на главном экране</string>
+    <string name="yc_show_desktop_icon">Показать значок на главном экране</string>
+    <string name="yc_hide_desktop_icon">Скрыть значок с главного экрана</string>
+    <string name="yc_confirm_show_desktop_icon">Показать значок %1$s на главном экране?</string>
+    <string name="yc_confirm_hide_desktop_icon">Скрыть значок %1$s с главного экрана?</string>
+    <string name="yc_desktop_icon_failed">Не удалось изменить значок на главном экране</string>
 </resources>

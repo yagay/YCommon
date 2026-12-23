@@ -61,4 +61,10 @@
     <string name="yc_all">Todo</string>
     <string name="yc_none">Ninguno</string>
     <string name="yc_event_peers">Receptores de eventos autorizados</string>
+    <string name="yc_desktop_icon">Icono de inicio</string>
+    <string name="yc_show_desktop_icon">Mostrar icono de inicio</string>
+    <string name="yc_hide_desktop_icon">Ocultar icono de inicio</string>
+    <string name="yc_confirm_show_desktop_icon">¿Mostrar el icono de inicio de %1$s?</string>
+    <string name="yc_confirm_hide_desktop_icon">¿Ocultar el icono de inicio de %1$s?</string>
+    <string name="yc_desktop_icon_failed">No se pudo cambiar el icono de inicio</string>
 </resources>

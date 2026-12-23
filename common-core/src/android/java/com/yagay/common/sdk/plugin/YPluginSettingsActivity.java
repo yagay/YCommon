@@ -37,6 +37,20 @@ public final class YPluginSettingsActivity extends YSafeActivity {
                 manager.setLocalChoice(choices.get(i));YPluginRuntime.setManagesLanguage(this,true);YPluginRuntime.refresh(this);d.dismiss();recreate();
             }).show();
         });
+        Boolean shown=YPluginLauncherIcons.current(this,getPackageName());
+        if(shown!=null) {
+            Switch desktop=new Switch(this);
+            desktop.setText(t("yc_desktop_icon","Home screen icon"));
+            desktop.setChecked(shown);
+            desktop.setOnClickListener(v->{
+                boolean desired=desktop.isChecked();
+                if(!YPluginLauncherIcons.setLocal(this,desired)) {
+                    desktop.setChecked(!desired);
+                    Toast.makeText(this,t("yc_desktop_icon_failed","Could not change the home screen icon"),Toast.LENGTH_LONG).show();
+                }
+            });
+            content.addView(desktop);
+        }
         TextView diagnostics=new TextView(this);diagnostics.setTextIsSelectable(true);
         try{diagnostics.setText(YDiagnosticSnapshot.collect(YCommonAndroid.get(),null).toString());}
         catch(RuntimeException unavailable){diagnostics.setText(t("yc_unknown","Unknown"));}

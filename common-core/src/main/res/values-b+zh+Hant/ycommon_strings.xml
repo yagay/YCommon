@@ -61,4 +61,10 @@
     <string name="yc_all">全部</string>
     <string name="yc_none">無</string>
     <string name="yc_event_peers">允許接收事件的插件</string>
+    <string name="yc_desktop_icon">桌面圖示</string>
+    <string name="yc_show_desktop_icon">顯示桌面圖示</string>
+    <string name="yc_hide_desktop_icon">隱藏桌面圖示</string>
+    <string name="yc_confirm_show_desktop_icon">允許顯示 %1$s 的桌面圖示嗎？</string>
+    <string name="yc_confirm_hide_desktop_icon">允許隱藏 %1$s 的桌面圖示嗎？</string>
+    <string name="yc_desktop_icon_failed">無法變更桌面圖示</string>
 </resources>

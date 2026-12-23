@@ -61,4 +61,10 @@
     <string name="yc_all">すべて</string>
     <string name="yc_none">なし</string>
     <string name="yc_event_peers">イベント受信を許可するプラグイン</string>
+    <string name="yc_desktop_icon">ホーム画面のアイコン</string>
+    <string name="yc_show_desktop_icon">ホーム画面のアイコンを表示</string>
+    <string name="yc_hide_desktop_icon">ホーム画面のアイコンを非表示</string>
+    <string name="yc_confirm_show_desktop_icon">%1$s のホーム画面アイコンを表示しますか？</string>
+    <string name="yc_confirm_hide_desktop_icon">%1$s のホーム画面アイコンを非表示にしますか？</string>
+    <string name="yc_desktop_icon_failed">ホーム画面アイコンを変更できませんでした</string>
 </resources>

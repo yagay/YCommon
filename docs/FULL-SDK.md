@@ -88,3 +88,29 @@ Hook 内使用注入进程自己的资源/上下文，不修改全局 Locale。
 CI 独立编译 JVM 回归、旧 AAR ABI、模块发布和完整 Maven 消费模板，运行 API29 fixture。
 AndroidX 单元测试覆盖 DataStore 事务及迁移路径。真实 Root/Shizuku/LSPosed 框架及厂商 ROM、
 Keystore、WorkManager 的实际行为必须在接入后按设备验证；Common 不预先绑定目标应用或权限。
+
+
+## Optional plugin launcher icon control
+
+For a managed plugin with a real entry activity, opt in under `[plugin]`:
+
+```toml
+generateManifest = true
+entry = "org.example.MainActivity"
+autoHost = true
+launcherIcons = true
+```
+
+Remove the **manual** MAIN/LAUNCHER filter from the app manifest; keep the activity declaration.
+Common generates a disabled-by-default `PluginLauncher` alias independently of the enabled
+`YCommonPluginEntry` discovery alias. Preserve this alias name on migration to keep the OS-owned
+user choice. Apps not opting in keep their current launcher. Always keep an alternative route
+to app settings before hiding a launcher. Common's settings page restores the icon locally.
+
+A manager renders its own controls. Use `YPluginLauncherIcons.manageable` only on a plugin
+already discovered by the standard protocol, and launch `request` for result on an explicit tap.
+Common's receiving Activity verifies the OS-provided caller against the configured host or
+opt-in manager protocol. A recognized same-signer host may execute the user's requested change;
+a different signer always triggers a confirmation in the plugin. Refresh status from Android
+after dispatch. Only the plugin's own desktop alias is writable. No root, background mutation,
+private status access, or package-wide disable is granted by this feature.

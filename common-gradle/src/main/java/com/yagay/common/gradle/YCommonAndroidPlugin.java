@@ -39,6 +39,7 @@ public final class YCommonAndroidPlugin implements Plugin<Project> {
                     String raw=Files.readString(sourceManifest.toPath());
                     if(raw.contains("com.yagay.ycommon.PLUGIN_ENTRY")||raw.contains("YPluginRuntimeProvider")||raw.contains("YPluginStatusProvider")||raw.contains("com.yagay.ycommon.HOST_PACKAGES"))
                         throw new GradleException("Existing manual YCommon manifest; use generateManifest=false or remove manual declarations");
+                    if(spec.launcherIcons()) ManifestFragment.requireNoManualLauncher(raw);
                     ManifestFragment.write(aar.toPath(),spec);
                 }catch(java.io.IOException e){throw new GradleException("Manifest generation failed",e);}});
             });

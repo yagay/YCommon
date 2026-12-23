@@ -56,6 +56,25 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > /tmp/yc-manifest.txt
           grep -F 'com.yagay.ycommon.PLUGIN_ENTRY' /tmp/yc-manifest.txt
           grep -F 'com.yagay.common.sdk.plugin.YPluginRuntimeProvider' /tmp/yc-manifest.txt
+      - name: Verify opt-in hidden desktop alias without changing template defaults
+        run: |
+          python3 - <<'PYFIXTURE'
+          from pathlib import Path
+          m=Path("templates/managed-app/app/src/main/AndroidManifest.xml")
+          text=m.read_text()
+          begin=text.index("            <intent-filter>")
+          end=text.index("            </intent-filter>")+len("            </intent-filter>")
+          m.write_text(text[:begin]+text[end:])
+          t=Path("templates/managed-app/ycommon.toml")
+          t.write_text(t.read_text()+"\nlauncherIcons = true\n")
+          PYFIXTURE
+          bash gradlew -p templates/managed-app :app:ycommonDoctor :app:assembleDebug --stacktrace
+          APK=templates/managed-app/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > /tmp/yc-launcher.txt
+          grep -F '.PluginLauncher' /tmp/yc-launcher.txt
+          grep -F '.YCommonPluginEntry' /tmp/yc-launcher.txt
+          grep -F 'YPluginLauncherActivity' /tmp/yc-launcher.txt
+          git restore templates/managed-app/app/src/main/AndroidManifest.xml templates/managed-app/ycommon.toml
       - name: Build template against published Maven artifacts
         run: |
           bash gradlew -p templates/android-app :app:assembleDebug --stacktrace
