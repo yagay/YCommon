@@ -66,6 +66,8 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YPluginProtocolTest.java
 java -ea -cp "$OUT/core" YPluginProtocolTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YCapabilityProtocolTest.java
 java -ea -cp "$OUT/core" YCapabilityProtocolTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YCapabilityRoutePlanTest.java
+java -ea -cp "$OUT/core" YCapabilityRoutePlanTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YLocalePolicyTest.java
 java -ea -cp "$OUT/core" YLocalePolicyTest
 python3 tests/check-locales.py
