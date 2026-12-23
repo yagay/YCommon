@@ -12,12 +12,15 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.DisplayCutout;
-import com.yagay.common.core.R;
+import java.util.WeakHashMap;
 import com.yagay.common.sdk.window.YInsetPolicy.Edges;
 
 /** Insets for an application's own window. Never installs a global or injected-host listener. */
 public final class YWindowInsets {
     private static final Edges ZERO=new Edges(0,0,0,0);
+    // Main-thread owned, with weak view keys and bindings that do not retain views.
+    // Works as an AAR or when this source is compiled in a consumer namespace.
+    private static final WeakHashMap<View,Binding> bindings=new WeakHashMap<>();
     private YWindowInsets(){}
     private static void mainThread(){
         if(Looper.myLooper()!=Looper.getMainLooper())throw new IllegalStateException("Window insets require the main thread");
@@ -70,14 +73,14 @@ public final class YWindowInsets {
     /** Use false only when descendants deliberately need the original raw insets. */
     public static void bind(View root,boolean consume){
         mainThread();
-        Object previous=root.getTag(R.id.yc_window_insets_binding);
-        if(previous instanceof Binding binding){
-            binding.consume=consume;
+        Binding current=bindings.get(root);
+        if(current!=null){
+            current.consume=consume;
             if(root.isAttachedToWindow())root.requestApplyInsets();
             return;
         }
         Binding binding=new Binding(root,consume);
-        root.setTag(R.id.yc_window_insets_binding,binding);
+        bindings.put(root,binding);
         root.setOnApplyWindowInsetsListener(binding);
         root.addOnAttachStateChangeListener(binding);
         if(root.isAttachedToWindow())root.requestApplyInsets();
@@ -86,9 +89,8 @@ public final class YWindowInsets {
     /** Removes only the binding installed by this API. Call before assigning another listener. */
     public static void unbind(View root){
         mainThread();
-        Object value=root.getTag(R.id.yc_window_insets_binding);
-        if(!(value instanceof Binding binding))return;
-        root.setTag(R.id.yc_window_insets_binding,null);
+        Binding binding=bindings.remove(root);
+        if(binding==null)return;
         root.removeOnAttachStateChangeListener(binding);
         root.setOnApplyWindowInsetsListener(null);
         binding.apply(root,binding.original);

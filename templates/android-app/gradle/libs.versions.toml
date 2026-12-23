@@ -1,6 +1,6 @@
 [versions]
 agp = "9.2.1"
-ycommon = "0.13.1"
+ycommon = "0.13.2"
 
 [libraries]
 ycommon-bom = { module = "com.yagay.ycommon:common-bom", version.ref = "ycommon" }

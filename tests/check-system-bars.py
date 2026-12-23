@@ -37,3 +37,5 @@ for template in ('managed-app','android-app'):
     p=repo/'templates'/template/'app/src/main/java/com/yagay/template/MainActivity.java'
     assert 'extends YSafeActivity' in p.read_text(),template
 print('Default safe Activity template contract passed')
+# Core is also copied into consumer source sets; an AAR-only generated R is absent there.
+assert 'import com.yagay.common.core.R;' not in (core/'YWindowInsets.java').read_text()
