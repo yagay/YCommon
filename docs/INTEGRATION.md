@@ -7,3 +7,19 @@ Manifest: add non-exported YPluginRuntimeProvider with authority ${applicationId
 Process-wide Hook lease is cooperative, scoped to actual declaring class and method, held until actual physical release. Different classloaders that hook the same class coordinate through JVM platform properties. An uncooperative module, a replaced System properties object or unknown method cannot be controlled by this mechanism. No native hook is installed by YCommon itself.
 
 YScopedDiskCache is private, bounded and non-authoritative. YAndroidStorage supports caller-owned SQLite transaction and SAF document streams; Room/DataStore consumers retain schema and migration ownership. YAndroidPrivilegeAdapters accepts application-defined allowlist and permission/backend checks, never performs authorization itself. YPluginEventProvider allows only explicitly selected same-signed peers, signals are code-only and never replace authorized authoritative data APIs. No event sharing of private content, credentials, or business records.
+
+## Follow Common in CI without floating production inputs
+
+`track-consumer.yml` resolves Common's main branch to one commit, validates its
+version and build layout, and temporarily overlays the candidate in the
+consumer's read-only build job. If every required consumer build passes, the
+separate scheduled or manually launched promotion job writes only the pin files
+and only while both refs are unchanged. Normal builds still read their pins.
+The workflow never signs or publishes. Failed, incompatible or stale candidates
+leave the current pins unchanged.
+
+The adapters cover Xhongguo's rewrite and the YDouyin and YClipboard main
+branches; this is a build recipe list, not an SDK allowlist. YDouyin must pass
+both source and AAR builds and its existing mirror check before pins advance.
+The caller workflow on each default branch checks daily and can be run manually
+from Actions. Pin the reusable workflow itself to an immutable YCommon commit.
