@@ -1,4 +1,4 @@
-# YCommon 0.13.7
+# YCommon 0.13.8
 
 [通用 SDK 接入指南（不依赖 YSuite）](docs/FULL-SDK.md)
 
