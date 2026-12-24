@@ -88,11 +88,6 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
     /** A page note also adopts row insets when added directly to a shared card. */
     fun pageSummary(value:String): TextView = CommonPageSummary(this, value)
 
-    /** Use for a note nested in an ordinary child layout inside a card. */
-    fun cardSummary(value:String): TextView = label(value, metrics.bodyText, secondary).apply {
-        setPaddingRelative(dp(metrics.horizontalInset), dp(6), dp(metrics.horizontalInset), dp(7))
-        setLineSpacing(dp(2).toFloat(), 1f)
-    }
     fun button(value: String, primary: Boolean = false, onClick: () -> Unit): TextView =
         label(value, 14, if (primary) onAccent else text, true).apply {
             gravity = Gravity.CENTER; minimumHeight = dp(48)
@@ -231,27 +226,20 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
 /** Keeps the existing page spacing unless a standard Common card hosts this note. */
 internal class CommonPageSummary(private val theme: UiTheme, value: String) : TextView(theme.context) {
     private var inCard = false
+
     init {
         text = value
         textSize = theme.metrics.bodyText.toFloat()
         setTextColor(theme.secondary)
-        applySummarySpacing()
+        setPadding(theme.dp(4), 0, theme.dp(4), theme.dp(theme.metrics.sectionBottom))
     }
 
     fun setInCommonCard(inside: Boolean) {
         if (inside == inCard) return
         val currentInset = theme.dp(if (inCard) theme.metrics.horizontalInset else 4)
-        if (paddingStart != currentInset || paddingEnd != currentInset ||
-            paddingTop != (if (inCard) theme.dp(6) else 0) ||
-            paddingBottom != theme.dp(if (inCard) 7 else theme.metrics.sectionBottom)) return
+        if (paddingStart != currentInset || paddingEnd != currentInset) return
         inCard = inside
-        applySummarySpacing()
-    }
-
-    private fun applySummarySpacing() {
-        val inset = theme.dp(if (inCard) theme.metrics.horizontalInset else 4)
-        setPaddingRelative(inset, if (inCard) theme.dp(6) else 0, inset,
-            theme.dp(if (inCard) 7 else theme.metrics.sectionBottom))
-        setLineSpacing(if (inCard) theme.dp(2).toFloat() else 0f, 1f)
+        val nextInset = theme.dp(if (inside) theme.metrics.horizontalInset else 4)
+        setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)
     }
 }

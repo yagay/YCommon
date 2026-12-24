@@ -23,6 +23,5 @@ represent them as commands or route them through the preference writer.
 
 Use `CommonUiComponents.card(parent)` for a standard card. A direct child made
 with `UiTheme.pageSummary(text)` automatically aligns with the card's action
-rows; a page-level summary retains its usual spacing. For a note inside a
-nested plain layout within a card, use `UiTheme.cardSummary(text)`. Do not
-add fixed heights or replace wrapping with single-line ellipsizing.
+rows horizontally. Page-level spacing, text size, line spacing, and vertical
+padding are unchanged.

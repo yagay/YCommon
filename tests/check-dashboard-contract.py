@@ -22,7 +22,9 @@ assert 'CommonDashboardPages.home(cards,name,version,icon,status,' in host
 theme=(p/'UiTheme.kt').read_text()
 ui=(p/'CommonUiComponents.kt').read_text()
 assert 'fun pageSummary(value:String): TextView' in theme
-assert 'fun cardSummary(value:String): TextView' in theme
 assert 'override fun onViewAdded(child:View)' in ui and 'child.setInCommonCard(true)' in ui
 assert 'override fun onViewRemoved(child:View)' in ui and 'child.setInCommonCard(false)' in ui
 assert 'metrics.horizontalInset' in theme
+summary=theme.split('internal class CommonPageSummary',1)[1]
+assert 'setLineSpacing' not in summary
+assert 'setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)' in summary
