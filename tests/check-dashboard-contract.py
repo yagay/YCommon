@@ -16,3 +16,13 @@ print('Common dashboard layout and state contract checks passed')
 
 assert 'fun home(' in pages and 'fun statusDevice(' in pages and 'fun statusClient(' in pages
 assert 'CommonDashboardPages.home(cards,name,version,icon,status,' in host
+
+# Page summaries added to a shared card align with its rows without changing
+# page-level padding or the public JVM return type.
+theme=(p/'UiTheme.kt').read_text()
+ui=(p/'CommonUiComponents.kt').read_text()
+assert 'fun pageSummary(value:String): TextView' in theme
+assert 'fun cardSummary(value:String): TextView' in theme
+assert 'override fun onViewAdded(child:View)' in ui and 'child.setInCommonCard(true)' in ui
+assert 'override fun onViewRemoved(child:View)' in ui and 'child.setInCommonCard(false)' in ui
+assert 'metrics.horizontalInset' in theme

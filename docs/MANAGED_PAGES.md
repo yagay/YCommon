@@ -18,3 +18,11 @@ commands, system grants, URLs or credentials.
 v1 supports bounded status and enumerated preferences. Rich lists, editable
 text, and typed business actions need their own versioned contracts. Do not
 represent them as commands or route them through the preference writer.
+
+### Supporting text inside cards
+
+Use `CommonUiComponents.card(parent)` for a standard card. A direct child made
+with `UiTheme.pageSummary(text)` automatically aligns with the card's action
+rows; a page-level summary retains its usual spacing. For a note inside a
+nested plain layout within a card, use `UiTheme.cardSummary(text)`. Do not
+add fixed heights or replace wrapping with single-line ellipsizing.
