@@ -92,3 +92,9 @@ java -ea -cp "$OUT/core" YServiceDirectoryTest
 
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YInsetPolicyTest.java
 java -ea -cp "$OUT/core" YInsetPolicyTest
+
+# Managed page values can never invent settings or overwrite a stale selection.
+managed_classes="$(mktemp -d)"
+javac -d "$managed_classes" common-core/src/main/java/com/yagay/common/sdk/plugin/YManagedPage.java tests/YManagedPageTest.java
+java -cp "$managed_classes" YManagedPageTest
+rm -rf "$managed_classes"
