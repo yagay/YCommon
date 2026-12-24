@@ -226,12 +226,22 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
 /** Keeps the existing page spacing unless a standard Common card hosts this note. */
 internal class CommonPageSummary(private val theme: UiTheme, value: String) : TextView(theme.context) {
     private var inCard = false
+    private var hasLeadingInset = false
 
     init {
         text = value
         textSize = theme.metrics.bodyText.toFloat()
         setTextColor(theme.secondary)
         setPadding(theme.dp(4), 0, theme.dp(4), theme.dp(theme.metrics.sectionBottom))
+    }
+
+    fun setLeadingInset(firstInCard: Boolean) {
+        if (firstInCard == hasLeadingInset) return
+        val lead = theme.dp(6)
+        if (paddingTop != (if (hasLeadingInset) lead else 0)) return
+        hasLeadingInset = firstInCard
+        val nextTop = if (firstInCard) lead else 0
+        setPaddingRelative(paddingStart, nextTop, paddingEnd, paddingBottom)
     }
 
     fun setInCommonCard(inside: Boolean) {

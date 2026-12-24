@@ -28,3 +28,6 @@ assert 'metrics.horizontalInset' in theme
 summary=theme.split('internal class CommonPageSummary',1)[1]
 assert 'setLineSpacing' not in summary
 assert 'setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)' in summary
+assert 'indexOfChild(child) == 0' in ui
+assert 'hasLeadingInset' in summary
+assert 'setPaddingRelative(paddingStart, nextTop, paddingEnd, paddingBottom)' in summary

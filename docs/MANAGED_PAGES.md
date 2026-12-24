@@ -23,5 +23,6 @@ represent them as commands or route them through the preference writer.
 
 Use `CommonUiComponents.card(parent)` for a standard card. A direct child made
 with `UiTheme.pageSummary(text)` automatically aligns with the card's action
-rows horizontally. Page-level spacing, text size, line spacing, and vertical
-padding are unchanged.
+rows horizontally. Only a summary at the very top of a card receives 6 dp
+of top padding. Page-level text, font size, line spacing, and spacing
+under other rows are unchanged.

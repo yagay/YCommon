@@ -23,11 +23,19 @@ open class CommonUiComponents(protected val t:UiTheme) {
     fun card(parent:LinearLayout):LinearLayout=object : LinearLayout(t.context) {
         override fun onViewAdded(child:View) {
             super.onViewAdded(child)
-            if (child is CommonPageSummary) child.setInCommonCard(true)
+            if (child is CommonPageSummary) {
+                child.setInCommonCard(true)
+                child.setLeadingInset(indexOfChild(child) == 0)
+            }
+            if (indexOfChild(child) == 0) (getChildAt(1) as? CommonPageSummary)?.setLeadingInset(false)
         }
         override fun onViewRemoved(child:View) {
             super.onViewRemoved(child)
-            if (child is CommonPageSummary) child.setInCommonCard(false)
+            if (child is CommonPageSummary) {
+                child.setLeadingInset(false)
+                child.setInCommonCard(false)
+            }
+            (getChildAt(0) as? CommonPageSummary)?.setLeadingInset(true)
         }
     }.apply {
         orientation = LinearLayout.VERTICAL
