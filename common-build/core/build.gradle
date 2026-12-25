@@ -9,7 +9,10 @@ def stageSdkJava = tasks.register('stageSdkJava', Sync) {
 android {
     namespace 'com.yagay.common.core'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
-    defaultConfig { minSdk 29 }
+    defaultConfig {
+        minSdk 29
+        consumerProguardFiles rootProject.file('../common-core/consumer-rules.pro')
+    }
     sourceSets {
         main {
             res.srcDir rootProject.file('../common-core/src/main/res')

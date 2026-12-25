@@ -27,7 +27,9 @@ open class CommonUiComponents(protected val t:UiTheme) {
                 child.setInCommonCard(true)
                 child.setLeadingInset(indexOfChild(child) == 0)
             }
-            if (indexOfChild(child) == 0) (getChildAt(1) as? CommonPageSummary)?.setLeadingInset(false)
+            if (indexOfChild(child) == 0 && childCount > 1) {
+                (getChildAt(1) as? CommonPageSummary)?.setLeadingInset(false)
+            }
         }
         override fun onViewRemoved(child:View) {
             super.onViewRemoved(child)
@@ -35,7 +37,9 @@ open class CommonUiComponents(protected val t:UiTheme) {
                 child.setLeadingInset(false)
                 child.setInCommonCard(false)
             }
-            (getChildAt(0) as? CommonPageSummary)?.setLeadingInset(true)
+            if (childCount > 0) {
+                (getChildAt(0) as? CommonPageSummary)?.setLeadingInset(true)
+            }
         }
     }.apply {
         orientation = LinearLayout.VERTICAL

@@ -2,7 +2,10 @@ plugins { id 'com.android.library' }
 android {
     namespace 'com.yagay.common.ui'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
-    defaultConfig { minSdk 29 }
+    defaultConfig {
+        minSdk 29
+        consumerProguardFiles rootProject.file('../common-ui/consumer-rules.pro')
+    }
     sourceSets {
         main {
             kotlin.directories.add(rootProject.file('../common-ui/src/main/kotlin').absolutePath)

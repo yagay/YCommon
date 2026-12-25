@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yagay.common.core.R
 import com.yagay.common.sdk.locale.YLocalePolicy
 import java.util.Locale
@@ -72,6 +74,52 @@ fun YLanguagePicker(choice: String, onSelect: (String) -> Unit) {
 fun YProgress(value: Float? = null, modifier: Modifier = Modifier) {
     if (value == null || !value.isFinite()) LinearProgressIndicator(modifier.fillMaxWidth())
     else LinearProgressIndicator(progress = { value.coerceIn(0f, 1f) }, modifier = modifier.fillMaxWidth())
+}
+
+/** Reusable card container matching YCommon elevation and rounded surface shape. */
+@Composable
+fun YCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        content = content
+    )
+}
+
+/** Dashboard hero overview header displaying status, title and subtitle. */
+@Composable
+fun YDashboardHero(
+    title: String,
+    subtitle: String,
+    statusText: String,
+    modifier: Modifier = Modifier
+) {
+    YCard(modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            Badge(modifier = Modifier.padding(top = 8.dp)) {
+                Text(statusText)
+            }
+        }
+    }
+}
+
+/** Page-level or card-level description summary text. */
+@Composable
+fun YPageSummary(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }
 
 /** Safe content owner for Compose screens without a Scaffold/insets owner.
