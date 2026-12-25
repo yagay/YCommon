@@ -85,7 +85,9 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
         setPadding(dp(4), dp(metrics.sectionGap), dp(4), dp(metrics.sectionBottom))
         addView(label(value, metrics.sectionText, secondary, true), LinearLayout.LayoutParams(0, -2, 1f))
     }
-    fun pageSummary(value:String)=label(value,metrics.bodyText,secondary).apply { setPadding(dp(4),0,dp(4),dp(metrics.sectionBottom)) }
+    /** A page note also adopts row insets when added directly to a shared card. */
+    fun pageSummary(value:String): TextView = CommonPageSummary(this, value)
+
     fun button(value: String, primary: Boolean = false, onClick: () -> Unit): TextView =
         label(value, 14, if (primary) onAccent else text, true).apply {
             gravity = Gravity.CENTER; minimumHeight = dp(48)
@@ -218,4 +220,36 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
     }
     fun dialogContext(): Context = android.view.ContextThemeWrapper(context,
         if (dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+}
+
+
+/** Keeps the existing page spacing unless a standard Common card hosts this note. */
+internal class CommonPageSummary(private val theme: UiTheme, value: String) : TextView(theme.context) {
+    private var inCard = false
+    private var hasLeadingInset = false
+
+    init {
+        text = value
+        textSize = theme.metrics.bodyText.toFloat()
+        setTextColor(theme.secondary)
+        setPadding(theme.dp(4), 0, theme.dp(4), theme.dp(theme.metrics.sectionBottom))
+    }
+
+    fun setLeadingInset(firstInCard: Boolean) {
+        if (firstInCard == hasLeadingInset) return
+        val lead = theme.dp(6)
+        if (paddingTop != (if (hasLeadingInset) lead else 0)) return
+        hasLeadingInset = firstInCard
+        val nextTop = if (firstInCard) lead else 0
+        setPaddingRelative(paddingStart, nextTop, paddingEnd, paddingBottom)
+    }
+
+    fun setInCommonCard(inside: Boolean) {
+        if (inside == inCard) return
+        val currentInset = theme.dp(if (inCard) theme.metrics.horizontalInset else 4)
+        if (paddingStart != currentInset || paddingEnd != currentInset) return
+        inCard = inside
+        val nextInset = theme.dp(if (inside) theme.metrics.horizontalInset else 4)
+        setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)
+    }
 }
