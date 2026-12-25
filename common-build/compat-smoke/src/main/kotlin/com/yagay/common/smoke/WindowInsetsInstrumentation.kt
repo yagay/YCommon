@@ -10,6 +10,8 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import com.yagay.common.sdk.window.YSafeActivity
 import com.yagay.common.sdk.window.YWindowInsets
+import com.yagay.xhongguo.ui.CommonUiComponents
+import com.yagay.xhongguo.ui.UiTheme
 
 class SafeSmokeActivity : YSafeActivity() {
     override fun onCreate(state: Bundle?) {
@@ -64,6 +66,7 @@ class WindowInsetsInstrumentation : Instrumentation() {
                         val bars=actual.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                         check(content.paddingTop>=bars.top && content.paddingBottom>=bars.bottom)
                     }
+                    checkSharedCardSpacing(activity)
                     Unit
                 } }
                 checkNotNull(assertions).getOrThrow()
@@ -72,5 +75,33 @@ class WindowInsetsInstrumentation : Instrumentation() {
         result.putString("windowInsets",if(outcome.isSuccess)"PASS" else "FAIL")
         outcome.exceptionOrNull()?.let{result.putString("error",android.util.Log.getStackTraceString(it))}
         finish(if(outcome.isSuccess)Activity.RESULT_OK else Activity.RESULT_CANCELED,result)
+    }
+
+    private fun checkSharedCardSpacing(activity: Activity) {
+        val theme = UiTheme(activity, null)
+        val components = CommonUiComponents(theme)
+        val page = theme.column()
+        val note = theme.pageSummary("Card note")
+        val standalonePadding = note.paddingStart
+        val bottom = note.paddingBottom
+        val textSize = note.textSize
+        val lineSpacing = note.lineSpacingExtra
+        val card = components.card(page)
+        val row = components.listRow()
+        card.addView(note)
+        check(note.paddingStart == row.paddingStart && note.paddingEnd == row.paddingEnd)
+        check(note.paddingTop == theme.dp(6))
+        card.addView(row, 0)
+        check(note.paddingTop == 0)
+        check(note.paddingBottom == bottom && note.textSize == textSize && note.lineSpacingExtra == lineSpacing)
+        card.removeView(row)
+        check(note.paddingTop == theme.dp(6))
+        card.removeView(note)
+        check(note.paddingTop == 0 && note.paddingStart == standalonePadding && note.paddingEnd == standalonePadding)
+        note.setPaddingRelative(17, 19, 21, bottom)
+        card.addView(note)
+        check(note.paddingStart == 17 && note.paddingTop == 19 && note.paddingEnd == 21)
+        card.removeAllViews()
+        check(note.paddingStart == 17 && note.paddingTop == 19 && note.paddingEnd == 21)
     }
 }

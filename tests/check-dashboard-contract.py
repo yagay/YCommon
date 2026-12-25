@@ -16,3 +16,12 @@ print('Common dashboard layout and state contract checks passed')
 
 assert 'fun home(' in pages and 'fun statusDevice(' in pages and 'fun statusClient(' in pages
 assert 'CommonDashboardPages.home(cards,name,version,icon,status,' in host
+
+# Shared cards should align only their direct page summaries and leave normal labels alone.
+components=(p/'CommonUiComponents.kt').read_text()
+theme=(p/'UiTheme.kt').read_text()
+assert 'fun pageSummary(value:String): TextView = CommonPageSummary(this, value)' in theme, 'Page notes do not participate in shared card spacing'
+assert 'if (child is CommonPageSummary)' in components
+assert 'child.setLeadingInset(indexOfChild(child) == 0)' in components
+assert 'setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)' in theme
+assert 'setPaddingRelative(paddingStart, nextTop, paddingEnd, paddingBottom)' in theme
