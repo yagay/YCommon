@@ -1,0 +1,33 @@
+[versions]
+agp = "9.2.1"
+kotlin = "2.2.10"
+compileSdk = "37"
+minSdk = "29"
+
+# AndroidX & Material
+material = "1.12.0"
+compose-bom = "2025.04.01"
+datastore = "1.1.7"
+room = "2.7.2"
+work = "2.10.2"
+
+# Coroutines & Testing
+coroutines = "1.10.2"
+junit = "4.13.2"
+
+[libraries]
+material = { module = "com.google.android.material:material", version.ref = "material" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-library = { id = "com.android.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

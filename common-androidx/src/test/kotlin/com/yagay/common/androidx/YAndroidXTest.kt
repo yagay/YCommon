@@ -25,6 +25,29 @@ class YAndroidXTest {
             assertEquals(YConfigStore.Result.COMMITTED, config.reset(1, listOf("enabled")))
         } finally { owner.coroutineContext[Job]?.cancelAndJoin(); dir.deleteRecursively() }
     }
+    @Test fun testEventBusFlow() = runBlocking {
+        val bus = com.yagay.common.sdk.events.YEventBus(16)
+        val emitted = mutableListOf<com.yagay.common.sdk.events.YEventBus.Event>()
+        val job = launch {
+            bus.asFlow("test.topic").collect { emitted.add(it) }
+        }
+        delay(50)
+        bus.publish("source", "test.topic", "CODE_1")
+        delay(50)
+        assertEquals(1, emitted.size)
+        assertEquals("CODE_1", emitted[0].code())
+        job.cancel()
+    }
+    @Test fun testConfigStoreFlow() = runBlocking {
+        val dir = Files.createTempDirectory("yc-cfg").toFile()
+        try {
+            val store = YConfigStore(File(dir, "test.cfg"), mapOf("flag" to false))
+            val flow = store.asFlow()
+            val first = withTimeout(1000) { kotlinx.coroutines.flow.first(flow) }
+            assertEquals(0L, first.revision())
+            assertEquals(false, first.values().snapshot()["flag"])
+        } finally { dir.deleteRecursively() }
+    }
     @Test fun rejectsMissingRoomStep() {
         assertThrows(IllegalArgumentException::class.java) { YRoomMigrations.path(1,3,mapOf(1 to {})) }
         assertEquals(2, YRoomMigrations.path(1,3,mapOf(1 to {},2 to {})).size)

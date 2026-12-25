@@ -63,41 +63,41 @@ class CommonCatalogHost @JvmOverloads constructor(
     private var editingEnabled=true
     private var readOnlyReason=""
     private val requiresEditing=HashSet<String>()
-    private var compactDashboard=false
-    private var dashboard=false
-    private var externalFeature:View?=null
-    private var externalFeatureBack:java.util.function.BooleanSupplier?=null
-    private var externalFeatureRoot=true
-    private var routeListener:java.util.function.IntConsumer?=null
-    private var searching=false
-    private var dashboardTitle=""
-    private var heroSwitch:LinearLayout?=null
-    private val toolbar=theme.column()
-    private val featureFavorites=theme.column()
-    private val categorySections=LinkedHashMap<String,String>()
-    private val categoryParents=LinkedHashMap<String,String>()
-    private val childCards=LinkedHashMap<String,LinearLayout>()
-    private val rowBindings=LinkedHashMap<String,CommonSettingsRow>()
-    private val favoriteRows=LinkedHashMap<String,CommonSettingsRow>()
-    private val aliases=LinkedHashMap<String,String>()
-    private val valueFormatters=LinkedHashMap<String,java.util.function.Function<String,String>>()
-    fun valueFormatter(key:String,formatter:java.util.function.Function<String,String>){
-        valueFormatters[key]=formatter
-        items[key]?.field?.let{rowBindings[key]?.value(formatter.apply(it.text.toString()))}
+    private var compactDashboard = false
+    private var dashboard = false
+    private var externalFeature: View? = null
+    private var externalFeatureBack: (() -> Boolean)? = null
+    private var externalFeatureRoot = true
+    private var routeListener: ((Int) -> Unit)? = null
+    private var searching = false
+    private var dashboardTitle = ""
+    private var heroSwitch: LinearLayout? = null
+    private val toolbar = theme.column()
+    private val featureFavorites = theme.column()
+    private val categorySections = LinkedHashMap<String, String>()
+    private val categoryParents = LinkedHashMap<String, String>()
+    private val childCards = LinkedHashMap<String, LinearLayout>()
+    private val rowBindings = LinkedHashMap<String, CommonSettingsRow>()
+    private val favoriteRows = LinkedHashMap<String, CommonSettingsRow>()
+    private val aliases = LinkedHashMap<String, String>()
+    private val valueFormatters = LinkedHashMap<String, (String) -> String>()
+    fun valueFormatter(key: String, formatter: (String) -> String) {
+        valueFormatters[key] = formatter
+        items[key]?.field?.let { rowBindings[key]?.value(formatter(it.text.toString())) }
     }
-    private val metadata=LinkedHashMap<String,String>()
-    private val actions=LinkedHashMap<String,()->Unit>()
-    private val managed=LinkedHashMap<String,java.util.function.Function<Any,String>>()
-    private var defaultFavorites:Set<String> = emptySet()
-    private var saving=false
-    private var saveFailure=false
-    private var retrySave:Runnable?=null
-    @Volatile private var writeGuard:java.util.function.BooleanSupplier?=null
-    fun setWriteGuard(guard:java.util.function.BooleanSupplier){writeGuard=guard}
-    fun onRetrySave(action:Runnable){retrySave=action;showSaveState()}
-    private var saveLabel:TextView?=null
-    private var saveBanner:TextView?=null
-    private var resetAction:java.util.function.Consumer<String>?=null
+    private val metadata = LinkedHashMap<String, String>()
+    private val actions = LinkedHashMap<String, () -> Unit>()
+    private val managed = LinkedHashMap<String, (Any) -> String>()
+    private var defaultFavorites: Set<String> = emptySet()
+    private var saving = false
+    private var saveFailure = false
+    private var retrySave: Runnable? = null
+    @Volatile private var writeGuard: (() -> Boolean)? = null
+    fun setWriteGuard(guard: () -> Boolean) { writeGuard = guard }
+    fun onRetrySave(action: Runnable) { retrySave = action; showSaveState() }
+    private var saveLabel: TextView? = null
+    private var saveBanner: TextView? = null
+    private var resetAction: ((String) -> Unit)? = null
     private val evidenceNotes=LinkedHashMap<String,String>()
     private var statusLabel:TextView?=null
     private var statusCard:LinearLayout?=null
@@ -169,100 +169,100 @@ class CommonCatalogHost @JvmOverloads constructor(
     /** Optional dedicated feature renderer for consumers migrating only dashboard routes.
      * Own navigation/insets in this shell; feature view owns its toolbar, scroll and back stack.
      * Existing catalog consumers keep their original route behavior. */
-    fun attachExternalFeature(view:View,back:java.util.function.BooleanSupplier){
-        require(dashboard&&externalFeature==null&&categories.isEmpty())
+    fun attachExternalFeature(view: View, back: () -> Boolean) {
+        require(dashboard && externalFeature == null && categories.isEmpty())
         (view.parent as? android.view.ViewGroup)?.removeView(view)
-        externalFeature=view;externalFeatureBack=back
-        body.addView(view,FrameLayout.LayoutParams(-1,-1));view.visibility=if(selected==1)View.VISIBLE else View.GONE
-        frames[1].scroll.visibility=View.GONE
+        externalFeature = view; externalFeatureBack = back
+        body.addView(view, FrameLayout.LayoutParams(-1, -1)); view.visibility = if (selected == 1) View.VISIBLE else View.GONE
+        frames[1].scroll.visibility = View.GONE
         updateToolbar()
     }
     /** Explicit refresh after Activity resume/focus, in addition to root attachment. */
-    fun refreshSystemBars(){if(dashboard)CommonSystemBars.refresh(activity.window,shell,theme.page,theme.dark)}
+    fun refreshSystemBars() { if (dashboard) CommonSystemBars.refresh(activity.window,shell,theme.page,theme.dark) }
     /** Update installed host data without replacing the dashboard or losing scroll. */
-    fun updateDashboardClient(client:DashboardClient,status:String,connected:Boolean,observed:Boolean){
-        detailedClient=client
-        updateDashboardStatus(client.name,status,connected,observed)
+    fun updateDashboardClient(client: DashboardClient, status: String, connected: Boolean, observed: Boolean) {
+        detailedClient = client
+        updateDashboardStatus(client.name, status, connected, observed)
     }
-    fun externalFeatureRoot(root:Boolean){externalFeatureRoot=root;if(selected==1)updateToolbar()}
-    fun onRouteChanged(listener:java.util.function.IntConsumer){routeListener=listener}
-    fun dashboardOffset(route:Int):Int=frames[route.coerceIn(0,3)].scroll.scrollY
-    fun restoreDashboardOffset(route:Int,offset:Int){
-        val scroll=frames[route.coerceIn(0,3)].scroll
-        scroll.post{scroll.scrollTo(0,offset.coerceAtLeast(0))}
+    fun externalFeatureRoot(root: Boolean) { externalFeatureRoot = root; if (selected == 1) updateToolbar() }
+    fun onRouteChanged(listener: (Int) -> Unit) { routeListener = listener }
+    fun dashboardOffset(route: Int): Int = frames[route.coerceIn(0, 3)].scroll.scrollY
+    fun restoreDashboardOffset(route: Int, offset: Int) {
+        val scroll = frames[route.coerceIn(0, 3)].scroll
+        scroll.post { scroll.scrollTo(0, offset.coerceAtLeast(0)) }
     }
     /** Optional single-location policy: keep process management and exports in their dedicated route. */
-    fun compactDashboard(enabled:Boolean){compactDashboard=enabled}
-    fun setEditingEnabled(enabled:Boolean,reason:String){
-        editingEnabled=enabled;readOnlyReason=reason;refreshRules();updateToolbar();if(saveFailure)showSaveState()
+    fun compactDashboard(enabled: Boolean) { compactDashboard = enabled }
+    fun setEditingEnabled(enabled: Boolean, reason: String) {
+        editingEnabled = enabled; readOnlyReason = reason; refreshRules(); updateToolbar(); if (saveFailure) showSaveState()
     }
-    fun requireEditing(key:String){requiresEditing.add(key);refreshRules()}
-    fun dashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
-                      host:String,hostVersion:String,open:Runnable,restart:Runnable,export:Runnable,refresh:Runnable){
+    fun requireEditing(key: String) { requiresEditing.add(key); refreshRules() }
+    fun dashboardHome(name: String, version: String, icon: Int, status: String, connected: Boolean,
+                      host: String, hostVersion: String, open: Runnable, restart: Runnable, export: Runnable, refresh: Runnable) {
         require(dashboard)
         intro.removeAllViews()
-        val cards=CommonDashboardCards(theme,intro)
-        val client=detailedClient
-        val actions=if(compactDashboard&&client==null)listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open))
-            else listOf(CommonDashboardPages.Action("打开"+host,"","play",false,open),
-                CommonDashboardPages.Action("重新启动"+host,"","refresh",false,restart),CommonDashboardPages.Action("导出日志","","export",false,export))
-        val footer=if(client!=null)null else CommonDashboardPages.Action("刷新连接","重新读取框架连接状态","refresh",false,refresh)
-        val slots=CommonDashboardPages.home(cards,name,version,icon,status,
-            if(connected&&client==null)theme.accent else theme.warning,
-            if(client!=null)"参考适配版本" else if(compactDashboard)"适配状态" else "适配版本",hostVersion,
-            Runnable{select(2)},actions,footer)
-        heroSwitch=slots.masterRow;statusLabel=slots.statusLabel;saveLabel=slots.saveLabel;statusCard=slots.client
-        if(client!=null){renderDetailedClient(slots.client,client,status,connected,false);updateRow=slots.footer}
-        else{cards.clientHeader(slots.client,host,if(connected)"已连接框架" else "待连接",if(connected)theme.success else theme.warning);updateRow=null}
+        val cards = CommonDashboardCards(theme, intro)
+        val client = detailedClient
+        val actions = if (compactDashboard && client == null) listOf(CommonDashboardPages.Action("打开" + host, "", "play", false, open))
+            else listOf(CommonDashboardPages.Action("打开" + host, "", "play", false, open),
+                CommonDashboardPages.Action("重新启动" + host, "", "refresh", false, restart), CommonDashboardPages.Action("导出日志", "", "export", false, export))
+        val footer = if (client != null) null else CommonDashboardPages.Action("刷新连接", "重新读取框架连接状态", "refresh", false, refresh)
+        val slots = CommonDashboardPages.home(cards,name,version,icon,status,
+            if (connected && client == null) theme.accent else theme.warning,
+            if (client != null) "参考适配版本" else if (compactDashboard) "适配状态" else "适配版本", hostVersion,
+            Runnable { select(2) }, actions, footer)
+        heroSwitch = slots.masterRow; statusLabel = slots.statusLabel; saveLabel = slots.saveLabel; statusCard = slots.client
+        if (client != null) { renderDetailedClient(slots.client, client, status, connected, false); updateRow = slots.footer }
+        else { cards.clientHeader(slots.client, host, if (connected) "已连接框架" else "待连接", if (connected) theme.success else theme.warning); updateRow = null }
     }
     /** Full dashboard shared with Xhongguo's layout; keeps the legacy compact API unchanged. */
-    fun detailedDashboardHome(name:String,version:String,icon:Int,status:String,connected:Boolean,
-        client:DashboardClient,reference:String,open:Runnable,restart:Runnable,export:Runnable,
-        refresh:Runnable,checkUpdate:Runnable,updateStatus:String){
-        detailedClient=client;dashboardRefresh=refresh;updateAction=checkUpdate
-        dashboardHome(name,version,icon,status,connected,client.name,reference,open,restart,export,refresh)
+    fun detailedDashboardHome(name: String, version: String, icon: Int, status: String, connected: Boolean,
+        client: DashboardClient, reference: String, open: Runnable, restart: Runnable, export: Runnable,
+        refresh: Runnable, checkUpdate: Runnable, updateStatus: String) {
+        detailedClient = client; dashboardRefresh = refresh; updateAction = checkUpdate
+        dashboardHome(name, version, icon, status, connected, client.name, reference, open, restart, export, refresh)
         updateToolbar()
         updateDashboardUpdate(updateStatus)
     }
-    private fun renderDetailedClient(card:LinearLayout,client:DashboardClient,status:String,connected:Boolean,observed:Boolean){
+    private fun renderDetailedClient(card: LinearLayout, client: DashboardClient, status: String, connected: Boolean, observed: Boolean) {
         card.removeAllViews()
-        CommonDashboardCards(theme,card).clientSummary(card,client.name,client.packageName,client.installed,client.version,client.compatibility,status,connected,observed)
+        CommonDashboardCards(theme, card).clientSummary(card, client.name, client.packageName, client.installed, client.version, client.compatibility, status, connected, observed)
     }
-    private var statusRefresh:Runnable?=null
-    fun setHomeRefresh(action:Runnable){dashboardRefresh=action;updateToolbar()}
-    fun setStatusRefresh(action:Runnable){statusRefresh=action;updateToolbar()}
-    fun updateDashboardUpdate(status:String){
-        val group=updateRow?:return
-        val action=updateAction?:return
+    private var statusRefresh: Runnable? = null
+    fun setHomeRefresh(action: Runnable) { dashboardRefresh = action; updateToolbar() }
+    fun setStatusRefresh(action: Runnable) { statusRefresh = action; updateToolbar() }
+    fun updateDashboardUpdate(status: String) {
+        val group = updateRow ?: return
+        val action = updateAction ?: return
         group.removeAllViews()
-        CommonDashboardCards(theme,group).line(group,"检查更新",status,"refresh",action={action.run()})
+        CommonDashboardCards(theme, group).line(group, "检查更新", status, "refresh", action = { action.run() })
     }
-    fun updateDashboardStatus(host:String,status:String,connected:Boolean,observed:Boolean){
-        statusLabel?.let{old->
-            val parent=old.parent as? LinearLayout
-            if(parent!=null){
-                val color=if(observed)theme.success else theme.warning
-                if(old.text.toString()!=status||old.currentTextColor!=color){
-                    val index=parent.indexOfChild(old)
-                    val next=theme.pill(status,color)
-                    parent.removeView(old);parent.addView(next,index);statusLabel=next
+    fun updateDashboardStatus(host: String, status: String, connected: Boolean, observed: Boolean) {
+        statusLabel?.let { old ->
+            val parent = old.parent as? LinearLayout
+            if (parent != null) {
+                val color = if(observed)theme.success else theme.warning
+                if (old.text.toString() != status || old.currentTextColor != color) {
+                    val index = parent.indexOfChild(old)
+                    val next = theme.pill(status, color)
+                    parent.removeView(old); parent.addView(next, index); statusLabel = next
                 }
             }
         }
-        statusCard?.let{card->val client=detailedClient;if(client!=null)renderDetailedClient(card,client,status,connected,observed) else {card.removeAllViews();CommonDashboardCards(theme,card).clientHeader(card,host,status,if(observed)theme.success else if(connected)theme.accent else theme.warning)}}
+        statusCard?.let { card -> val client = detailedClient; if (client != null) renderDetailedClient(card, client, status, connected, observed) else { card.removeAllViews(); CommonDashboardCards(theme, card).clientHeader(card, host, status, if (observed) theme.success else if (connected) theme.accent else theme.warning) } }
     }
-    fun defaultFavorites(keys:Collection<String>){defaultFavorites=keys.toSet()}
-    fun locateSetting(key:String){items[key]?.let{select(1);reveal(it)}}
-    fun restoreCategory(id:String?){if(id!=null&&id in categories)openCategory(id)}
-    fun migrateFavorites(keys:Collection<String>){
-        if(!local.contains("common_catalog_favorites"))local.edit().putStringSet("common_catalog_favorites",keys.toSet()).apply()
+    fun defaultFavorites(keys: Collection<String>) { defaultFavorites = keys.toSet() }
+    fun locateSetting(key: String) { items[key]?.let { select(1); reveal(it) } }
+    fun restoreCategory(id: String?) { if (id != null && id in categories) openCategory(id) }
+    fun migrateFavorites(keys: Collection<String>) {
+        if (!local.contains("common_catalog_favorites")) local.edit().putStringSet("common_catalog_favorites", keys.toSet()).apply()
     }
-    fun featureMeta(key:String,searchAliases:String,notice:String){
-        searchIndexDirty=true;aliases[key]=searchAliases;metadata[key]=notice;refreshRules()
+    fun featureMeta(key: String, searchAliases: String, notice: String) {
+        searchIndexDirty = true; aliases[key] = searchAliases; metadata[key] = notice; refreshRules()
     }
-    fun featureEvidence(key:String,note:String){if(note.isBlank())evidenceNotes.remove(key) else evidenceNotes[key]=note}
-    fun refreshEvidence(){refreshRules();if(searching)renderSearch()}
-    fun onCategoryReset(action:java.util.function.Consumer<String>){resetAction=action;updateToolbar()}
+    fun featureEvidence(key: String, note: String) { if (note.isBlank()) evidenceNotes.remove(key) else evidenceNotes[key] = note }
+    fun refreshEvidence() { refreshRules(); if (searching) renderSearch() }
+    fun onCategoryReset(action: (String) -> Unit) { resetAction = action; updateToolbar() }
     fun categoryKeys(id:String):Set<String>{
         fun under(candidate:String?):Boolean=candidate!=null&&(candidate==id||under(categoryParents[candidate]))
         return items.values.filter{under(it.group?.page)&&supports(it.key)&&it.key !in actions}.map{it.key}.toSet()
