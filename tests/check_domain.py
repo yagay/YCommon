@@ -33,8 +33,16 @@ for directory in all_dirs:
         for key in config.get("reviewOnlyLiteralKeys",[]):
             if '"'+key+'"' in source:print("Review host-setting literal "+key+" in "+str(path.relative_to(root)))
 # Keep the pack separate from base build wiring, without banning named classes forever.
-for artifact in ("ui","hook"):
+for artifact in ("ui","hook","core"):
     definition=(root/"common-build"/artifact/"build.gradle").read_text()
     if "common-media/src" in definition or "common-services/src" in definition:errors.append("Optional source pack wired into base "+artifact)
+if (root/"common-build/core-sources.json").exists() or (root/"common-build/sdk-hook/build.gradle").exists():
+    errors.append("Old duplicate source staging or aggregate Hook build present")
+for owner in ("CommonEarlyConfig","CommonProcessLog","CallbackBoundary","FailureFuse"):
+    if not (root/f"common-core/src/main/java/com/yagay/hook/{owner}.java").is_file():
+        errors.append("Core primitive not owned by Core: "+owner)
+for directory in ("common-core/src/main/java","common-core/src/android/java"):
+    for path in (root/directory).rglob("*.java"):
+        if '"com.yagay.YSuite' in path.read_text():errors.append("Implicit YSuite host: "+str(path))
 if errors:raise SystemExit("\n".join(errors))
 print("YCommon host boundary and optional-source inventory passed")

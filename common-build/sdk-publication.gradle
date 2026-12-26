@@ -1,9 +1,19 @@
 // Shared configuration for both the historical -p common-build and root build.
 ext.ycommonRepoDir = file('common-version.json').isFile() ? projectDir : projectDir.parentFile
-def sdkVersion = new groovy.json.JsonSlurper().parse(new File(ycommonRepoDir, 'common-version.json')).version
-ext.coreSourcePaths = new groovy.json.JsonSlurper().parse(new File(ycommonRepoDir, 'common-build/core-sources.json'))
-def sdkArtifacts = [core: 'common-core', ui: 'common-ui', 'sdk-hook': 'common-hook',
+def sdkMetadata = new groovy.json.JsonSlurper().parse(new File(ycommonRepoDir, 'common-version.json'))
+def sdkVersion = sdkMetadata.version
+def sdkArtifacts = [core: 'common-core', ui: 'common-ui', hook: 'common-hook',
                     media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', 'hook-modern': 'common-hook-modern', dexkit: 'common-dexkit', bom: 'common-bom']
+assert sdkArtifacts.values().toSet() == sdkMetadata.sdkArtifacts.toSet()
+tasks.register('publishSdk') {
+    group = 'publishing'
+    description = 'Publish the complete canonical modular SDK to the local Maven repository'
+    if (sdkArtifacts.keySet().every { rootProject.findProject(":${it}") != null }) {
+        dependsOn sdkArtifacts.keySet().collect { ":${it}:publishAllPublicationsToSdkLocalRepository" }
+    } else {
+        doLast { throw new GradleException('publishSdk requires the full SDK build (without ycommonBaseOnly)') }
+    }
+}
 allprojects {
     group = 'com.yagay.ycommon'
     version = sdkVersion

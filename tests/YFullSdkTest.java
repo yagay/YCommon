@@ -15,7 +15,7 @@ public final class YFullSdkTest {
     public static void main(String[] args) throws Exception {
         var policy = new YPluginIntegrationPolicy(Arrays.asList("org.example.host"), Collections.emptyList(), false);
         assert policy.acceptsHost("org.example.host");
-        assert !policy.acceptsHost(YPluginProtocol.HOST);
+        assert !policy.acceptsHost("org.example.unrelated");
         assert YPluginIntegrationPolicy.standalone().hosts().isEmpty();
         expect(IllegalArgumentException.class, () -> YPluginIntegrationPolicy.parsePackages("org.example.host,org.example.host"));
         expect(UnsupportedOperationException.class, () -> policy.hosts().add("org.example.other"));

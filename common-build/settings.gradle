@@ -14,12 +14,11 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = 'YCommon'
-include ':ui', ':hook'
+include ':ui', ':hook', ':core', ':media', ':services'
 
 // Test fixture only. Not an exported YCommon artifact.
 include ':compat-smoke'
 
-include ':core', ':sdk-hook', ':media', ':services'
 
 // Lean source/legacy builds do not even resolve optional compiler plugins.
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {

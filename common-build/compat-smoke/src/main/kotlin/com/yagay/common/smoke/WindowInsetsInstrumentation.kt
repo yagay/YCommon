@@ -25,6 +25,8 @@ class WindowInsetsInstrumentation : Instrumentation() {
     override fun onStart() {
         val result=Bundle()
         val outcome=runCatching {
+            val policy=com.yagay.common.sdk.plugin.YAndroidPluginPolicy.read(targetContext)
+            check(policy.hosts().isEmpty() && policy.peers().isEmpty() && !policy.localeHost())
             val activity=startActivitySync(Intent(targetContext,SafeSmokeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             try {
                 waitForIdleSync()
@@ -58,6 +60,9 @@ class WindowInsetsInstrumentation : Instrumentation() {
                     check(root.paddingBottom==255)
                     dispatch(20)
                     check(root.paddingBottom==25)
+                    YWindowInsets.bind(root,com.yagay.common.sdk.window.YInsetPolicy.Sides(false,true,false,false))
+                    dispatch(48)
+                    check(root.paddingTop==27 && root.paddingBottom==5)
                     YWindowInsets.unbind(root)
                     check(root.paddingLeft==2 && root.paddingTop==3 && root.paddingRight==4 && root.paddingBottom==5)
                     // Actual base Activity receives real system bar insets.

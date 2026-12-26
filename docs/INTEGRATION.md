@@ -1,3 +1,5 @@
+> Historical 0.x document. For new integration use [YCommon 1.x](SDK-V1.md) and [current SDK guide](FULL-SDK.md).
+
 # YCommon consumer integration 0.8
 
 Opt-in source-layout runtime for independent APKs; no duplicate legacy Hook engine, no mandatory resident services. Copy templates/consumer/ycommon-runtime.gradle, place ycommon-runtime.lock.json at root (repository, 40-digit commit, version, legacyHook boolean), apply after application plugin. Source checkout and SHA are verified before compilation. Java 17; SDK activation requires API 29, existing lower API application support is not removed. In legacyHook mode reuse the already pinned 0.8 legacy checkout and core primitives (including legacy AAR mode).

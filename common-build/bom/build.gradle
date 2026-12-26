@@ -3,7 +3,7 @@ dependencies {
     constraints {
         api project(':core')
         api project(':ui')
-        api project(':sdk-hook')
+        api project(':hook')
         api project(':hook-modern')
         api project(':dexkit')
         api project(':media')

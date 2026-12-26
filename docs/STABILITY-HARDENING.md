@@ -1,3 +1,5 @@
+> Historical 0.x document. For new integration use [YCommon 1.x](SDK-V1.md) and [current SDK guide](FULL-SDK.md).
+
 # Compatibility-first stability hardening
 
 The root and historical common-build entrypoints share publication configuration and repository paths.

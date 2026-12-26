@@ -3,7 +3,7 @@ id = "yapp"
 profile = "minimal"
 
 [sdk]
-version = "0.20.0"
+version = "1.0.0-rc.1"
 
 [plugin]
 generateManifest = true
@@ -11,4 +11,4 @@ entry = "com.yagay.template.MainActivity"
 hosts = ""
 peers = ""
 localeHost = false
-autoHost = true
+autoHost = false

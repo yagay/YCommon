@@ -5,8 +5,7 @@ public final class YPluginProtocolTest {
         assert !YPluginProtocol.validId("../bad");
         assert YPluginProtocol.validPackage("com.yagay.YSuite");
         assert !YPluginProtocol.validPackage("com.yagay/YSuite");
-        assert YPluginProtocol.hostPackage("com.yagay.YSuite.plugins");
-        assert !YPluginProtocol.hostPackage("com.yagay.YSuite.fake");
+        assert YPluginProtocol.descriptor("1.0.0-rc.1","sdk-status").advertises("sdk-status");
         assert YPluginProtocol.support(1,0)==YPluginProtocol.Support.LEGACY;
         assert YPluginProtocol.support(1,1)==YPluginProtocol.Support.COMPATIBLE;
         assert YPluginProtocol.support(2,1)==YPluginProtocol.Support.UNSUPPORTED;

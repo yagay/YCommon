@@ -1,1 +1,1 @@
-Build instructions are in the repository README. The two Android library modules compile the existing shared source directories. No host app dependency is required.
+Canonical modular SDK build: bash gradlew -p common-build publishSdk. See [1.x architecture](../docs/SDK-V1.md). No aggregate legacy Hook AAR.

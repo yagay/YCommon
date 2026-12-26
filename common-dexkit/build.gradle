@@ -9,7 +9,7 @@ android {
     }
 }
 dependencies {
-    api project(':sdk-hook')
+    api project(':hook')
     api 'org.luckypray:dexkit:2.3.0'
     testImplementation 'junit:junit:4.13.2'
 }

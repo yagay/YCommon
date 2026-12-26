@@ -20,6 +20,9 @@ dependencies {
     if (providers.gradleProperty('ycommonFullSdk').getOrElse('false').toBoolean()) {
         implementation libs.ycommon.ui
         implementation libs.ycommon.hook
+        implementation libs.ycommon.modernHook
+        implementation libs.ycommon.dexkit
+        compileOnly "io.github.libxposed:api:102.0.0"
         implementation libs.ycommon.services
         implementation libs.ycommon.media
         implementation libs.ycommon.androidx

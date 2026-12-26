@@ -5,7 +5,7 @@
 const { withProjectBuildGradle, withAppBuildGradle, createRunOncePlugin } = require('@expo/config-plugins');
 const withYCommon = (config, options) => {
   const version = options && options.version;
-  if (!/^\d+\.\d+\.\d+$/.test(version || '')) throw new Error('Pin a YCommon Gradle plugin version');
+  if (!/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/.test(version || '')) throw new Error('Pin a YCommon Gradle plugin version');
   config = withProjectBuildGradle(config, mod => {
     if (mod.modResults.language !== 'groovy') throw new Error('YCommon Expo template requires Groovy root build.gradle');
     const marker = '// ycommon-buildscript';
@@ -28,4 +28,4 @@ const withYCommon = (config, options) => {
     return mod;
   });
 };
-module.exports = createRunOncePlugin(withYCommon, 'withYCommon', '0.20.0');
+module.exports = createRunOncePlugin(withYCommon, 'withYCommon', '1.0.0-rc.1');

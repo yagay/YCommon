@@ -23,7 +23,7 @@ def inspect(repo,ref,target):
                 pins[path]={"version":p.get("version"),"commit":p["commit"]}
             except (ValueError,TypeError,KeyError):pins[path]={"invalid":True}
     decl=show(repo,ref,"ycommon.toml") or show(repo,ref,"app/ycommon.toml")
-    version=re.search(r'^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"\s*$',decl or "",re.M)
+    version=re.search(r'^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)"\s*$',decl or "",re.M)
     versions={p.get("version") for p in pins.values()}|({version.group(1)} if version else set())
     commits={p.get("commit") for p in pins.values()}
     state="MISSING" if not pins and not decl else "INVALID" if any("invalid" in p for p in pins.values()) or (decl and not version) else "MIXED" if len(versions)>1 or len(commits)>1 else "CURRENT" if versions=={target} else "REVIEW"

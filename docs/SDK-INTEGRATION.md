@@ -1,3 +1,5 @@
+> Historical 0.x document. For new integration use [YCommon 1.x](SDK-V1.md) and [current SDK guide](FULL-SDK.md).
+
 # YCommon 0.4 SDK 接入与发布规范
 
 ## 两种交付方式（互斥）

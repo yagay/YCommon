@@ -37,7 +37,7 @@ jobs:
           python3 - <<'PY'
           import os,re,pathlib
           assert re.fullmatch(r'[0-9a-f]{40}',os.environ['SDK_SHA'])
-          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',os.environ['SDK_VERSION'])
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?',os.environ['SDK_VERSION'])
           assert re.fullmatch(r'(?::[A-Za-z0-9_-]+)+',os.environ['TASK'])
           root=pathlib.Path('consumer').resolve()
           project=(root/os.environ['PROJECT']).resolve()
@@ -68,7 +68,7 @@ jobs:
           "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Publish pinned SDK
         run: |
-          gradle -p ycommon/common-build :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
+          gradle -p ycommon/common-build publishSdk --stacktrace
           bash ycommon/gradlew -p ycommon/common-gradle publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Assemble consumer
         env:

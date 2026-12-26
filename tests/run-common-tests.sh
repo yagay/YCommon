@@ -7,7 +7,7 @@ python3 tests/check-abi-guard.py
 python3 tests/check-consumer-tracking.py
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
-find common-hook/src/main/java -name '*.java' -print > "$OUT/sources"
+find common-hook/src/main/java common-core/src/main/java/com/yagay/hook -name '*.java' -print > "$OUT/sources"
 javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java tests/CommonFeatureDiagnosticsTest.java tests/CommonSelectionPlanTest.java
 java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest
 java -cp "$OUT" com.yagay.hook.HookRepairEngineTest
@@ -58,8 +58,7 @@ java -cp "$OUT" com.yagay.common.services.CommonServicesTest
 
 # Compile SDK in isolation: no hook engine or optional artifacts on the classpath.
 mkdir "$OUT/core"
-python3 -c 'import json; print("\n".join("common-hook/src/main/java/"+p for p in json.load(open("common-build/core-sources.json"))))' > "$OUT/core-sources"
-find common-core/src/main/java -name '*.java' -print >> "$OUT/core-sources"
+find common-core/src/main/java -name '*.java' -print > "$OUT/core-sources"
 javac --release 17 -d "$OUT/core" @"$OUT/core-sources" tests/YCommonSdkTest.java
 java -cp "$OUT/core" com.yagay.common.sdk.YCommonSdkTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YPluginProtocolTest.java

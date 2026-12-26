@@ -26,30 +26,23 @@ jobs:
           "$SDKMANAGER" --install 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Common JVM regressions
         run: sh tests/run-common-tests.sh
-      - name: Assemble independent AARs
-        run: bash gradlew -p common-build :ui:assembleRelease :hook:assembleRelease --stacktrace
-      - name: Verify public API and AAR provenance
+      - name: Publish modular Maven distribution and AARs
         run: |
-          python3 common-build/check_api.py
+          bash gradlew -p common-build publishSdk --stacktrace
+          python3 common-build/check_sdk.py
+          python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
+          bash gradlew -p common-build :androidx:testDebugUnitTest :hook-modern:testDebugUnitTest :dexkit:testDebugUnitTest --stacktrace
+      - name: Build and publish Gradle integration plugin
+        run: bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Verify modular Maven artifact provenance
+        run: |
           python3 common-build/aar_manifest.py write
           python3 common-build/aar_manifest.py verify
       - uses: actions/upload-artifact@v4
         with:
-          name: YCommon-aar
-          path: |
-            common-build/ui/build/outputs/aar/ui-release.aar
-            common-build/hook/build/outputs/aar/hook-release.aar
-            common-build/build/aar-manifest.json
-            common-version.json
+          name: YCommon-abi-candidate
+          path: common-build/build/abi-candidate
           if-no-files-found: error
-      - name: Publish modular Maven distribution
-        run: |
-          bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :hook-modern:publishAllPublicationsToSdkLocalRepository :dexkit:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
-          python3 common-build/check_sdk.py
-          python3 common-build/check_modular_abi.py
-          bash gradlew -p common-build :androidx:testDebugUnitTest :hook-modern:testDebugUnitTest :dexkit:testDebugUnitTest --stacktrace
-      - name: Build and publish Gradle integration plugin
-        run: bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository --stacktrace
       - name: Test managed application (generated manifest, Doctor and Maven plugin)
         run: |
           bash gradlew -p templates/managed-app :app:ycommonDoctor :app:assembleDebug --stacktrace
@@ -73,6 +66,8 @@ jobs:
           path: |
             common-build/build/YCommon-sdk-maven.zip
             common-build/build/YCommon-sdk-maven.zip.sha256
+            common-build/build/aar-manifest.json
+            common-version.json
           if-no-files-found: error
   android29:
     name: Android runtime (API ${{ matrix.api }})
@@ -121,10 +116,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: YCommon-aar
-          path: artifacts
-      - uses: actions/download-artifact@v4
-        with:
           name: YCommon-sdk-maven
           path: sdk-artifacts
       - name: Verify tag and publish validated artifacts
@@ -134,6 +125,5 @@ jobs:
           VERSION=$(python3 -c 'import json;print(json.load(open("common-version.json"))["version"])')
           test "$GITHUB_REF_NAME" = "v$VERSION"
           gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --title "YCommon $VERSION" --notes-file CHANGELOG.md \
-            artifacts/common-build/ui/build/outputs/aar/ui-release.aar \
-            artifacts/common-build/hook/build/outputs/aar/hook-release.aar \
-            artifacts/common-build/build/aar-manifest.json artifacts/common-version.json sdk-artifacts/YCommon-sdk-maven.zip sdk-artifacts/YCommon-sdk-maven.zip.sha256
+            sdk-artifacts/common-build/build/YCommon-sdk-maven.zip sdk-artifacts/common-build/build/YCommon-sdk-maven.zip.sha256 \
+            sdk-artifacts/common-build/build/aar-manifest.json sdk-artifacts/common-version.json

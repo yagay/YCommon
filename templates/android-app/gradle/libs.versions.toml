@@ -1,12 +1,14 @@
 [versions]
 agp = "9.2.1"
-ycommon = "0.20.0"
+ycommon = "1.0.0-rc.1"
 
 [libraries]
 ycommon-bom = { module = "com.yagay.ycommon:common-bom", version.ref = "ycommon" }
 ycommon-core = { module = "com.yagay.ycommon:common-core" }
 ycommon-ui = { module = "com.yagay.ycommon:common-ui" }
 ycommon-hook = { module = "com.yagay.ycommon:common-hook" }
+ycommon-modernHook = { module = "com.yagay.ycommon:common-hook-modern" }
+ycommon-dexkit = { module = "com.yagay.ycommon:common-dexkit" }
 ycommon-services = { module = "com.yagay.ycommon:common-services" }
 ycommon-media = { module = "com.yagay.ycommon:common-media" }
 

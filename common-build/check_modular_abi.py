@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Protect the published modular SDK's public/protected JVM declarations.
+"""Export or check the modular SDK public/protected JVM declarations.
 
-Baseline generated from verified 0.14.0 CI AARs, not the sources under test.
+Capture candidate surfaces from actual published AARs for review.
 Each signature is represented by a 128-bit SHA-256 prefix to keep the
-checked-in baseline compact. Missing signatures fail closed.
+baseline compact. When a reviewed baseline is provided, missing signatures fail closed.
 """
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-BASE = ROOT / "modular-abi-014"
+
 
 def signature_hash(signature):
     return hashlib.sha256(signature.encode("utf-8")).hexdigest()[:32]
@@ -64,34 +64,52 @@ def surface(aar):
                 out[name] = sorted(set(map(signature_hash, members)))
         return out
 
+def resource_symbols(aar):
+    with zipfile.ZipFile(aar) as archive:
+        if "R.txt" not in archive.namelist():
+            return []
+        # Compare type/name, never generated integer resource IDs.
+        return sorted(set(" ".join(line.split()[:3]) for line in archive.read("R.txt").decode().splitlines()
+                          if len(line.split()) >= 3))
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, default=ROOT / "build/sdk-repository")
     parser.add_argument("--version", default=json.loads((ROOT.parent / "common-version.json").read_text())["version"])
-    parser.add_argument("--capture-014", action="store_true", help="Only for the verified historic distribution")
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--capture", type=Path, help="Write a new candidate surface from published AARs")
+    modes.add_argument("--baseline", type=Path, help="Compare against an explicitly reviewed baseline")
     args = parser.parse_args()
     artifacts = json.loads((ROOT.parent / "common-version.json").read_text())["sdkArtifacts"]
     total = 0
-    if args.capture_014:
-        if args.version != "0.14.0" or BASE.exists():
-            raise SystemExit("Refusing baseline replacement")
-        BASE.mkdir()
+    if args.capture:
+        args.capture.mkdir(parents=True, exist_ok=False)
     for artifact in artifacts:
         if artifact == "common-bom":
             continue
         aar = args.repository / "com/yagay/ycommon" / artifact / args.version / f"{artifact}-{args.version}.aar"
         current = surface(aar)
-        path = BASE / f"{artifact}.json"
-        if args.capture_014:
+        resources = resource_symbols(aar)
+        if not current:
+            raise SystemExit(f"{artifact}: no public SDK declarations")
+        if args.capture:
+            path = args.capture / f"{artifact}.json"
             path.write_text(json.dumps(current, sort_keys=True, separators=(",", ":")) + "\n")
-        old = json.loads(path.read_text())
-        missing = [(cls, len(set(signatures) - set(current.get(cls, [])))) for cls, signatures in old.items()
-                   if set(signatures) - set(current.get(cls, []))]
-        if missing:
-            raise SystemExit(f"{artifact}: missing/changed baseline JVM declarations: {missing}")
-        print(f"{artifact}: {len(old)} classes / {sum(map(len, old.values()))} signatures retained")
+            (args.capture/f"{artifact}.resources.json").write_text(json.dumps(resources)+"\n")
+            old = current
+        else:
+            old = json.loads((args.baseline / f"{artifact}.json").read_text())
+            missing = [(cls, len(set(signatures) - set(current.get(cls, [])))) for cls, signatures in old.items()
+                       if set(signatures) - set(current.get(cls, []))]
+            old_resources=json.loads((args.baseline/f"{artifact}.resources.json").read_text())
+            missing_resources=set(old_resources)-set(resources)
+            if missing_resources:
+                raise SystemExit(f"{artifact}: missing resources: {sorted(missing_resources)}")
+            if missing:
+                raise SystemExit(f"{artifact}: missing/changed baseline JVM declarations: {missing}")
+        print(f"{artifact}: {len(old)} classes / {sum(map(len, old.values()))} declarations")
         total += sum(map(len, old.values()))
-    print(f"Modular SDK ABI: {total} declarations retained from 0.14.0")
+    print(f"Modular SDK ABI: {total} declarations {'captured' if args.capture else 'retained'} ({args.version})")
 
 if __name__ == "__main__":
     main()

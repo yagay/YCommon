@@ -37,6 +37,9 @@ for name, owner in {
     "com/yagay/common/sdk/YCommon.class": "common-core",
     "com/yagay/common/sdk/YCommonAndroid.class": "common-core",
     "com/yagay/common/sdk/config/YConfigStore.class": "common-core",
+    "com/yagay/common/sdk/gesture/YGestureRecognizer.class": "common-core",
+    "com/yagay/hook/CommonEarlyConfig.class": "common-core",
+    "com/yagay/hook/CallbackLifetime.class": "common-core",
     "com/yagay/common/sdk/plugin/YPluginEventProvider.class": "common-core",
     "com/yagay/common/sdk/events/YEventBus.class": "common-core",
     "com/yagay/common/sdk/concurrent/YTaskScope.class": "common-core",
@@ -57,10 +60,4 @@ for name, owner in {
     "com/yagay/common/services/ScopedCache.class": "common-services",
 }.items():
     assert classes.get(name) == owner, (name, classes.get(name), owner)
-# Legacy hook AAR must equal the union of modular hook and relocated core primitives.
-with zipfile.ZipFile(root / "hook/build/outputs/aar/hook-release.aar") as aar:
-    with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
-        legacy = {name for name in jar.namelist() if name.endswith(".class")}
-modular = {name for name, owner in classes.items() if owner in {"common-core", "common-hook"} and not name.startswith("com/yagay/common/sdk/")}
-assert legacy == modular, (legacy - modular, modular - legacy)
 print(f"SDK Maven metadata and unique class ownership passed ({len(classes)} classes)")

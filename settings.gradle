@@ -15,12 +15,11 @@ dependencyResolutionManagement {
 rootProject.name = 'YCommon'
 
 // Delegate build configuration to common-build settings
-include ':ui', ':hook', ':core', ':sdk-hook', ':media', ':services', ':compat-smoke'
+include ':ui', ':hook', ':core', ':media', ':services', ':compat-smoke'
 
 project(':ui').projectDir = file('common-build/ui')
 project(':hook').projectDir = file('common-build/hook')
 project(':core').projectDir = file('common-build/core')
-project(':sdk-hook').projectDir = file('common-build/sdk-hook')
 project(':media').projectDir = file('common-build/media')
 project(':services').projectDir = file('common-build/services')
 project(':compat-smoke').projectDir = file('common-build/compat-smoke')

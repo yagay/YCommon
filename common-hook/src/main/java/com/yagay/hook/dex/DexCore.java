@@ -3,7 +3,6 @@ package com.yagay.hook.dex;
 import com.yagay.hook.internal.Api29;
 
 import com.yagay.hook.ApkInventory;
-import java.lang.reflect.*;
 import java.util.*;
 
 /** A scan session owns one bridge per code-bearing APK, opened lazily and shared across rules. */
@@ -113,43 +112,5 @@ public final class DexCore implements AutoCloseable {
                 }
             }
         };
-    }
-    /** DexKit 2.x adapter. The consumer supplies the actual FindMethod object and its DexKit
-     * classloader, and loads the native library before opening a scan. No mandatory JNI in YCommon. */
-    public static Backend dexKit(ClassLoader loader, String dexKitVersion) {
-        Objects.requireNonNull(loader);
-        if (dexKitVersion == null || Api29.blank(dexKitVersion)) throw new IllegalArgumentException("version");
-        return new Backend() {
-            public String identity() { return "dexkit-2:"+dexKitVersion; }
-            public Session open(String apk) throws Exception {
-                Class<?> bridge = Class.forName("org.luckypray.dexkit.DexKitBridge",true,loader);
-                Class<?> query = Class.forName("org.luckypray.dexkit.query.FindMethod",false,loader);
-                Method create = bridge.getMethod("create",String.class);
-                Method find = bridge.getMethod("findMethod",query);
-                Method close = bridge.getMethod("close");
-                Object handle = invoke(create,null,apk);
-                return new Session() {
-                    private final Map<Class<?>,Method> descriptors=new HashMap<>();
-                    public Iterable<?> find(Object request) throws Exception {
-                        return (Iterable<?>) invoke(find,handle,request);
-                    }
-                    public String descriptor(Object data) throws Exception {
-                        Method method=descriptors.get(data.getClass());
-                        if(method==null){method=data.getClass().getMethod("getDescriptor");if(descriptors.size()<16)descriptors.put(data.getClass(),method);}
-                        return (String) invoke(method,data);
-                    }
-                    public void close() throws Exception { invoke(close,handle); }
-                };
-            }
-        };
-    }
-    private static Object invoke(Method method,Object owner,Object... args) throws Exception {
-        try { return method.invoke(owner,args); }
-        catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof Exception ex) throw ex;
-            if (cause instanceof Error error) throw error;
-            throw new IllegalStateException(cause);
-        }
     }
 }

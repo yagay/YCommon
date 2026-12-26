@@ -1,18 +1,21 @@
 {
-  "version": "0.20.0",
-  "apiMajor": 0,
+  "version": "1.0.0-rc.1",
+  "apiMajor": 1,
   "compileSdk": 37,
   "minSdk": 29,
-  "sourceLayout": 1,
+  "sourceLayout": 2,
   "artifacts": [
-    "ui",
-    "hook"
-  ],
-  "status": "experimental",
-  "optionalSources": [
+    "common-core",
+    "common-ui",
+    "common-hook",
     "common-media",
-    "common-services"
+    "common-services",
+    "common-androidx",
+    "common-compose",
+    "common-hook-modern",
+    "common-dexkit"
   ],
+  "status": "release-candidate",
   "sdkArtifacts": [
     "common-core",
     "common-ui",

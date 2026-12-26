@@ -14,16 +14,15 @@ public final class YAndroidPluginPolicy {
         try {
             Bundle b = context.getPackageManager().getApplicationInfo(
                 context.getPackageName(), PackageManager.GET_META_DATA).metaData;
-            if (b == null) return YPluginIntegrationPolicy.legacy(context.getPackageName());
-            var legacy = YPluginIntegrationPolicy.legacy(context.getPackageName());
+            if (b == null) return YPluginIntegrationPolicy.standalone();
             List<String> hosts=b.containsKey(YPluginIntegrationPolicy.HOSTS_METADATA)
                 ? YPluginIntegrationPolicy.parsePackages(b.getString(YPluginIntegrationPolicy.HOSTS_METADATA, ""))
-                : b.getBoolean(YPluginIntegrationPolicy.AUTO_HOST_METADATA,false)?Collections.emptyList():legacy.hosts();
+                : Collections.emptyList();
             if(hosts.isEmpty()&&b.getBoolean(YPluginIntegrationPolicy.AUTO_HOST_METADATA,false))
                 hosts=discoverManagers(context);
             return new YPluginIntegrationPolicy(hosts,
                 YPluginIntegrationPolicy.parsePackages(b.getString(YPluginIntegrationPolicy.PEERS_METADATA, "")),
-                b.getBoolean(YPluginIntegrationPolicy.LOCALE_HOST_METADATA, legacy.localeHost()));
+                b.getBoolean(YPluginIntegrationPolicy.LOCALE_HOST_METADATA, false));
         } catch (PackageManager.NameNotFoundException | RuntimeException invalid) {
             return YPluginIntegrationPolicy.standalone(); // fail closed
         }

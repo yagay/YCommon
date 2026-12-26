@@ -1,16 +1,4 @@
 plugins { id 'com.android.library' }
-def stagedJava = layout.buildDirectory.dir('generated/sdk-java')
-def stageSdkJava = tasks.register('stageSdkJava', Sync) {
-    from(new File(rootProject.ycommonRepoDir, 'common-hook/src/main/java')) {
-        include(rootProject.ext.coreSourcePaths as String[])
-    }
-    into(stagedJava)
-}
-tasks.configureEach {
-    if (name == 'preBuild' || name.startsWith('compile') || name.startsWith('source') || name.startsWith('extract')) {
-        dependsOn(stageSdkJava)
-    }
-}
 android {
     namespace 'com.yagay.common.core'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
@@ -21,7 +9,7 @@ android {
     sourceSets {
         main {
             res.srcDir(new File(rootProject.ycommonRepoDir, 'common-core/src/main/res'))
-            java.srcDirs = [stagedJava.get().asFile, new File(rootProject.ycommonRepoDir, 'common-core/src/main/java'), new File(rootProject.ycommonRepoDir, 'common-core/src/android/java')]
+            java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-core/src/main/java'), new File(rootProject.ycommonRepoDir, 'common-core/src/android/java')]
         }
     }
     compileOptions {

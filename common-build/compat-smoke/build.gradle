@@ -15,5 +15,5 @@ android {
 dependencies {
     implementation project(':core')
     implementation project(':ui')
-    implementation project(':sdk-hook')
+    implementation project(':hook')
 }

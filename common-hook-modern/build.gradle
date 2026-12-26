@@ -9,7 +9,7 @@ android {
     }
 }
 dependencies {
-    api project(':sdk-hook')
+    api project(':hook')
     compileOnly 'io.github.libxposed:api:102.0.0'
 }
 dependencies {

@@ -9,6 +9,9 @@ public final class ContractTest {
         assert xml.contains("MANAGER_ENTRY")&&xml.contains("AUTO_HOST_DISCOVERY")&&xml.contains("demo/project");
         assert !xml.contains("com.yagay.YSuite");
         try{ProjectSpec.parse("[project]\nid=\"demo\"\n[sdk]\nversion=\"0.9.0\"","0.10.0");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        var modern=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook-modern\"\n[sdk]\nversion=\"1.0.0-rc.1\"","1.0.0-rc.1");
+        assert modern.modules().equals(java.util.Set.of("core","hook","hook-modern","dexkit"));
+        try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook-modern\"\n[sdk]\nversion=\"1.0.0-rc.1\"\n[modules]\nhook=false","1.0.0-rc.1");throw new AssertionError();}catch(IllegalArgumentException expected){}
         System.out.println("YCommon Gradle contract passed");
     }
 }

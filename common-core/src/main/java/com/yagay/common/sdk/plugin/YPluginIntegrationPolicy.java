@@ -36,12 +36,6 @@ public record YPluginIntegrationPolicy(List<String> hosts, List<String> peers, b
 
     public boolean acceptsHost(String pkg) { return hosts.contains(pkg); }
 
-    /** Legacy v1 defaults are retained only for pre-0.9 manifests without host declarations. */
-    public static YPluginIntegrationPolicy legacy(String ownPackage) {
-        return new YPluginIntegrationPolicy(Arrays.asList(YPluginProtocol.HOST, YPluginProtocol.PREVIEW_HOST),
-            Collections.emptyList(), YPluginProtocol.hostPackage(ownPackage));
-    }
-
     public static YPluginIntegrationPolicy standalone() {
         return new YPluginIntegrationPolicy(Collections.emptyList(), Collections.emptyList(), false);
     }

@@ -17,6 +17,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
     private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","dexkit","media","services","androidx","compose");
     private static final Map<String,Set<String>> PROFILES = Map.of(
         "standard", Set.of("core","services"), "hook",Set.of("core","hook"),
+        "hook-modern",Set.of("core","hook","hook-modern","dexkit"),
         "automation", Set.of("core","services","androidx"), "media",Set.of("core","media","services"),
         "expo",Set.of("core"), "host",Set.of("core","ui"), "minimal",Set.of("core"));
     static ProjectSpec read(Path file, String pluginVersion) throws IOException {
@@ -40,7 +41,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
         String version=str(values,"sdk.version",null);
         String profile=str(values,"project.profile","minimal");
         if(id==null||!id.matches("[a-z][a-z0-9_.-]{0,63}"))throw new IllegalArgumentException("project.id");
-        if(version==null||!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")||!version.equals(pluginVersion))
+        if(version==null||!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:-rc\\.[0-9]+)?")||!version.equals(pluginVersion))
             throw new IllegalArgumentException("SDK version must match Gradle plugin version: "+pluginVersion);
         if(!PROFILES.containsKey(profile))throw new IllegalArgumentException("Unknown profile: "+profile);
         Set<String> modules=new TreeSet<>(PROFILES.get(profile));
@@ -48,6 +49,8 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(bool(values,"modules."+module,false))modules.add(module);else modules.remove(module);
         }
         if(!modules.contains("core"))throw new IllegalArgumentException("core required");
+        if((modules.contains("hook-modern")||modules.contains("dexkit"))&&!modules.contains("hook"))
+            throw new IllegalArgumentException("hook-modern and dexkit require hook");
         String entry=str(values,"plugin.entry","");
         if(!entry.isEmpty()&&!pkg(entry))throw new IllegalArgumentException("Fully qualified entry class required");
         boolean generate=bool(values,"plugin.generateManifest",false);

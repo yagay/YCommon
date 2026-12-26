@@ -18,8 +18,6 @@ public final class YPluginProtocol {
     public static final String GET_SDK_STATUS = "get_sdk_status_v1";
     public static final String GET_PROCESS_STATUS = "get_process_status_v1";
     public static final String GET_STATUS = "get_status_v1";
-    public static final String HOST = "com.yagay.YSuite";
-    public static final String PREVIEW_HOST = "com.yagay.YSuite.plugins";
     public enum Support { LEGACY, COMPATIBLE, UNSUPPORTED, AMBIGUOUS }
     public enum Runtime { UNKNOWN, READY, DEGRADED, STOPPED }
     public record Status(Runtime runtime, long observedAtMillis, int registeredHooks, int observedHooks, int errors) {
@@ -33,7 +31,7 @@ public final class YPluginProtocol {
     /** Optional additive v1 metadata. Absence is unknown rather than an inferred capability. */
     public record Descriptor(String sdkVersion, java.util.Set<String> capabilities) {
         public Descriptor {
-            if(sdkVersion==null || (!sdkVersion.isEmpty() && !sdkVersion.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}")))throw new IllegalArgumentException("SDK version");
+            if(sdkVersion==null || (!sdkVersion.isEmpty() && !sdkVersion.matches("[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}(?:-rc\\.[0-9]{1,5})?")))throw new IllegalArgumentException("SDK version");
             java.util.Set<String> copy=new java.util.TreeSet<>(capabilities);
             if(copy.size()>32 || copy.stream().anyMatch(id->!validId(id)))throw new IllegalArgumentException("capability");
             capabilities=java.util.Collections.unmodifiableSet(copy);
@@ -53,9 +51,6 @@ public final class YPluginProtocol {
     }
     public static boolean validPackage(String value) {
         return value != null && value.length() <= 255 && value.matches("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+");
-    }
-    public static boolean hostPackage(String value) {
-        return HOST.equals(value) || PREVIEW_HOST.equals(value);
     }
     public static Support support(int version, int validEntries) {
         if (validEntries < 0) throw new IllegalArgumentException("invalid count");
