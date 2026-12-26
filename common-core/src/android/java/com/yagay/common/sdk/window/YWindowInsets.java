@@ -71,15 +71,18 @@ public final class YWindowInsets {
     /** Default full safe-content owner: preserve initial padding and consume owned insets once. */
     public static void bind(View root){bind(root,true);}
     /** Use false only when descendants deliberately need the original raw insets. */
-    public static void bind(View root,boolean consume){
+    public static void bind(View root,boolean consume){bind(root,consume,null);}
+    /** Selected edges, leaving raw insets visible to descendants. Descendants must not apply already-owned edges. */
+    public static void bind(View root,YInsetPolicy.Sides sides){bind(root,false,java.util.Objects.requireNonNull(sides));}
+    private static void bind(View root,boolean consume,YInsetPolicy.Sides sides){
         mainThread();
         Binding current=bindings.get(root);
         if(current!=null){
-            current.consume=consume;
+            current.consume=consume;current.sides=sides;
             if(root.isAttachedToWindow())root.requestApplyInsets();
             return;
         }
-        Binding binding=new Binding(root,consume);
+        Binding binding=new Binding(root,consume,sides);
         bindings.put(root,binding);
         root.setOnApplyWindowInsetsListener(binding);
         root.addOnAttachStateChangeListener(binding);
@@ -98,9 +101,9 @@ public final class YWindowInsets {
     }
     private static final class Binding implements View.OnApplyWindowInsetsListener,View.OnAttachStateChangeListener {
         final Edges original;
-        boolean consume;
-        Binding(View root,boolean consume){
-            this.consume=consume;
+        boolean consume;YInsetPolicy.Sides sides;
+        Binding(View root,boolean consume,YInsetPolicy.Sides sides){
+            this.consume=consume;this.sides=sides;
             original=new Edges(root.getPaddingLeft(),root.getPaddingTop(),root.getPaddingRight(),root.getPaddingBottom());
         }
         void apply(View root,Edges p){
@@ -120,7 +123,8 @@ public final class YWindowInsets {
                 DisplayCutout d=insets.getDisplayCutout();
                 if(d!=null)cutout=new Edges(d.getSafeInsetLeft(),d.getSafeInsetTop(),d.getSafeInsetRight(),d.getSafeInsetBottom());
             }
-            apply(root,YInsetPolicy.padding(original,bars,cutout,ime));
+            if(sides==null)apply(root,YInsetPolicy.padding(original,bars,cutout,ime));
+            else apply(root,YInsetPolicy.padding(original,bars,cutout,ime,sides));
             if(!consume)return insets;
             if(Build.VERSION.SDK_INT>=30)return WindowInsets.CONSUMED;
             return insets.consumeSystemWindowInsets().consumeStableInsets().consumeDisplayCutout();

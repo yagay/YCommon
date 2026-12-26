@@ -11,6 +11,11 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     public enum State { QUEUED,RUNNING,VERIFYING,SUCCEEDED,FAILED,PAUSED,CANCELLED,NEEDS_REVIEW }
     public record Task(String id,String kind,String reference,State state,int progress,int attempts,String code){}
     public interface Control {boolean cancelled();void progress(int percent);}
+    /** Optional durable checkpoint support. Token is an opaque non-secret reference owned by the caller. */
+    public interface CheckpointControl extends Control {
+        String checkpoint();
+        boolean saveCheckpoint(String reference,int percent);
+    }
     public interface Handler {
         void execute(Task task,Control control)throws Exception;
         boolean verify(Task task)throws Exception;
@@ -19,6 +24,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     private final ExecutorService workers;
     private final int parallelism;
     private final Map<String,Task> tasks=new LinkedHashMap<>();
+    private final Map<String,String> checkpoints=new HashMap<>();
     private final Map<String,Handler> handlers=new HashMap<>();
     private final Set<String> active=new HashSet<>();
     private final Consumer<Task> observer;
@@ -48,6 +54,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     public synchronized List<Task> snapshot(){return Collections.unmodifiableList(new ArrayList<>(tasks.values()));}
     /** A pending task with no registered handler is not running. This exposes actual scheduler ownership. */
+    public synchronized String checkpoint(String id){return checkpoints.get(id);}
     public synchronized int activeCount(){return active.size();}
     public synchronized boolean journalHealthy(){return !journalFailed;}
     /** Wait only for workers already owned by this scheduler, not for unregistered queued work.
@@ -84,7 +91,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     public synchronized boolean forget(String id){
         Task t=tasks.get(id);if(closed||journalFailed||t==null||active.contains(id)||t.state()==State.QUEUED)return false;
-        tasks.remove(id);try{persist();}catch(IOException e){tasks.put(id,t);journalFailed=true;throw new UncheckedIOException(e);}return true;
+        String checkpoint=checkpoints.remove(id);tasks.remove(id);try{persist();}catch(IOException e){tasks.put(id,t);if(checkpoint!=null)checkpoints.put(id,checkpoint);journalFailed=true;throw new UncheckedIOException(e);}return true;
     }
     private void pump(){
         if(closed||journalFailed)return;
@@ -108,8 +115,19 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
                 initial=change(t,State.RUNNING,t.progress(),t.attempts()+1,"running");publish(initial);
             }
             var controlOpen=new java.util.concurrent.atomic.AtomicBoolean(true);
-            try{handler.execute(initial,new Control(){
+            try{handler.execute(initial,new CheckpointControl(){
                 public boolean cancelled(){synchronized(PersistentTaskCoordinator.this){Task t=tasks.get(id);return !controlOpen.get()||closed||journalFailed||t==null||t.attempts()!=initial.attempts()||t.state()!=State.RUNNING;}}
+                public String checkpoint(){synchronized(PersistentTaskCoordinator.this){return checkpoints.get(id);}}
+                public boolean saveCheckpoint(String reference,int pct){synchronized(PersistentTaskCoordinator.this){
+                    Task t=tasks.get(id);
+                    if(!controlOpen.get()||closed||journalFailed||t==null||t.attempts()!=initial.attempts()||t.state()!=State.RUNNING)return false;
+                    String next=token(reference);
+                    if(pct<0||pct>99||pct<t.progress())throw new IllegalArgumentException("checkpoint progress");
+                    String previous=checkpoints.put(id,next);
+                    try{publish(change(t,State.RUNNING,pct,t.attempts(),"checkpoint"));}
+                    catch(UncheckedIOException failed){if(previous==null)checkpoints.remove(id);else checkpoints.put(id,previous);throw failed;}
+                    return true;
+                }}
                 public void progress(int pct){synchronized(PersistentTaskCoordinator.this){
                     Task t=tasks.get(id);if(controlOpen.get()&&!closed&&!journalFailed&&t!=null&&t.attempts()==initial.attempts()&&t.state()==State.RUNNING&&pct>t.progress())publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
                 }}
@@ -132,12 +150,13 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     private void load()throws IOException{
         if(!journal.exists())return;
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(journal)))){
-            if(in.readInt()!=0x59544131)throw new IOException("task schema");
+            int magic=in.readInt();if(magic!=0x59544131&&magic!=0x59544132)throw new IOException("task schema");
             int n=in.readInt();if(n<0||n>4096)throw new IOException("task count");
             for(int i=0;i<n;i++){
                 Task t=new Task(token(in.readUTF()),token(in.readUTF()),token(in.readUTF()),State.valueOf(in.readUTF()),in.readInt(),in.readInt(),in.readUTF());
                 if(t.state()==State.RUNNING||t.state()==State.VERIFYING)t=change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),"interrupted");
                 if(t.progress()<0||t.progress()>100||t.attempts()<0||tasks.put(t.id(),t)!=null)throw new IOException("invalid task journal");
+                if(magic==0x59544132&&in.readBoolean())checkpoints.put(t.id(),token(in.readUTF()));
             }
             if(in.read()!=-1)throw new IOException("trailing task journal");
         }catch(IllegalArgumentException failure){throw new IOException("invalid task journal",failure);}
@@ -148,8 +167,8 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
         Path temp=Files.createTempFile(target.getParent(),"ytask-",".tmp");
         try{
             try(FileOutputStream stream=new FileOutputStream(temp.toFile());DataOutputStream out=new DataOutputStream(new BufferedOutputStream(stream))){
-                out.writeInt(0x59544131);out.writeInt(tasks.size());
-                for(Task t:tasks.values()){out.writeUTF(t.id());out.writeUTF(t.kind());out.writeUTF(t.reference());out.writeUTF(t.state().name());out.writeInt(t.progress());out.writeInt(t.attempts());out.writeUTF(t.code());}
+                boolean v2=!checkpoints.isEmpty();out.writeInt(v2?0x59544132:0x59544131);out.writeInt(tasks.size());
+                for(Task t:tasks.values()){out.writeUTF(t.id());out.writeUTF(t.kind());out.writeUTF(t.reference());out.writeUTF(t.state().name());out.writeInt(t.progress());out.writeInt(t.attempts());out.writeUTF(t.code());if(v2){String checkpoint=checkpoints.get(t.id());out.writeBoolean(checkpoint!=null);if(checkpoint!=null)out.writeUTF(checkpoint);}}
                 out.flush();stream.getFD().sync();
             }
             Files.move(temp,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);

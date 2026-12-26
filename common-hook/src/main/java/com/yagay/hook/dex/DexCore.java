@@ -46,6 +46,7 @@ public final class DexCore implements AutoCloseable {
         if (limit < 1 || limit > 10000) throw new IllegalArgumentException("limit");
         List<DexMatcher.Candidate> out = new ArrayList<>();
         for (String path : paths) {
+            if(Thread.currentThread().isInterrupted())throw new InterruptedException("scan interrupted");
             Session session = sessions.get(path);
             if (session == null) {
                 session = Objects.requireNonNull(backend.open(path));
@@ -59,6 +60,7 @@ public final class DexCore implements AutoCloseable {
                     Set<String> fresh=new LinkedHashSet<>();
                     int seen=0;
                     for(Object data:session.find(probe.getValue())){
+                        if(Thread.currentThread().isInterrupted())throw new InterruptedException("probe interrupted");
                         if(++seen>limit)throw new IllegalStateException("probe overflow");
                         if(!fresh.add(session.descriptor(data)))throw new IllegalStateException("duplicate probe definition");
                     }
@@ -70,6 +72,7 @@ public final class DexCore implements AutoCloseable {
                 evidenceByProbe.put(probe.getKey(),descriptors);
             }
             for (Object data : session.find(query.request())) {
+                if(Thread.currentThread().isInterrupted())throw new InterruptedException("scan interrupted");
                 if (out.size() >= limit) throw new IllegalStateException("candidate overflow");
                 String descriptor=session.descriptor(data);
                 Set<DexMatcher.Feature> evidence=EnumSet.noneOf(DexMatcher.Feature.class);

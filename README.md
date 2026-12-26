@@ -1,6 +1,6 @@
-# YCommon 0.14.0
+# YCommon 0.20.0
 
-[通用 SDK 接入指南（不依赖 YSuite）](docs/FULL-SDK.md) · [0.14.0 公共执行能力](docs/EXECUTION-SDK.md)
+[通用 SDK 接入指南（不依赖 YSuite）](docs/FULL-SDK.md) · [0.14.0 公共执行能力](docs/EXECUTION-SDK.md) · [0.20.0 稳定性建设](docs/STABILITY-SDK.md)
 
 Host-neutral Android/LSPosed foundations. The two base artifacts are host-neutral. Optional source packs share proven cross-project domain helpers without requiring them in every module. Host behavior belongs to consumers.
 

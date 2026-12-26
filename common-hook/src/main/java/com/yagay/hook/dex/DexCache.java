@@ -28,16 +28,25 @@ public final class DexCache {
     public synchronized String read(String scope,String rule,String identity) {
         try {
             Path p=path(scope,rule);
-            if(Files.size(p)>4096)return null;
-            List<String> lines=Files.readAllLines(p,StandardCharsets.UTF_8);
-            return lines.size()==2&&lines.get(0).equals(identity)?lines.get(1):null;
+            if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||Files.size(p)>4096)return null;
+            byte[] bytes;
+            try(InputStream in=Files.newInputStream(p,LinkOption.NOFOLLOW_LINKS)){
+                ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+                byte[] chunk=new byte[512];
+                for(int n;(n=in.read(chunk))!=-1;){if(n==0||n>4096-buffer.size())return null;buffer.write(chunk,0,n);}
+                bytes=buffer.toByteArray();
+            }
+            try(BufferedReader reader=new BufferedReader(new StringReader(StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()))){
+                String cachedIdentity=reader.readLine(),descriptor=reader.readLine();
+                return identity.equals(cachedIdentity)&&descriptor!=null&&reader.readLine()==null?descriptor:null;
+            }
         }catch(IOException|RuntimeException e){return null;}
     }
     public synchronized void erase(String scope,String rule) {
         try{Files.deleteIfExists(path(scope,rule));}catch(IOException|RuntimeException ignored){}
     }
     public synchronized void write(String scope,String rule,String identity,String descriptor) throws IOException {
-        if(descriptor.length()>2048 || descriptor.indexOf('\n')>=0 || descriptor.indexOf('\r')>=0)
+        if(identity==null||identity.isEmpty()||identity.length()>1024||identity.indexOf('\n')>=0||identity.indexOf('\r')>=0||descriptor.length()>2048 || descriptor.indexOf('\n')>=0 || descriptor.indexOf('\r')>=0)
             throw new IllegalArgumentException("invalid descriptor");
         Files.createDirectories(directory);
         Path temp=Files.createTempFile(directory,"ydex-",".tmp");

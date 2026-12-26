@@ -12,11 +12,14 @@ public final class YConfigStore {
     private static final int MAGIC=0x59434631, LIMIT=1024*1024, MAX_KEYS=256;
     public record Snapshot(long revision,CommonEarlyConfig values) {}
     public enum Result { COMMITTED, UNCHANGED, STALE }
-    private final Path file, previous;
+    // Avoid opening/closing competing lock channels inside the same JVM (some OSes
+    // release that process's other locks when a channel closes).
+    private static final java.util.concurrent.locks.ReentrantLock WRITER_GATE=new java.util.concurrent.locks.ReentrantLock();
+    private final Path file, previous, lockFile;
     private final Map<String,Object> defaults;
     private Snapshot snapshot;
     public YConfigStore(File privateFile,Map<String,?> defaultValues)throws IOException {
-        file=privateFile.toPath().toAbsolutePath(); previous=file.resolveSibling(file.getFileName()+".previous");
+        file=privateFile.toPath().toAbsolutePath(); previous=file.resolveSibling(file.getFileName()+".previous");lockFile=file.resolveSibling(file.getFileName()+".lock");
         defaults=validated(defaultValues,null);
         if(defaults.size()>MAX_KEYS)throw new IllegalArgumentException("key limit");
         snapshot=Files.exists(file)?decode(file):new Snapshot(0,new CommonEarlyConfig(defaults));
@@ -38,13 +41,37 @@ public final class YConfigStore {
         return Collections.unmodifiableMap(copy);
     }
     public synchronized Snapshot snapshot(){return snapshot;}
-    /** Patch only declared keys, compare-and-set revision, fsync before publishing. */
+    /** Refresh local view without modifying disk. Refuse rollback or same-revision conflicts. */
+    public synchronized Snapshot refresh()throws IOException{
+        Snapshot disk=Files.exists(file)?decode(file):new Snapshot(0,new CommonEarlyConfig(defaults));
+        if(disk.revision()<snapshot.revision()||disk.revision()==snapshot.revision()&&
+            !disk.values().snapshot().equals(snapshot.values().snapshot()))throw new IOException("configuration revision conflict");
+        snapshot=disk;return snapshot;
+    }
+    @FunctionalInterface private interface Locked<T>{T run()throws IOException;}
+    private <T> T withWriterLock(T busy,Locked<T> operation)throws IOException{
+        if(!WRITER_GATE.tryLock())return busy;
+        try{
+            Files.createDirectories(file.getParent());
+            try(var channel=java.nio.channels.FileChannel.open(lockFile,StandardOpenOption.CREATE,StandardOpenOption.WRITE)){
+                java.nio.channels.FileLock lock;
+                try{lock=channel.tryLock();}catch(java.nio.channels.OverlappingFileLockException held){return busy;}
+                if(lock==null)return busy;
+                try(lock){return operation.run();}
+            }
+        }finally{WRITER_GATE.unlock();}
+    }
+    /** Patch declared keys using disk revision CAS and a cooperative private-file writer lock.
+     * STALE also covers a busy writer; refresh/retry off the UI thread. External legacy writers
+     * which bypass this lock still require a single authoritative writer. */
     public synchronized Result patch(long expected,Map<String,?> changes)throws IOException {
-        if(expected!=snapshot.revision())return Result.STALE;
-        Map<String,Object> next=new TreeMap<>(snapshot.values().snapshot());
-        next.putAll(validated(changes,defaults));
-        if(next.equals(snapshot.values().snapshot()))return Result.UNCHANGED;
-        commit(next);return Result.COMMITTED;
+        return withWriterLock(Result.STALE,()->{
+            refresh();
+            if(expected!=snapshot.revision())return Result.STALE;
+            Map<String,Object> next=new TreeMap<>(snapshot.values().snapshot());next.putAll(validated(changes,defaults));
+            if(next.equals(snapshot.values().snapshot()))return Result.UNCHANGED;
+            commit(next);return Result.COMMITTED;
+        });
     }
     public synchronized Result reset(long expected,Collection<String> keys)throws IOException{
         Map<String,Object> values=new TreeMap<>();
@@ -53,8 +80,21 @@ public final class YConfigStore {
     }
     /** Explicit recovery, creates a new revision instead of rolling the revision backwards. */
     public synchronized boolean restorePrevious(long expected,boolean confirmed)throws IOException{
-        if(!confirmed||expected!=snapshot.revision()||!Files.isRegularFile(previous))return false;
-        Snapshot old=decode(previous);commit(old.values().snapshot());return true;
+        if(!confirmed)return false;
+        return withWriterLock(false,()->{
+            // A live owner can explicitly recover from a corrupt/missing current file using its
+            // last known revision, but must never overwrite a newer valid writer revision.
+            Snapshot disk=null;
+            try{if(Files.exists(file))disk=decode(file);}catch(IOException corrupt){/* explicit recovery below */}
+            if(disk!=null){
+                if(disk.revision()<snapshot.revision()||disk.revision()==snapshot.revision()&&
+                    !disk.values().snapshot().equals(snapshot.values().snapshot()))return false;
+                snapshot=disk;
+            }
+            if(expected!=snapshot.revision()||!Files.isRegularFile(previous))return false;
+            Snapshot old=decode(previous);if(old.revision()>=snapshot.revision())return false;
+            commit(old.values().snapshot());return true;
+        });
     }
     private void commit(Map<String,?> values)throws IOException{
         if(snapshot.revision()==Long.MAX_VALUE)throw new IOException("revision exhausted");

@@ -90,6 +90,73 @@ public final class BackupCoordinator {
         for(var e:current.records.entrySet())if(!Arrays.equals(e.getValue(),previous.records.get(e.getKey())))changes.put(e.getKey(),e.getValue());
         return new Backup(current.project(),current.schema(),Collections.unmodifiableMap(changes)); // merge-only delta
     }
+    /** Exact delta with explicit deletions and base/target identities. Old merge-only delta() is unchanged.
+     * Hashes identify snapshots; authenticate the envelope separately before restore. */
+    public record Increment(String baseHash,String targetHash,Backup changes,Set<String> removed){
+        public Increment {
+            if(baseHash==null||targetHash==null||!baseHash.matches("[a-f0-9]{64}")||!targetHash.matches("[a-f0-9]{64}"))
+                throw new IllegalArgumentException("snapshot identity");
+            Objects.requireNonNull(changes);
+            if(removed.size()>4096)throw new IllegalArgumentException("removal limit");
+            Set<String> copy=new TreeSet<>();
+            for(String name:removed){if(changes.records.containsKey(key(name)))throw new IllegalArgumentException("changed and removed");copy.add(name);}
+            removed=Collections.unmodifiableSet(copy);
+        }
+    }
+    public static String snapshotHash(Backup backup)throws IOException{
+        try{
+            MessageDigest hash=MessageDigest.getInstance("SHA-256");
+            try(DataOutputStream out=new DataOutputStream(new DigestOutputStream(new OutputStream(){
+                @Override public void write(int b){}
+                @Override public void write(byte[] bytes,int start,int count){}
+            },hash))){
+                out.writeUTF(backup.project());out.writeInt(backup.schema());out.writeInt(backup.records.size());
+                for(var entry:new TreeMap<>(backup.records).entrySet()){
+                    out.writeUTF(entry.getKey());out.writeInt(entry.getValue().length);out.write(entry.getValue());
+                }
+            }
+            StringBuilder result=new StringBuilder(64);
+            for(byte b:hash.digest())result.append(String.format(Locale.ROOT,"%02x",b&255));
+            return result.toString();
+        }catch(NoSuchAlgorithmException e){throw new IOException(e);}
+    }
+    public static Increment increment(Backup current,Backup previous)throws IOException{
+        Backup changed=delta(current,previous);
+        Set<String> removed=new TreeSet<>(previous.records.keySet());removed.removeAll(current.records.keySet());
+        return new Increment(snapshotHash(previous),snapshotHash(current),changed,removed);
+    }
+    /** Reconstruct and verify the complete target before passing it to existing restore(). */
+    public static Backup applyIncrement(Backup base,Increment increment)throws IOException{
+        Backup changes=increment.changes();
+        if(!base.project().equals(changes.project())||base.schema()!=changes.schema()||!snapshotHash(base).equals(increment.baseHash()))
+            throw new IOException("increment base mismatch");
+        Map<String,byte[]> records=new TreeMap<>(base.records);
+        for(String removed:increment.removed())if(records.remove(removed)==null)throw new IOException("unknown removed record");
+        records.putAll(changes.records);
+        Backup result;
+        try{result=new Backup(base.project(),base.schema(),records);}
+        catch(IllegalArgumentException limit){throw new IOException("increment bounds",limit);}
+        if(!snapshotHash(result).equals(increment.targetHash()))throw new IOException("increment target mismatch");
+        return result;
+    }
+    /** Portable exact delta format YBI1; same stream-ownership convention as write/read. */
+    public static void writeIncrement(OutputStream target,Increment increment)throws IOException{
+        try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(target))){
+            out.writeInt(0x59424931);out.writeUTF(increment.baseHash());out.writeUTF(increment.targetHash());out.writeInt(increment.removed().size());
+            for(String removed:increment.removed())out.writeUTF(removed);
+            write(new FilterOutputStream(out){@Override public void write(byte[] b,int off,int len)throws IOException{out.write(b,off,len);}@Override public void close()throws IOException{flush();}},increment.changes());
+        }
+    }
+    public static Increment readIncrement(InputStream source,String project)throws IOException{
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(source))){
+            if(in.readInt()!=0x59424931)throw new IOException("increment format");
+            String base=in.readUTF(),target=in.readUTF();int count=in.readInt();
+            if(count<0||count>4096)throw new IOException("removal limit");
+            Set<String> removed=new TreeSet<>();
+            for(int i=0;i<count;i++)if(!removed.add(key(in.readUTF())))throw new IOException("duplicate removal");
+            return new Increment(base,target,read(new FilterInputStream(in){@Override public void close(){}},project),removed);
+        }catch(IllegalArgumentException malformed){throw new IOException("invalid increment",malformed);}
+    }
     public static Backup migrate(Backup backup,int target,Map<Integer,Migration> steps)throws Exception{
         while(backup.schema()<target){
             Migration step=steps.get(backup.schema());if(step==null)throw new IOException("missing migration");

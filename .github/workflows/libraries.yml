@@ -46,6 +46,7 @@ jobs:
         run: |
           bash gradlew -p common-build :hook:assembleRelease :core:publishAllPublicationsToSdkLocalRepository :ui:publishAllPublicationsToSdkLocalRepository :sdk-hook:publishAllPublicationsToSdkLocalRepository :hook-modern:publishAllPublicationsToSdkLocalRepository :dexkit:publishAllPublicationsToSdkLocalRepository :media:publishAllPublicationsToSdkLocalRepository :services:publishAllPublicationsToSdkLocalRepository :androidx:publishAllPublicationsToSdkLocalRepository :compose:publishAllPublicationsToSdkLocalRepository :bom:publishAllPublicationsToSdkLocalRepository --stacktrace
           python3 common-build/check_sdk.py
+          python3 common-build/check_modular_abi.py
           bash gradlew -p common-build :androidx:testDebugUnitTest :hook-modern:testDebugUnitTest :dexkit:testDebugUnitTest --stacktrace
       - name: Build and publish Gradle integration plugin
         run: bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository --stacktrace

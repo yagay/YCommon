@@ -51,10 +51,12 @@ public final class RequestCoordinator<T> implements AutoCloseable {
                     }finally{lane.permits.release();}
                     Thread.sleep(Math.min(60000,policy.baseDelayMillis()*(1L<<i)));
                 }
-            }catch(Exception|LinkageError error){result.completeExceptionally(error);}
+            }catch(Exception|LinkageError error){if(error instanceof InterruptedException)Thread.currentThread().interrupt();result.completeExceptionally(error);}
             finally{synchronized(this){inflight.remove(key,result);pending.remove(result);}}
         });}catch(RuntimeException error){inflight.remove(key,result);pending.remove(result);result.completeExceptionally(error);}
-        return result.thenApply(x->x);
+        CompletableFuture<T> view=result.thenApply(x->x);
+        if(!idempotent)view.whenComplete((value,error)->{if(view.isCancelled())result.cancel(false);});
+        return view;
     }
     public void close(){
         List<CompletableFuture<T>> cancellations;

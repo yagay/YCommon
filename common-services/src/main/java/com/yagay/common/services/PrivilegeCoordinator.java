@@ -31,22 +31,48 @@ public final class PrivilegeCoordinator {
         Registration specific=operations.get(new OperationKey(mode,operation));
         return specific==null?adapters.get(mode):specific.adapter();
     }
+    /** Ownership-aware broad registration, without replacing an existing backend. */
+    public synchronized AutoCloseable registerOwned(Adapter adapter){
+        Objects.requireNonNull(adapter);
+        Mode mode=Objects.requireNonNull(adapter.mode());
+        if(adapters.containsKey(mode))throw new IllegalStateException("backend already registered");
+        // Wrapper identity disambiguates two leases registered with the same adapter instance.
+        Adapter owned=new Adapter(){
+            public Mode mode(){return mode;}
+            public State check(Request request){return adapter.check(request);}
+            public Result execute(Request request){return adapter.execute(request);}
+        };
+        adapters.put(mode,owned);
+        return ()->{synchronized(this){if(adapters.get(mode)==owned)adapters.remove(mode);}};
+    }
     public synchronized void register(Adapter adapter){adapters.put(adapter.mode(),Objects.requireNonNull(adapter));}
     public synchronized void unregister(Mode mode){adapters.remove(mode);operations.keySet().removeIf(k->k.mode()==mode);}
     public static List<Mode> defaultPreference(){
         return Collections.unmodifiableList(Arrays.asList(Mode.ROOT,Mode.LSPOSED,Mode.SHIZUKU,Mode.ACCESSIBILITY,Mode.ANDROID));
     }
     /** Capability checks are read-only and isolated; untrusted/failed adapters are never executed. */
-    public Map<Mode,State> probe(Request request){
+    public record Capability(State state,String code,boolean operationSpecific){}
+    public Map<Mode,Capability> capabilities(Request request){
         Objects.requireNonNull(request);
-        Map<Mode,Adapter> snapshot;
-        synchronized(this){snapshot=new EnumMap<>(Mode.class);for(Mode mode:defaultPreference()){Adapter a=select(mode,request.operation());if(a!=null)snapshot.put(mode,a);}}
-        Map<Mode,State> results=new EnumMap<>(Mode.class);
+        Map<Mode,Adapter> snapshot=new EnumMap<>(Mode.class);
+        Set<Mode> exact=EnumSet.noneOf(Mode.class);
+        synchronized(this){for(Mode mode:defaultPreference()){
+            Adapter adapter=select(mode,request.operation());if(adapter!=null)snapshot.put(mode,adapter);
+            if(operations.containsKey(new OperationKey(mode,request.operation())))exact.add(mode);
+        }}
+        Map<Mode,Capability> result=new EnumMap<>(Mode.class);
         for(Mode mode:defaultPreference()){
-            Adapter a=snapshot.get(mode);
-            try{results.put(mode,a==null?State.UNAVAILABLE:Objects.requireNonNull(a.check(request)));}
-            catch(RuntimeException|LinkageError failure){results.put(mode,State.UNAVAILABLE);}
+            Adapter adapter=snapshot.get(mode);
+            State state=State.UNAVAILABLE;String code="not_registered";
+            if(adapter!=null)try{state=Objects.requireNonNull(adapter.check(request));code=state.name().toLowerCase(Locale.ROOT);}
+            catch(RuntimeException|LinkageError failure){code="probe_failed";}
+            result.put(mode,new Capability(state,code,exact.contains(mode)));
         }
+        return Collections.unmodifiableMap(result);
+    }
+    public Map<Mode,State> probe(Request request){
+        Map<Mode,State> results=new EnumMap<>(Mode.class);
+        capabilities(request).forEach((mode,capability)->results.put(mode,capability.state()));
         return Collections.unmodifiableMap(results);
     }
     public Result execute(Request request,List<Mode> preference){
