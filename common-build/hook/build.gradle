@@ -4,12 +4,12 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig {
         minSdk 29
-        consumerProguardFiles rootProject.file('../common-hook/consumer-rules.pro')
+        consumerProguardFiles(new File(rootProject.ycommonRepoDir, 'common-hook/consumer-rules.pro'))
     }
     sourceSets {
         main {
-            kotlin.directories.add(rootProject.file('../common-hook/src/main/kotlin').absolutePath)
-            java.srcDir rootProject.file('../common-hook/src/main/java')
+            kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-hook/src/main/kotlin').absolutePath)
+            java.srcDir(new File(rootProject.ycommonRepoDir, 'common-hook/src/main/java'))
         }
     }
     compileOptions {

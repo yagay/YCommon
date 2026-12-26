@@ -44,10 +44,13 @@ public final class YConfigReplica implements AutoCloseable {
             else report(State.REJECTED,"not_applied");
         }catch(Exception|LinkageError failure){report(State.UNAVAILABLE,failure.getClass().getSimpleName());}
     }
-    private synchronized void report(State state,String code){
-        if(closed)return;
-        Status next=new Status(applied==null?-1:applied.revision(),state,code);
-        if(next.equals(status))return;status=next;
+    private void report(State state,String code){
+        Status next;
+        synchronized(this){
+            if(closed)return;
+            next=new Status(applied==null?-1:applied.revision(),state,code);
+            if(next.equals(status))return;status=next;
+        }
         try{observer.accept(next);}catch(RuntimeException|LinkageError ignored){}
     }
     /** Stops scheduling; an already executing owner callback may finish. */

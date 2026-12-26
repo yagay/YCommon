@@ -14,10 +14,10 @@ class SettingsPosition {
 }
 
 object SettingsCollections {
-    @JvmStatic fun toggleFavorite(values: Collection<String>, key: String): Set<String> =
-        LinkedHashSet<String>().apply { if (key !in values) add(key); addAll(values.filter { it != key }) }
-    @JvmStatic fun replaceFavorites(values: Collection<String>, eligible: Collection<String>, selected: Collection<String>): Set<String> =
-        LinkedHashSet<String>().apply { addAll(values.filter { it !in eligible }); addAll(selected.filter { it in eligible }) }
-    @JvmStatic fun <T> changed(incoming: Map<String, T>, current: (String) -> T): List<String> =
-        incoming.entries.filter { current(it.key) != it.value }.map { it.key }
+    @JvmStatic fun toggleFavorite(values:Collection<String>,key:String):Set<String> =
+        LinkedHashSet<String>().apply { if(key !in values)add(key);addAll(values.filter { it!=key }) }
+    @JvmStatic fun replaceFavorites(values:Collection<String>,eligible:Collection<String>,selected:Collection<String>):Set<String> =
+        LinkedHashSet<String>().apply { addAll(values.filter { it !in eligible });addAll(selected.filter { it in eligible }) }
+    @JvmStatic fun <T> changed(incoming:Map<String,T>,current:java.util.function.Function<String,T>):List<String> =
+        incoming.entries.filter { current.apply(it.key)!=it.value }.map { it.key }
 }

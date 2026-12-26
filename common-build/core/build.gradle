@@ -1,22 +1,27 @@
 plugins { id 'com.android.library' }
 def stagedJava = layout.buildDirectory.dir('generated/sdk-java')
 def stageSdkJava = tasks.register('stageSdkJava', Sync) {
-    from(rootProject.file('../common-hook/src/main/java')) {
+    from(new File(rootProject.ycommonRepoDir, 'common-hook/src/main/java')) {
         include(rootProject.ext.coreSourcePaths as String[])
     }
     into(stagedJava)
+}
+tasks.configureEach {
+    if (name == 'preBuild' || name.startsWith('compile') || name.startsWith('source') || name.startsWith('extract')) {
+        dependsOn(stageSdkJava)
+    }
 }
 android {
     namespace 'com.yagay.common.core'
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig {
         minSdk 29
-        consumerProguardFiles rootProject.file('../common-core/consumer-rules.pro')
+        consumerProguardFiles(new File(rootProject.ycommonRepoDir, 'common-core/consumer-rules.pro'))
     }
     sourceSets {
         main {
-            res.srcDir rootProject.file('../common-core/src/main/res')
-            java.srcDirs = [stageSdkJava, rootProject.file('../common-core/src/main/java'), rootProject.file('../common-core/src/android/java')]
+            res.srcDir(new File(rootProject.ycommonRepoDir, 'common-core/src/main/res'))
+            java.srcDirs = [stagedJava.get().asFile, new File(rootProject.ycommonRepoDir, 'common-core/src/main/java'), new File(rootProject.ycommonRepoDir, 'common-core/src/android/java')]
         }
     }
     compileOptions {

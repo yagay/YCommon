@@ -81,7 +81,16 @@ public final class YConfigStore {
     }
     private Snapshot decode(Path source)throws IOException{
         if(Files.size(source)>LIMIT)throw new IOException("configuration too large");
-        byte[] bytes=Files.readAllBytes(source);
+        // Read through an explicit bound: a file can change between size() and open().
+        ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+        try(InputStream input=Files.newInputStream(source)){
+            byte[] chunk=new byte[8192];
+            for(int n;(n=input.read(chunk))!=-1;){
+                if(n==0||n>LIMIT-buffer.size())throw new IOException("configuration too large");
+                buffer.write(chunk,0,n);
+            }
+        }
+        byte[] bytes=buffer.toByteArray();
         if(bytes.length<48||bytes.length>LIMIT)throw new IOException("invalid configuration size");
         byte[] payload=Arrays.copyOf(bytes,bytes.length-32);
         if(!MessageDigest.isEqual(digest(payload),Arrays.copyOfRange(bytes,bytes.length-32,bytes.length)))throw new IOException("configuration checksum");

@@ -71,7 +71,7 @@ public final class BackupCoordinator {
             }
             if(in.read()!=-1)throw new IOException("trailing data");
             return new Backup(project,schema,Collections.unmodifiableMap(map));
-        }
+        }catch(IllegalArgumentException malformed){throw new IOException("invalid backup record",malformed);}
     }
     public static Preview preview(Backup current,Backup incoming){
         if(!current.project().equals(incoming.project()))throw new IllegalArgumentException("project mismatch");

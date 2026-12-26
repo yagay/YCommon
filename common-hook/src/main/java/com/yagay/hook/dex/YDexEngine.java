@@ -65,7 +65,8 @@ public final class YDexEngine<C> implements AutoCloseable {
     private final SharedHookDispatch<Method,Slot,C> dispatch;
     private volatile boolean closed;
     private volatile java.util.function.Consumer<Runnable> repairScheduler;
-    private final Set<String> repairAttempts=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private record RepairKey(String id,String revision){}
+    private final Set<RepairKey> repairAttempts=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final class Slot {
         final Rule<C> rule;
         final FailureFuse fuse=new FailureFuse(failures);
@@ -86,6 +87,7 @@ public final class YDexEngine<C> implements AutoCloseable {
                     if(n==1||n%100==0)event(rule.id(),CommonFeatureDiagnostics.Stage.APPLIED,"explicit effect",n);
                 }
             }catch(Exception|LinkageError e){
+                if(e instanceof InterruptedException)Thread.currentThread().interrupt();
                 errors.incrementAndGet();
                 event(rule.id(),CommonFeatureDiagnostics.Stage.ERROR,e.getClass().getSimpleName(),1);
                 if(fuse.failure()){
@@ -112,7 +114,7 @@ public final class YDexEngine<C> implements AutoCloseable {
     public void configureRepair(java.util.function.Consumer<Runnable> scheduler){repairScheduler=scheduler;}
     private void requestRepair(Slot failed){
         var scheduler=repairScheduler;
-        if(scheduler==null||closed||!repairAttempts.add(failed.rule.id()+"@"+failed.rule.revision()))return;
+        if(scheduler==null||closed||!repairAttempts.add(new RepairKey(failed.rule.id(),failed.rule.revision())))return;
         try{scheduler.accept(()->{
             if(!changing.compareAndSet(false,true))return;
             try{
@@ -141,7 +143,8 @@ public final class YDexEngine<C> implements AutoCloseable {
             if(closed)throw new IllegalStateException("closed");
             Map<String,Rule<C>> next=new LinkedHashMap<>();
             for(Rule<C> r:rules)if(next.putIfAbsent(r.id(),r)!=null||next.size()>256)throw new IllegalArgumentException("duplicate/too many rules");
-            repairAttempts.removeIf(key->next.values().stream().noneMatch(r->r.enabled()&&key.equals(r.id()+"@"+r.revision())));
+            if(force)repairAttempts.clear();
+            repairAttempts.removeIf(key->next.values().stream().noneMatch(r->r.enabled()&&key.equals(new RepairKey(r.id(),r.revision()))));
             retired.removeIf(this::release);
             for(var entry:new ArrayList<>(slots.entrySet())){
                 Rule<C> desired=next.get(entry.getKey());

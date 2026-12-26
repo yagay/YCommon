@@ -1,5 +1,12 @@
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'org.jetbrains.kotlin.plugin.compose') {
+                useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:${requested.version}")
+            }
+        }
+    }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -8,7 +15,7 @@ dependencyResolutionManagement {
 rootProject.name = 'YCommon'
 
 // Delegate build configuration to common-build settings
-include ':ui', ':hook', ':core', ':sdk-hook', ':media', ':services', ':bom', ':androidx', ':compose', ':hook-modern', ':dexkit', ':compat-smoke'
+include ':ui', ':hook', ':core', ':sdk-hook', ':media', ':services', ':compat-smoke'
 
 project(':ui').projectDir = file('common-build/ui')
 project(':hook').projectDir = file('common-build/hook')
@@ -16,9 +23,13 @@ project(':core').projectDir = file('common-build/core')
 project(':sdk-hook').projectDir = file('common-build/sdk-hook')
 project(':media').projectDir = file('common-build/media')
 project(':services').projectDir = file('common-build/services')
-project(':bom').projectDir = file('common-build/bom')
 project(':compat-smoke').projectDir = file('common-build/compat-smoke')
-project(':androidx').projectDir = file('common-androidx')
-project(':compose').projectDir = file('common-compose')
-project(':hook-modern').projectDir = file('common-hook-modern')
-project(':dexkit').projectDir = file('common-dexkit')
+
+if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
+    include ':bom', ':androidx', ':compose', ':hook-modern', ':dexkit'
+    project(':bom').projectDir = file('common-build/bom')
+    project(':androidx').projectDir = file('common-androidx')
+    project(':compose').projectDir = file('common-compose')
+    project(':hook-modern').projectDir = file('common-hook-modern')
+    project(':dexkit').projectDir = file('common-dexkit')
+}

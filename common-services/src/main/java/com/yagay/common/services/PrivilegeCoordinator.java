@@ -44,7 +44,13 @@ public final class PrivilegeCoordinator {
             catch(RuntimeException|LinkageError failure){return new Result(adapter.mode(),State.UNAVAILABLE,false,"check_failed");}
             if(status==State.DENIED)return new Result(adapter.mode(),status,false,"denied");
             if(status==State.AVAILABLE){
-                try{return Objects.requireNonNull(adapter.execute(request));}
+                try{
+                    Result result=Objects.requireNonNull(adapter.execute(request));
+                    // Never report a different backend as the executor or attempt another side effect.
+                    if(result.mode()!=adapter.mode()||result.state()==null||result.completed()&&result.state()!=State.AVAILABLE)
+                        return new Result(adapter.mode(),status,false,"invalid_backend_result");
+                    return result;
+                }
                 catch(RuntimeException|LinkageError failure){return new Result(adapter.mode(),status,false,"execution_uncertain");}
             }
         }

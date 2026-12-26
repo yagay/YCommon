@@ -13,6 +13,15 @@ public final class CommonServicesTest {
         check(cache.pruneExpired()==0);
         var privilege=new PrivilegeCoordinator();
         check(privilege.probe(new PrivilegeCoordinator.Request("test","sample",0,false)).get(PrivilegeCoordinator.Mode.ROOT)==PrivilegeCoordinator.State.UNAVAILABLE);
+        privilege.register(new PrivilegeCoordinator.Adapter(){
+            public PrivilegeCoordinator.Mode mode(){return PrivilegeCoordinator.Mode.ROOT;}
+            public PrivilegeCoordinator.State check(PrivilegeCoordinator.Request r){return PrivilegeCoordinator.State.AVAILABLE;}
+            public PrivilegeCoordinator.Result execute(PrivilegeCoordinator.Request r){
+                return new PrivilegeCoordinator.Result(PrivilegeCoordinator.Mode.ANDROID,PrivilegeCoordinator.State.AVAILABLE,true,"wrong");
+            }
+        });
+        var invalid=privilege.execute(new PrivilegeCoordinator.Request("test","sample",0,false),PrivilegeCoordinator.defaultPreference());
+        check(!invalid.completed()&&invalid.mode()==PrivilegeCoordinator.Mode.ROOT&&invalid.code().equals("invalid_backend_result"));
         var backup=new BackupCoordinator.Backup("sample",1,Map.of("one",new byte[]{1,2,3}));
         backup.records().get("one")[0]=99;check(backup.records().get("one")[0]==1);
         var tx=new YDataMigration.Transaction(){
@@ -46,14 +55,20 @@ public final class CommonServicesTest {
             check(disk.get("images",2,"one")==null);
             disk.clear();check(disk.get("images",1,"one")==null);
             CountDownLatch complete=new CountDownLatch(1);
+            var previousControl=new java.util.concurrent.atomic.AtomicReference<PersistentTaskCoordinator.Control>();
+            CountDownLatch verifying=new CountDownLatch(1);
             try(var tasks=new PersistentTaskCoordinator(directory.resolve("journal").toFile(),2,t->{if(t.state()==PersistentTaskCoordinator.State.SUCCEEDED)complete.countDown();})){
                 tasks.register("verify",new PersistentTaskCoordinator.Handler(){
-                    public void execute(PersistentTaskCoordinator.Task t,PersistentTaskCoordinator.Control c){c.progress(80);}
-                    public boolean verify(PersistentTaskCoordinator.Task t){return true;}
+                    public void execute(PersistentTaskCoordinator.Task t,PersistentTaskCoordinator.Control c){previousControl.set(c);c.progress(80);}
+                    public boolean verify(PersistentTaskCoordinator.Task t){
+                        check(t.state()==PersistentTaskCoordinator.State.VERIFYING&&t.progress()==80);
+                        check(previousControl.get().cancelled());
+                        verifying.countDown();return true;
+                    }
                 });
                 tasks.enqueue("task","verify","reference");
                 try{tasks.enqueue("task","verify","different");throw new AssertionError();}catch(IllegalArgumentException expected){}
-                check(complete.await(5,TimeUnit.SECONDS));
+                check(verifying.await(5,TimeUnit.SECONDS));check(complete.await(5,TimeUnit.SECONDS));
             }
             try(var tasks=new PersistentTaskCoordinator(directory.resolve("journal").toFile(),1,t->{})){
                 check(tasks.snapshot().get(0).state()==PersistentTaskCoordinator.State.SUCCEEDED);

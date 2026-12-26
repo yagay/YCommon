@@ -8,19 +8,21 @@ import java.util.concurrent.*;
  * A single bounded worker and shared deadline prevent a slow collector from blocking export indefinitely. */
 public final class YDiagnosticContributors implements AutoCloseable {
     @FunctionalInterface public interface Contributor { Map<String,?> collect() throws Exception; }
-    private final Map<String,Contributor> entries=new LinkedHashMap<>();
+    private record Registration(Contributor source){}
+    private final Map<String,Registration> entries=new LinkedHashMap<>();
     private final YTaskScope scope=new YTaskScope("yc-diagnostics",1,32);
     private final java.util.concurrent.atomic.AtomicBoolean collecting=new java.util.concurrent.atomic.AtomicBoolean();
     private boolean closed;
     public synchronized AutoCloseable register(String id,Contributor source){
         if(closed||id==null||!id.matches("[a-z][a-z0-9_.-]{0,63}")||entries.size()>=32||entries.containsKey(id))throw new IllegalArgumentException("contributor id or limit");
-        entries.put(id,Objects.requireNonNull(source));
-        return ()->{synchronized(this){entries.remove(id,source);}};
+        Registration registration=new Registration(Objects.requireNonNull(source));
+        entries.put(id,registration);
+        return ()->{synchronized(this){if(entries.get(id)==registration)entries.remove(id);}};
     }
     public Map<String,String> collect(long timeoutMillis) {
         if(timeoutMillis<1||timeoutMillis>5000)throw new IllegalArgumentException("deadline");
         if(!collecting.compareAndSet(false,true))return Collections.singletonMap("contributor.state","BUSY");
-        Map<String,Contributor> snapshot;
+        Map<String,Registration> snapshot;
         synchronized(this){if(closed){collecting.set(false);return Collections.singletonMap("contributor.state","CLOSED");}snapshot=new LinkedHashMap<>(entries);}
         Map<String,String> out=new TreeMap<>();
         long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
@@ -30,7 +32,7 @@ public final class YDiagnosticContributors implements AutoCloseable {
                 long remaining=deadline-System.nanoTime();
                 if(remaining<=0){out.put(prefix+"state","TIMEOUT");continue;}
                 final Future<Map<String,String>> future;
-                try{future=scope.submit(()->safe(e.getValue().collect()));}
+                try{future=scope.submit(()->safe(e.getValue().source().collect()));}
                 catch(RejectedExecutionException rejected){out.put(prefix+"state","UNAVAILABLE");continue;}
                 try{
                     future.get(remaining,TimeUnit.NANOSECONDS).forEach((key,value)->out.put(prefix+"metric."+key,value));

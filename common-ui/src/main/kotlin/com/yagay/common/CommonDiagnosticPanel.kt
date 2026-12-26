@@ -9,8 +9,9 @@ import android.text.TextWatcher
 import android.widget.*
 import com.yagay.xhongguo.ui.UiTheme
 import com.yagay.xhongguo.ui.UiDialogs
-import java.io.OutputStream
 import java.util.concurrent.Executors
+import java.util.function.BooleanSupplier
+import java.util.function.Supplier
 
 /** Shared diagnostic UI, independent of hook AAR. Consumer supplies an authorized snapshot/clear
  * port and handles the Storage Access Framework result. All file work runs off UI thread. */
@@ -22,23 +23,23 @@ object CommonDiagnosticPanel {
     }
 
     /** Call on a worker after the user selects a destination; propagates failure to caller. */
-    @JvmStatic fun writeExport(context: Context, uri: Uri, snapshot: () -> Map<String, String>) {
+    @JvmStatic fun writeExport(context: Context, uri: Uri, snapshot: Supplier<Map<String,String>>) {
         require(uri.scheme == "content") { "Storage Access Framework content URI required" }
-        val sections = snapshot()
+        val sections = snapshot.get()
         require(sections.isNotEmpty()) { "Empty diagnostic snapshot" }
         val stream = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open export destination")
         stream.use { ReportZip.writeTree(it, sections) }
     }
 
     /** Optional streaming export for an engine's full-history writer. */
-    @JvmStatic fun writeFullExport(context: Context, uri: Uri, writer: (OutputStream) -> Unit) {
-        require(uri.scheme == "content")
-        val stream = context.contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open export destination")
-        stream.use { writer(it) }
+    @JvmStatic fun writeFullExport(context:Context,uri:Uri,writer:java.util.function.Consumer<java.io.OutputStream>){
+        require(uri.scheme=="content")
+        val stream=context.contentResolver.openOutputStream(uri,"wt")?:error("Cannot open export destination")
+        stream.use{writer.accept(it)}
     }
     /** Launch on main thread. Export callback launches createExportIntent; caller reports write result. */
-    @JvmStatic fun show(theme: UiTheme, snapshot: () -> Map<String, String>, clear: () -> Boolean,
-                        export: () -> Unit): AlertDialog {
+    @JvmStatic fun show(theme: UiTheme, snapshot: Supplier<Map<String,String>>, clear: BooleanSupplier,
+                        export: Runnable): AlertDialog {
         val ctx = theme.context
         val body = UiDialogs.content(theme)
         val search = EditText(ctx).apply { hint = "搜索日志"; isSingleLine = true; setTextColor(theme.text) }
@@ -84,7 +85,7 @@ object CommonDiagnosticPanel {
             refresh.isEnabled = false; clearButton.isEnabled = false
             status.text = "正在加载诊断记录…"
             executor.execute {
-                val loaded = runCatching { snapshot() }
+                val loaded = runCatching { snapshot.get() }
                 handler.post {
                     if (!active) return@post
                     refresh.isEnabled = true; clearButton.isEnabled = true
@@ -118,7 +119,7 @@ object CommonDiagnosticPanel {
                     if (active) {
                         refresh.isEnabled = false; clearButton.isEnabled = false
                         executor.execute {
-                            val ok = runCatching { clear() }.getOrDefault(false)
+                            val ok = runCatching { clear.getAsBoolean() }.getOrDefault(false)
                             handler.post {
                                 if (!active) return@post
                                 Toast.makeText(ctx, if (ok) "已有日志已清理" else "部分日志未清理", Toast.LENGTH_SHORT).show()
@@ -131,7 +132,7 @@ object CommonDiagnosticPanel {
         val dialog = UiDialogs.show(AlertDialog.Builder(ctx)
             .setTitle("诊断日志").setView(body).setNegativeButton("关闭", null)
             .setPositiveButton("导出 ZIP", null), theme)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { export() }
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { export.run() }
         dialog.setOnDismissListener { active = false; executor.shutdownNow() }
         load()
         return dialog

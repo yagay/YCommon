@@ -4,12 +4,12 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig {
         minSdk 29
-        consumerProguardFiles rootProject.file('../common-ui/consumer-rules.pro')
+        consumerProguardFiles(new File(rootProject.ycommonRepoDir, 'common-ui/consumer-rules.pro'))
     }
     sourceSets {
         main {
-            kotlin.directories.add(rootProject.file('../common-ui/src/main/kotlin').absolutePath)
-            res.srcDir rootProject.file('../common-ui/src/main/res')
+            kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-ui/src/main/kotlin').absolutePath)
+            res.srcDir(new File(rootProject.ycommonRepoDir, 'common-ui/src/main/res'))
         }
     }
     compileOptions {

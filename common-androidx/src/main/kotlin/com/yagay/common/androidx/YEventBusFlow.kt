@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.callbackFlow
  */
 fun YEventBus.asFlow(topic: String): Flow<YEventBus.Event> = callbackFlow {
     val subscription = subscribe(topic) { event ->
-        trySend(event)
+        val result = trySend(event)
+        // This bridge has finite buffering. Surface overflow instead of silently losing
+        // notifications; callers can re-read authoritative state and subscribe again.
+        if (result.isFailure && !result.isClosed) {
+            close(IllegalStateException("YEventBus flow buffer overflow"))
+        }
     }
     awaitClose {
         try {

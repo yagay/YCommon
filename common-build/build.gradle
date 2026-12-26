@@ -3,29 +3,4 @@ plugins {
     id 'com.android.application' version '9.2.1' apply false
 }
 
-def sdkVersion = new groovy.json.JsonSlurper().parse(file('../common-version.json')).version
-ext.coreSourcePaths = new groovy.json.JsonSlurper().parse(file('core-sources.json'))
-def sdkArtifacts = [core: 'common-core', ui: 'common-ui', 'sdk-hook': 'common-hook',
-                    media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', 'hook-modern': 'common-hook-modern', dexkit: 'common-dexkit', bom: 'common-bom']
-allprojects {
-    group = 'com.yagay.ycommon'
-    version = sdkVersion
-}
-subprojects { p ->
-    if (sdkArtifacts.containsKey(p.name)) {
-        p.apply plugin: 'maven-publish'
-        p.plugins.withId('com.android.library') {
-            p.android.publishing.singleVariant('release') { withSourcesJar() }
-            p.afterEvaluate {
-                p.publishing.publications.create('sdk', MavenPublication) {
-                    artifactId = sdkArtifacts[p.name]
-                    from p.components.release
-                }
-            }
-        }
-        p.publishing.repositories.maven {
-            name = 'sdkLocal'
-            url = rootProject.layout.buildDirectory.dir('sdk-repository')
-        }
-    }
-}
+apply from: file('sdk-publication.gradle')

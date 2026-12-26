@@ -15,7 +15,7 @@ public final class YServiceDirectory implements AutoCloseable {
         if(!contract.isInterface()||!contract.isInstance(implementation))throw new IllegalArgumentException("service contract");
         if(services.containsKey(contract))throw new IllegalStateException("service already registered: "+contract.getName());
         Entry entry=new Entry(owner,implementation);services.put(contract,entry);
-        return ()->{synchronized(this){services.remove(contract,entry);}};
+        return ()->{synchronized(this){if(services.get(contract)==entry)services.remove(contract);}};
     }
     /** Lookup by public interface, not by scanning or choosing an app/module list. */
     public synchronized <T> Optional<T> find(Class<T> contract){

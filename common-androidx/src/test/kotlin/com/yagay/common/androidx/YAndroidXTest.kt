@@ -3,6 +3,7 @@ package com.yagay.common.androidx
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.yagay.common.sdk.config.YConfigStore
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -36,14 +37,15 @@ class YAndroidXTest {
         delay(50)
         assertEquals(1, emitted.size)
         assertEquals("CODE_1", emitted[0].code())
-        job.cancel()
+        job.cancelAndJoin()
+        bus.close()
     }
     @Test fun testConfigStoreFlow() = runBlocking {
         val dir = Files.createTempDirectory("yc-cfg").toFile()
         try {
             val store = YConfigStore(File(dir, "test.cfg"), mapOf("flag" to false))
             val flow = store.asFlow()
-            val first = withTimeout(1000) { kotlinx.coroutines.flow.first(flow) }
+            val first = withTimeout(1000) { flow.first() }
             assertEquals(0L, first.revision())
             assertEquals(false, first.values().snapshot()["flag"])
         } finally { dir.deleteRecursively() }

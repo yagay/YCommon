@@ -36,13 +36,14 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     public synchronized void register(String kind,Handler handler){handlers.put(token(kind),Objects.requireNonNull(handler));pump();}
     public synchronized Task enqueue(String id,String kind,String reference){
-        if(closed||tasks.size()>=4096)throw new IllegalStateException("task store unavailable");
+        if(closed||journalFailed)throw new IllegalStateException("task store unavailable");
         Task t=new Task(token(id),token(kind),token(reference),State.QUEUED,0,0,"queued");
         if(tasks.containsKey(id)){
             Task old=tasks.get(id);
             if(!old.kind().equals(kind)||!old.reference().equals(reference))throw new IllegalArgumentException("task identity conflict");
             return old;
         }
+        if(tasks.size()>=4096)throw new IllegalStateException("task store unavailable");
         publish(t);pump();return t;
     }
     public synchronized List<Task> snapshot(){return Collections.unmodifiableList(new ArrayList<>(tasks.values()));}
@@ -50,13 +51,13 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     public synchronized boolean cancel(String id){return stop(id,State.CANCELLED);}
     private boolean stop(String id,State state){
         Task t=tasks.get(id);
-        if(closed||t==null||t.state()==State.SUCCEEDED||t.state()==State.CANCELLED)return false;
+        if(closed||journalFailed||t==null||t.state()==State.SUCCEEDED||t.state()==State.CANCELLED)return false;
         publish(change(t,state,t.progress(),t.attempts(),state.name()));return true;
     }
     /** Explicit replay after interruption or ambiguous side effect. Caller confirms idempotency. */
     public synchronized boolean resume(String id,boolean confirmed){
         Task t=tasks.get(id);
-        if(!confirmed||closed||active.contains(id)||t==null||t.state()==State.SUCCEEDED||t.state()==State.CANCELLED)return false;
+        if(!confirmed||closed||journalFailed||active.contains(id)||t==null||t.attempts()==Integer.MAX_VALUE||t.state()==State.SUCCEEDED||t.state()==State.CANCELLED)return false;
         publish(change(t,State.QUEUED,t.progress(),t.attempts(),"resumed"));pump();return true;
     }
     /** Only retry an explicitly reviewed, idempotent task and enforce a caller-defined attempt budget. */
@@ -67,7 +68,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
         return resume(id,confirmed);
     }
     public synchronized boolean forget(String id){
-        Task t=tasks.get(id);if(closed||t==null||active.contains(id)||t.state()==State.QUEUED)return false;
+        Task t=tasks.get(id);if(closed||journalFailed||t==null||active.contains(id)||t.state()==State.QUEUED)return false;
         tasks.remove(id);try{persist();}catch(IOException e){tasks.put(id,t);throw new UncheckedIOException(e);}return true;
     }
     private void pump(){
@@ -83,20 +84,22 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
         try{
             Task initial;
             synchronized(this){
-                Task t=tasks.get(id);if(closed||t.state()!=State.QUEUED)return;
+                Task t=tasks.get(id);if(closed||journalFailed||t==null||t.state()!=State.QUEUED)return;
                 initial=change(t,State.RUNNING,t.progress(),t.attempts()+1,"running");publish(initial);
             }
-            handler.execute(initial,new Control(){
-                public boolean cancelled(){synchronized(PersistentTaskCoordinator.this){return closed||tasks.get(id).state()!=State.RUNNING;}}
+            var controlOpen=new java.util.concurrent.atomic.AtomicBoolean(true);
+            try{handler.execute(initial,new Control(){
+                public boolean cancelled(){synchronized(PersistentTaskCoordinator.this){Task t=tasks.get(id);return !controlOpen.get()||closed||journalFailed||t==null||t.attempts()!=initial.attempts()||t.state()!=State.RUNNING;}}
                 public void progress(int pct){synchronized(PersistentTaskCoordinator.this){
-                    Task t=tasks.get(id);if(!closed&&t!=null&&t.state()==State.RUNNING&&pct>t.progress())publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
+                    Task t=tasks.get(id);if(controlOpen.get()&&!closed&&!journalFailed&&t!=null&&t.attempts()==initial.attempts()&&t.state()==State.RUNNING&&pct>t.progress())publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
                 }}
-            });
-            synchronized(this){Task t=tasks.get(id);if(closed||t.state()!=State.RUNNING)return;publish(change(t,State.VERIFYING,t.progress(),t.attempts(),"verifying"));}
-            boolean verified=handler.verify(initial);
-            synchronized(this){Task t=tasks.get(id);if(!closed&&t.state()==State.VERIFYING)publish(change(t,verified?State.SUCCEEDED:State.NEEDS_REVIEW,verified?100:t.progress(),t.attempts(),verified?"verified":"unconfirmed"));}
+            });}finally{controlOpen.set(false);}
+            Task verifying;
+            synchronized(this){Task t=tasks.get(id);if(closed||journalFailed||t.state()!=State.RUNNING)return;verifying=change(t,State.VERIFYING,t.progress(),t.attempts(),"verifying");publish(verifying);}
+            boolean verified=handler.verify(verifying);
+            synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t.state()==State.VERIFYING)publish(change(t,verified?State.SUCCEEDED:State.NEEDS_REVIEW,verified?100:t.progress(),t.attempts(),verified?"verified":"unconfirmed"));}
         }catch(Exception|LinkageError error){
-            synchronized(this){Task t=tasks.get(id);if(!closed&&t!=null&&(t.state()==State.RUNNING||t.state()==State.VERIFYING))publish(change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),error.getClass().getSimpleName()));}
+            synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t!=null&&(t.state()==State.RUNNING||t.state()==State.VERIFYING))publish(change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),error.getClass().getSimpleName()));}
         }finally{synchronized(this){active.remove(id);pump();}}
     }
     private static Task change(Task t,State state,int progress,int attempts,String code){return new Task(t.id(),t.kind(),t.reference(),state,progress,attempts,code);}

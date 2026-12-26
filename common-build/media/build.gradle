@@ -5,8 +5,8 @@ android {
     defaultConfig { minSdk 29 }
     sourceSets {
         main {
-            java.srcDir rootProject.file('../common-media/src/main/java')
-            kotlin.directories.add(rootProject.file('../common-media/src/main/kotlin').absolutePath)
+            java.srcDir(new File(rootProject.ycommonRepoDir, 'common-media/src/main/java'))
+            kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-media/src/main/kotlin').absolutePath)
         }
     }
     compileOptions {
