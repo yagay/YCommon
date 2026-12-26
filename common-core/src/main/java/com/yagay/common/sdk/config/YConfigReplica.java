@@ -19,6 +19,7 @@ public final class YConfigReplica implements AutoCloseable {
     private final ScheduledExecutorService worker;
     private volatile Status status=new Status(-1,State.WAITING,"initial");
     private volatile boolean closed;
+    private final java.util.concurrent.atomic.AtomicBoolean signalled=new java.util.concurrent.atomic.AtomicBoolean();
     private YConfigStore.Snapshot applied;
     public YConfigReplica(File file,Map<String,?> defaults,long intervalMillis,Applier applier,Consumer<Status> observer){
         if(intervalMillis<250||intervalMillis>60000)throw new IllegalArgumentException("poll interval");
@@ -28,6 +29,15 @@ public final class YConfigReplica implements AutoCloseable {
         worker.scheduleWithFixedDelay(this::refresh,0,intervalMillis,TimeUnit.MILLISECONDS);
     }
     public Status status(){return status;}
+    /** Coalesced hint from an authorized transport or filesystem observer; reads the same journal.
+     * Polling remains the fallback for lost notifications. Never trusts event payload values. */
+    public boolean signalRefresh(){
+        if(closed||!signalled.compareAndSet(false,true))return false;
+        try{
+            worker.execute(()->{signalled.set(false);refresh();});
+            return true;
+        }catch(RejectedExecutionException closedWorker){signalled.set(false);return false;}
+    }
     /** Poll worker owns application order. A deleted/stale/corrupt file never resets an applied revision. */
     private void refresh(){
         if(closed)return;

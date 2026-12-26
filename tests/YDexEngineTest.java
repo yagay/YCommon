@@ -64,6 +64,15 @@ public final class YDexEngineTest {
             boolean overflow=false;try{scan.scan(query,1);}catch(IllegalStateException expected){overflow=true;}
             check(overflow);
         }
+        var fallbackCalls=new AtomicInteger();
+        DexCore.Backend interrupted=new DexCore.Backend(){
+            public String identity(){return "interrupted";}
+            public DexCore.Session open(String path)throws Exception{throw new InterruptedException();}
+        };
+        DexCore.Backend secondary=new Fake(){@Override public DexCore.Session open(String path){fallbackCalls.incrementAndGet();return super.open(path);}};
+        try{DexCore.fallback(interrupted,secondary).open("base");throw new AssertionError();}
+        catch(InterruptedException expected){check(Thread.interrupted());}
+        check(fallbackCalls.get()==0);
         var scope=new YDexEngine.ProjectAdapter("proj","proc",YDexEngineTest.class.getClassLoader(),apk);
         var temp=Files.createTempDirectory("ydex");
         try{
@@ -72,7 +81,11 @@ public final class YDexEngineTest {
             try(var engine=new YDexEngine<String>(scope,backend,cache,hooks,(a,b,c,d)->{},100,2)){
                 var a=rule("a","1",true,c->{effects.incrementAndGet();return true;});
                 var b=rule("b","1",true,c->{throw new IllegalStateException();});
-                engine.reload(List.of(a,b),false);
+                var queue=new ArrayList<Runnable>();
+                var cancelled=engine.reloadAsync(List.of(a,b),false,queue::add);
+                check(cancelled.cancel(false));queue.remove(0).run();check(hooks.installs==0);
+                var submitted=engine.reloadAsync(List.of(a,b),false,queue::add);
+                queue.remove(0).run();check(submitted.get().size()==2);
                 check(backend.opens==2&&backend.closes==2&&backend.scans==4&&hooks.installs==1);
                 hooks.fire(target);hooks.fire(target);hooks.fire(target);
                 check(effects.get()==3&&engine.snapshot().get("b").isolated()&&engine.snapshot().get("b").triggers()==2);

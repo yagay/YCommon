@@ -101,8 +101,11 @@ public final class DexCore implements AutoCloseable {
             public String identity(){return "fallback:"+DexCache.fingerprint(primary.identity(),secondary.identity());}
             public Session open(String apk)throws Exception{
                 try{return primary.open(apk);}
+                catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw interrupted;}
                 catch(Exception|LinkageError first){
+                    if(Thread.currentThread().isInterrupted())throw first;
                     try{return secondary.open(apk);}
+                    catch(InterruptedException interrupted){Thread.currentThread().interrupt();interrupted.addSuppressed(first);throw interrupted;}
                     catch(Exception|LinkageError second){second.addSuppressed(first);throw second;}
                 }
             }

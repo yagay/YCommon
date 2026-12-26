@@ -69,6 +69,7 @@ public final class CommonServicesTest {
                 tasks.enqueue("task","verify","reference");
                 try{tasks.enqueue("task","verify","different");throw new AssertionError();}catch(IllegalArgumentException expected){}
                 check(verifying.await(5,TimeUnit.SECONDS));check(complete.await(5,TimeUnit.SECONDS));
+                check(tasks.awaitIdle(5000)&&tasks.activeCount()==0&&tasks.journalHealthy());
             }
             try(var tasks=new PersistentTaskCoordinator(directory.resolve("journal").toFile(),1,t->{})){
                 check(tasks.snapshot().get(0).state()==PersistentTaskCoordinator.State.SUCCEEDED);

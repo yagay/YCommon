@@ -62,6 +62,17 @@ public final class YLogEngine implements AutoCloseable {
         writer.record(level.ordinal(),"level="+level+" category="+category+" project="+project+" process="+process+
             " pid="+pid+" event="+id(operation)+" trace_id="+id(trace)+" outcome="+outcome+" value="+value+" duration_ms="+Math.max(0,durationMs),null);
     }
+    /** Correlate a caller-owned operation with a generated trace and duration. No payload logging. */
+    public <T> T measure(Category category,String operation,java.util.concurrent.Callable<T> work)throws Exception{
+        Objects.requireNonNull(work);Objects.requireNonNull(category);id(operation);
+        String trace=newTraceId();long start=System.nanoTime();
+        traced(Level.INFO,category,operation,trace,Outcome.START,0,0);
+        Outcome outcome=Outcome.FAILURE;
+        try{T value=work.call();outcome=Outcome.SUCCESS;return value;}
+        catch(InterruptedException interrupted){outcome=Outcome.CANCELLED;Thread.currentThread().interrupt();throw interrupted;}
+        finally{traced(outcome==Outcome.FAILURE?Level.WARN:Level.INFO,category,operation,trace,outcome,0,
+            Math.max(0,(System.nanoTime()-start)/1_000_000));}
+    }
     public void lifecycle(String event){event(Level.INFO,Category.LIFECYCLE,event,Outcome.OBSERVED,0,0,null);}
     public void network(String operation,int status,long durationMs){
         event(status>=200&&status<400?Level.INFO:Level.WARN,Category.NETWORK,operation,

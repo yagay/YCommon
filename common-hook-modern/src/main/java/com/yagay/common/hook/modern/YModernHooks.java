@@ -47,6 +47,32 @@ public final class YModernHooks {
             Object result=chain.proceed();callback.invoke(new Observation(chain));return result;
         },()->{});
     }
+    /** Owner-thread scope for logical subscriptions. Failed physical detach is retained for
+     * explicit retry, and close throws so a reloadable module can refuse reinitialization. */
+    public final class Scope implements AutoCloseable {
+        private final Thread owner=Thread.currentThread();
+        private final List<SharedHookDispatch.Handle> handles=new ArrayList<>();
+        private boolean closed;
+        private void check(){if(Thread.currentThread()!=owner)throw new IllegalStateException("scope owner thread");}
+        public void subscribe(Executable target,int priority,XposedInterface.Hooker hook,Runnable isolated){
+            check();if(closed||handles.size()>=256)throw new IllegalStateException("scope unavailable");
+            handles.add(YModernHooks.this.subscribe(target,priority,hook,isolated));
+        }
+        public int size(){check();return handles.size();}
+        @Override public void close(){
+            check();closed=true;IllegalStateException failure=null;
+            for(int i=handles.size()-1;i>=0;i--){
+                try{handles.get(i).unhook();handles.remove(i);}
+                catch(RuntimeException|LinkageError error){
+                    if(failure==null)failure=new IllegalStateException("hook scope release uncertain",error);
+                    else failure.addSuppressed(error);
+                }
+            }
+            if(failure!=null)throw failure;
+        }
+    }
+    public Scope scope(){return new Scope();}
+
     public SharedHookDispatch.Snapshot snapshot(){return dispatch.snapshot();}
     public String summary(){return dispatch.summary();}
 

@@ -15,8 +15,24 @@ public final class PrivilegeCoordinator {
         Result execute(Request request);
     }
     private final Map<Mode,Adapter> adapters=new EnumMap<>(Mode.class);
+    private record OperationKey(Mode mode,String operation){}
+    private record Registration(Adapter adapter){}
+    private final Map<OperationKey,Registration> operations=new HashMap<>();
+    /** Optional exact operation provider, takes precedence over the broad provider for its mode.
+     * The caller supplies authorization; no package-specific restrictions are added by Common. */
+    public synchronized AutoCloseable registerOperation(String operation,Adapter adapter){
+        if(operation==null||!operation.matches("[A-Za-z0-9_.-]{1,100}"))throw new IllegalArgumentException("operation");
+        OperationKey key=new OperationKey(Objects.requireNonNull(adapter.mode()),operation);
+        if(operations.size()>=256||operations.containsKey(key))throw new IllegalStateException("operation registration unavailable");
+        Registration registration=new Registration(adapter);operations.put(key,registration);
+        return ()->{synchronized(this){if(operations.get(key)==registration)operations.remove(key);}};
+    }
+    private Adapter select(Mode mode,String operation){
+        Registration specific=operations.get(new OperationKey(mode,operation));
+        return specific==null?adapters.get(mode):specific.adapter();
+    }
     public synchronized void register(Adapter adapter){adapters.put(adapter.mode(),Objects.requireNonNull(adapter));}
-    public synchronized void unregister(Mode mode){adapters.remove(mode);}
+    public synchronized void unregister(Mode mode){adapters.remove(mode);operations.keySet().removeIf(k->k.mode()==mode);}
     public static List<Mode> defaultPreference(){
         return Collections.unmodifiableList(Arrays.asList(Mode.ROOT,Mode.LSPOSED,Mode.SHIZUKU,Mode.ACCESSIBILITY,Mode.ANDROID));
     }
@@ -24,7 +40,7 @@ public final class PrivilegeCoordinator {
     public Map<Mode,State> probe(Request request){
         Objects.requireNonNull(request);
         Map<Mode,Adapter> snapshot;
-        synchronized(this){snapshot=new EnumMap<>(adapters);}
+        synchronized(this){snapshot=new EnumMap<>(Mode.class);for(Mode mode:defaultPreference()){Adapter a=select(mode,request.operation());if(a!=null)snapshot.put(mode,a);}}
         Map<Mode,State> results=new EnumMap<>(Mode.class);
         for(Mode mode:defaultPreference()){
             Adapter a=snapshot.get(mode);
@@ -37,7 +53,7 @@ public final class PrivilegeCoordinator {
         Objects.requireNonNull(request);
         if(request.userId()<0||request.operation()==null||request.operation().isEmpty())throw new IllegalArgumentException("request");
         List<Adapter> choices=new ArrayList<>();
-        synchronized(this){for(Mode mode:preference){Adapter a=adapters.get(mode);if(a!=null)choices.add(a);}}
+        synchronized(this){for(Mode mode:new LinkedHashSet<>(preference)){Adapter a=select(mode,request.operation());if(a!=null)choices.add(a);}}
         for(Adapter adapter:choices){
             State status;
             try{status=Objects.requireNonNull(adapter.check(request));}

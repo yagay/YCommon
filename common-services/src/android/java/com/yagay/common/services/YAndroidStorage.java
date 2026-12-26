@@ -56,4 +56,22 @@ public final class YAndroidStorage {
         finally{Arrays.fill(cipher,(byte)0);if(plain!=null)Arrays.fill(plain,(byte)0);}
     }
 
+    /** Stream a caller-owned file into a user-selected SAF document. No URI permissions requested here. */
+    public static long writeEncryptedStream(ContentResolver resolver,Uri destination,InputStream source,char[] password,long maxBytes)
+            throws IOException,java.security.GeneralSecurityException{
+        if(!"content".equals(destination.getScheme()))throw new IllegalArgumentException("SAF content URI required");
+        try(OutputStream out=resolver.openOutputStream(destination,"wt")){
+            if(out==null)throw new IOException("backup destination unavailable");
+            return BackupCoordinator.encryptStream(source,out,password,maxBytes);
+        }
+    }
+    /** Complete authentication before replacing a caller-owned private staging file. */
+    public static long readEncryptedStream(ContentResolver resolver,Uri source,File privateDestination,char[] password,long maxBytes)
+            throws IOException,java.security.GeneralSecurityException{
+        if(!"content".equals(source.getScheme()))throw new IllegalArgumentException("SAF content URI required");
+        try(InputStream in=resolver.openInputStream(source)){
+            if(in==null)throw new IOException("backup source unavailable");
+            return BackupCoordinator.decryptStreamToFile(in,privateDestination,password,maxBytes);
+        }
+    }
 }

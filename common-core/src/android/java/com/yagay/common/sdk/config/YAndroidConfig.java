@@ -2,6 +2,7 @@ package com.yagay.common.sdk.config;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.FileObserver;
 import java.io.*;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -31,5 +32,31 @@ public final class YAndroidConfig {
     public static YConfigReplica replica(Context context,String id,Map<String,?> defaults,long intervalMillis,
             YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer){
         return new YConfigReplica(file(context,id),defaults,intervalMillis,apply,observer);
+    }
+    /** Optional coalesced directory notifications plus polling. Only watches this application's
+     * private configuration directory. Close the owner when its process/component stops. */
+    public static final class WatchedReplica implements AutoCloseable {
+        private final YConfigReplica replica;
+        private final FileObserver observer;
+        private WatchedReplica(YConfigReplica replica,File config){
+            this.replica=replica;
+            observer=new FileObserver(config.getParentFile(),FileObserver.MOVED_TO|FileObserver.CLOSE_WRITE|FileObserver.DELETE|FileObserver.CREATE){
+                @Override public void onEvent(int event,String path){
+                    if(config.getName().equals(path))replica.signalRefresh();
+                }
+            };
+            try{observer.startWatching();replica.signalRefresh();}
+            catch(RuntimeException|LinkageError failure){replica.close();throw failure;}
+        }
+        public YConfigReplica.Status status(){return replica.status();}
+        public boolean signalRefresh(){return replica.signalRefresh();}
+        @Override public void close(){try{observer.stopWatching();}finally{replica.close();}}
+    }
+    public static WatchedReplica watchedReplica(Context context,String id,Map<String,?> defaults,long intervalMillis,
+            YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer)throws IOException{
+        File path=file(context,id);
+        if(!path.getParentFile().isDirectory()&&!path.getParentFile().mkdirs()&&!path.getParentFile().isDirectory())
+            throw new IOException("configuration directory unavailable");
+        return new WatchedReplica(new YConfigReplica(path,defaults,intervalMillis,apply,observer),path);
     }
 }

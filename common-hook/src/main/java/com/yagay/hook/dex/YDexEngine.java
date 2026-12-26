@@ -175,6 +175,16 @@ public final class YDexEngine<C> implements AutoCloseable {
             return snapshot();
         }finally{changing.set(false);}
     }
+    /** Submit an immutable rule-list snapshot to the owning executor. Cancellation before
+     * execution prevents reload; an in-flight native scan cannot be guaranteed interruptible. */
+    public java.util.concurrent.Future<Map<String,Status>> reloadAsync(Collection<Rule<C>> rules,boolean force,
+            java.util.concurrent.Executor owner){
+        List<Rule<C>> copy=Api29.copyList(rules);Objects.requireNonNull(owner);
+        var task=new java.util.concurrent.FutureTask<Map<String,Status>>(() -> reload(copy,force));
+        try{owner.execute(task);}catch(RuntimeException|LinkageError rejected){task.cancel(false);throw rejected;}
+        return task;
+    }
+
     private boolean prepare(Slot slot,DexCore scan,boolean force){
         Rule<C> rule=slot.rule;
         long start=System.nanoTime();

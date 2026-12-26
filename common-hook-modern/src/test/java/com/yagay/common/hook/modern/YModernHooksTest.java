@@ -38,5 +38,10 @@ public final class YModernHooksTest {
         assertEquals(1,calls.get());assertEquals(1,physical.get());assertEquals(1,errors.get());
         assertThrows(IllegalStateException.class,()->retained[0].getArgs());
         a.unhook();assertEquals(0,released.get());b.unhook();assertEquals(1,released.get());assertEquals(0,hooks.snapshot().methods());
+        try(var scope=hooks.scope()){
+            scope.subscribe(target,0,chain->chain.proceed(),()->{});
+            assertEquals(1,scope.size());
+        }
+        assertEquals(2,released.get());assertEquals(0,hooks.snapshot().methods());
     }
 }

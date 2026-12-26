@@ -116,6 +116,92 @@ public final class BackupCoordinator {
         byte[] header=Arrays.copyOf(encoded,32);Cipher cipher=cipher(Cipher.DECRYPT_MODE,password,Arrays.copyOfRange(header,4,20),Arrays.copyOfRange(header,20,32));
         cipher.updateAAD(header);return cipher.doFinal(encoded,32,encoded.length-32);
     }
+    private static final int STREAM_CHUNK=64*1024;
+    private static final long STREAM_LIMIT=64L*1024*1024*1024;
+
+    /**
+     * Streaming password envelope YBE2, independent of the original YBE1 byte-array format.
+     * Each chunk is authenticated with its sequence and length, plus an authenticated end marker.
+     * Caller streams are not closed. Use a temporary destination if partial writes are unacceptable.
+     */
+    public static long encryptStream(InputStream source,OutputStream target,char[] password,long maxBytes)
+            throws IOException,GeneralSecurityException{
+        validateStream(password,maxBytes);
+        byte[] header=new byte[28];header[0]='Y';header[1]='B';header[2]='E';header[3]=2;
+        byte[] random=new byte[24];new SecureRandom().nextBytes(random);System.arraycopy(random,0,header,4,random.length);
+        SecretKeySpec key=streamKey(password,header);
+        DataOutputStream out=new DataOutputStream(target);out.write(header);
+        byte[] buffer=new byte[STREAM_CHUNK];long total=0;int index=0;
+        try{
+            for(;;){
+                int n=source.read(buffer);
+                if(n<0)break;
+                if(n==0||n>maxBytes-total)throw new IOException("stream backup bounds");
+                // InputStream may return short reads; pack them to bound frame count.
+                while(n<buffer.length){
+                    int more=source.read(buffer,n,buffer.length-n);
+                    if(more<0)break;
+                    if(more==0||more>maxBytes-total-n)throw new IOException("stream backup bounds");
+                    n+=more;
+                }
+                out.writeInt(n);out.write(streamCipher(Cipher.ENCRYPT_MODE,key,header,index++,n).doFinal(buffer,0,n));total+=n;
+            }
+            out.writeInt(0);out.write(streamCipher(Cipher.ENCRYPT_MODE,key,header,index,0).doFinal());
+            out.flush();return total;
+        }finally{Arrays.fill(buffer,(byte)0);}
+    }
+
+    /**
+     * Authenticate the complete stream into an owner-private sibling temporary file, then atomically
+     * replace the destination. Tampering, incorrect password, truncation and I/O errors preserve
+     * the existing file. The caller owns the restored data and transaction; no business import.
+     */
+    public static long decryptStreamToFile(InputStream source,java.io.File privateDestination,char[] password,long maxBytes)
+            throws IOException,GeneralSecurityException{
+        validateStream(password,maxBytes);
+        DataInputStream in=new DataInputStream(source);
+        byte[] header=new byte[28];in.readFully(header);
+        if(header[0]!='Y'||header[1]!='B'||header[2]!='E'||header[3]!=2)throw new IOException("stream backup format");
+        SecretKeySpec key=streamKey(password,header);
+        java.nio.file.Path target=privateDestination.toPath().toAbsolutePath();
+        java.nio.file.Path temp=java.nio.file.Files.createTempFile(target.getParent(),"yc-restore-",".tmp");
+        long total=0;int index=0;boolean shortChunk=false;
+        try{
+            try(FileOutputStream file=new FileOutputStream(temp.toFile())){
+                for(;;){
+                    int n=in.readInt();
+                    if(n<0||n>STREAM_CHUNK||n>maxBytes-total||(n>0&&shortChunk))
+                        throw new IOException("stream backup bounds");
+                    byte[] ciphertext=new byte[n+16];in.readFully(ciphertext);
+                    byte[] plain=streamCipher(Cipher.DECRYPT_MODE,key,header,index++,n).doFinal(ciphertext);
+                    try{
+                        if(plain.length!=n)throw new IOException("stream backup length");
+                        if(n==0){if(in.read()!=-1)throw new IOException("stream backup trailing data");break;}
+                        file.write(plain);total+=n;shortChunk=n<STREAM_CHUNK;
+                    }finally{Arrays.fill(plain,(byte)0);}
+                }
+                file.getFD().sync();
+            }
+            java.nio.file.Files.move(temp,target,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return total;
+        }finally{java.nio.file.Files.deleteIfExists(temp);}
+    }
+    private static void validateStream(char[] password,long maxBytes){
+        if(password==null||password.length==0||password.length>1024||maxBytes<0||maxBytes>STREAM_LIMIT)
+            throw new IllegalArgumentException("stream backup bounds");
+    }
+    private static SecretKeySpec streamKey(char[] password,byte[] header)throws GeneralSecurityException{
+        PBEKeySpec spec=new PBEKeySpec(password,Arrays.copyOfRange(header,4,20),310000,256);byte[] key=null;
+        try{key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();return new SecretKeySpec(key,"AES");}
+        finally{spec.clearPassword();if(key!=null)Arrays.fill(key,(byte)0);}
+    }
+    private static Cipher streamCipher(int mode,SecretKeySpec key,byte[] header,int index,int length)throws GeneralSecurityException{
+        byte[] nonce=java.nio.ByteBuffer.allocate(12).put(header,20,8).putInt(index).array();
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(mode,key,new GCMParameterSpec(128,nonce));cipher.updateAAD(header);
+        cipher.updateAAD(java.nio.ByteBuffer.allocate(8).putInt(index).putInt(length).array());return cipher;
+    }
+
     private static Cipher cipher(int mode,char[] password,byte[] salt,byte[] iv)throws GeneralSecurityException{
         PBEKeySpec spec=new PBEKeySpec(password,salt,310000,256);byte[] key=null;
         try{

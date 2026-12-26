@@ -47,6 +47,21 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
         publish(t);pump();return t;
     }
     public synchronized List<Task> snapshot(){return Collections.unmodifiableList(new ArrayList<>(tasks.values()));}
+    /** A pending task with no registered handler is not running. This exposes actual scheduler ownership. */
+    public synchronized int activeCount(){return active.size();}
+    public synchronized boolean journalHealthy(){return !journalFailed;}
+    /** Wait only for workers already owned by this scheduler, not for unregistered queued work.
+     * Call on a worker, not the UI thread or inside an operation callback. */
+    public synchronized boolean awaitIdle(long timeoutMillis)throws InterruptedException{
+        if(timeoutMillis<0||timeoutMillis>60000)throw new IllegalArgumentException("timeout");
+        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        while(!active.isEmpty()){
+            long remaining=deadline-System.nanoTime();
+            if(remaining<=0)return false;
+            TimeUnit.NANOSECONDS.timedWait(this,remaining);
+        }
+        return true;
+    }
     public synchronized boolean pause(String id){return stop(id,State.PAUSED);}
     public synchronized boolean cancel(String id){return stop(id,State.CANCELLED);}
     private boolean stop(String id,State state){
@@ -69,7 +84,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     public synchronized boolean forget(String id){
         Task t=tasks.get(id);if(closed||journalFailed||t==null||active.contains(id)||t.state()==State.QUEUED)return false;
-        tasks.remove(id);try{persist();}catch(IOException e){tasks.put(id,t);throw new UncheckedIOException(e);}return true;
+        tasks.remove(id);try{persist();}catch(IOException e){tasks.put(id,t);journalFailed=true;throw new UncheckedIOException(e);}return true;
     }
     private void pump(){
         if(closed||journalFailed)return;
@@ -77,8 +92,13 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             if(active.size()>=parallelism)break;
             if(t.state()!=State.QUEUED||!handlers.containsKey(t.kind())||!active.add(t.id()))continue;
             Handler handler=handlers.get(t.kind());
-            workers.execute(()->run(t.id(),handler));
+            workers.execute(new OwnedRun(t.id(),handler));
         }
+    }
+    private final class OwnedRun implements Runnable {
+        private final String id;private final Handler handler;
+        OwnedRun(String id,Handler handler){this.id=id;this.handler=handler;}
+        @Override public void run(){PersistentTaskCoordinator.this.run(id,handler);}
     }
     private void run(String id,Handler handler){
         try{
@@ -99,8 +119,9 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             boolean verified=handler.verify(verifying);
             synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t.state()==State.VERIFYING)publish(change(t,verified?State.SUCCEEDED:State.NEEDS_REVIEW,verified?100:t.progress(),t.attempts(),verified?"verified":"unconfirmed"));}
         }catch(Exception|LinkageError error){
+            if(error instanceof InterruptedException)Thread.currentThread().interrupt();
             synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t!=null&&(t.state()==State.RUNNING||t.state()==State.VERIFYING))publish(change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),error.getClass().getSimpleName()));}
-        }finally{synchronized(this){active.remove(id);pump();}}
+        }finally{synchronized(this){active.remove(id);pump();notifyAll();}}
     }
     private static Task change(Task t,State state,int progress,int attempts,String code){return new Task(t.id(),t.kind(),t.reference(),state,progress,attempts,code);}
     private void publish(Task t){
@@ -134,5 +155,5 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             Files.move(temp,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         }finally{Files.deleteIfExists(temp);}
     }
-    public synchronized void close(){closed=true;workers.shutdownNow();}
+    public synchronized void close(){closed=true;for(Runnable pending:workers.shutdownNow())if(pending instanceof OwnedRun run)active.remove(run.id);notifyAll();}
 }

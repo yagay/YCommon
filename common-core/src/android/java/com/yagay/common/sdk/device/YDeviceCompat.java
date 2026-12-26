@@ -9,7 +9,22 @@ import java.util.Locale;
 public final class YDeviceCompat {
     public enum Family { ONEPLUS, OPPO, XIAOMI, VIVO, SAMSUNG, GOOGLE, OTHER }
     public record Snapshot(Family family,int api,String manufacturer,String model,boolean nfc,boolean touch,boolean arm64){}
+    public record Capabilities(boolean overlayGranted,boolean notificationsEnabled,boolean batteryExempt,
+        boolean pictureInPicture,boolean microphone,boolean camera,boolean fingerprintHardware){}
     private YDeviceCompat(){}
+    /** Observed system capabilities only; no permission requests or OEM assumptions. */
+    public static Capabilities capabilities(Context context){
+        PackageManager pm=context.getPackageManager();
+        android.app.NotificationManager notification=context.getSystemService(android.app.NotificationManager.class);
+        android.os.PowerManager power=context.getSystemService(android.os.PowerManager.class);
+        return new Capabilities(android.provider.Settings.canDrawOverlays(context),
+            notification!=null&&notification.areNotificationsEnabled(),
+            power!=null&&power.isIgnoringBatteryOptimizations(context.getPackageName()),
+            pm.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE),
+            pm.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),
+            pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY),
+            pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT));
+    }
     public static Family family(String manufacturer){
         String m=manufacturer==null?"":manufacturer.toLowerCase(Locale.ROOT);
         return switch(m){

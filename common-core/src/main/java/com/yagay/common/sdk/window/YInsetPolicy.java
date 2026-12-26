@@ -15,6 +15,13 @@ public final class YInsetPolicy {
         }
         private static int add(int a,int b){return (int)Math.min(Integer.MAX_VALUE,(long)a+b);}
     }
+    /** Explicit selective ownership for mixed layout containers. */
+    public record Sides(boolean left,boolean top,boolean right,boolean bottom){}
+    public static Edges padding(Edges original,Edges bars,Edges cutout,Edges ime,Sides owned){
+        Edges safe=bars.max(cutout).max(ime);
+        return original.plus(new Edges(owned.left()?safe.left():0,owned.top()?safe.top():0,
+            owned.right()?safe.right():0,owned.bottom()?safe.bottom():0));
+    }
     /** System bars and cutout can overlap, as can navigation and IME. Do not sum them. */
     public static Edges padding(Edges original,Edges bars,Edges cutout,Edges ime) {
         return original.plus(bars.max(cutout).max(ime));

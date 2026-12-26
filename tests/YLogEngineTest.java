@@ -19,6 +19,9 @@ public final class YLogEngineTest {
             try {
                 app.setBuildInfo("1.2.3", "abc123", "0.2.32");
                 app.lifecycle("activity.created");
+                check(app.measure(YLogEngine.Category.TASK,"test.measure",()->42)==42);
+                try{app.measure(YLogEngine.Category.TASK,"test.failure",()->{throw new IOException("test");});throw new AssertionError();}
+                catch(IOException expected){}
                 app.network("request.disabled",200,12);
                 app.configure(true,true);
                 app.network("request.enabled",200,42);

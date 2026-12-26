@@ -26,6 +26,12 @@ public final class YCommon implements AutoCloseable {
         default void configChanged(Config config, Set<String> changed) throws Exception {}
     }
 
+    /**
+     * Explicit opt-in: start may be called again after successful close. Implementations must
+     * release every owned registration and throw if physical release cannot be confirmed.
+     */
+    public interface ReloadableModule extends Module {}
+    public enum RestartResult { RESTARTED, NOT_FOUND, UNSUPPORTED, BLOCKED, RELEASE_UNCERTAIN, START_FAILED }
     private record Entry(String id, Module module, Set<String> dependencies) {}
     private static String id(String value) {
         if (value == null || !value.matches("[A-Za-z0-9_.-]{1,100}")) throw new IllegalArgumentException("invalid id");
@@ -64,6 +70,8 @@ public final class YCommon implements AutoCloseable {
     private final File directory;
     private final List<Entry> order;
     private final Set<String> startupDisabled;
+    private final Set<String> manualDisabled=new HashSet<>();
+    private final Set<String> uncertainStops=new HashSet<>();
     private final Map<String, AutoCloseable> ownership = new LinkedHashMap<>();
     private final Map<String, ModuleStatus> statuses = new LinkedHashMap<>();
     private volatile Config config;
@@ -185,6 +193,7 @@ public final class YCommon implements AutoCloseable {
         id(moduleId);
         if (state != State.RUNNING || dispatching) throw new IllegalStateException("SDK not available");
         if (!ownership.containsKey(moduleId)) return false;
+        manualDisabled.add(moduleId);
         Set<String> disabled = new HashSet<>(); disabled.add(moduleId);
         for (Entry dependent : order)
             if (!Collections.disjoint(disabled, dependent.dependencies())) disabled.add(dependent.id());
@@ -199,6 +208,59 @@ public final class YCommon implements AutoCloseable {
             return true;
         } finally { dispatching=false; }
     }
+
+    /** Explicit owner-worker operation. Stop dependents first, then restart in dependency order.
+     * Never repeats an uncertain teardown or re-enables a startup safe-mode block. Old Module
+     * implementations are not assumed reloadable. No process exit or native recovery is promised. */
+    public synchronized RestartResult restartModule(String moduleId,boolean confirmed){
+        id(moduleId);
+        if(state!=State.RUNNING||dispatching)throw new IllegalStateException("SDK not available");
+        if(!confirmed)return RestartResult.BLOCKED;
+        Set<String> affected=new HashSet<>();
+        for(Entry e:order)if(e.id().equals(moduleId)||!Collections.disjoint(affected,e.dependencies()))affected.add(e.id());
+        if(!affected.contains(moduleId))return RestartResult.NOT_FOUND;
+        // Exclude explicitly disabled branches unless restarting that actual module.
+        Set<String> blocked=new HashSet<>(startupDisabled);blocked.addAll(manualDisabled);blocked.remove(moduleId);
+        blocked.addAll(startupDisabled);
+        for(Entry e:order)if(!Collections.disjoint(blocked,e.dependencies()))blocked.add(e.id());
+        if(blocked.contains(moduleId))return RestartResult.BLOCKED;
+        for(String affectedId:affected)if(uncertainStops.contains(affectedId))return RestartResult.RELEASE_UNCERTAIN;
+        affected.removeAll(blocked);
+        for(Entry e:order)if(affected.contains(e.id())){
+            if(uncertainStops.contains(e.id()))return RestartResult.RELEASE_UNCERTAIN;
+            if(!(e.module() instanceof ReloadableModule))return RestartResult.UNSUPPORTED;
+            for(String dep:e.dependencies())if(!affected.contains(dep)&&!ownership.containsKey(dep))return RestartResult.BLOCKED;
+        }
+        dispatching=true;
+        try{
+            boolean released=true;
+            for(int i=order.size()-1;i>=0;i--){
+                Entry e=order.get(i);
+                if(affected.contains(e.id())&&ownership.containsKey(e.id())){
+                    release(e);status(e,ModuleState.BLOCKED,"restart_pending");
+                    if(uncertainStops.contains(e.id()))released=false;
+                }
+            }
+            if(!released)return RestartResult.RELEASE_UNCERTAIN;
+            manualDisabled.remove(moduleId);
+            boolean success=true;
+            for(Entry e:order)if(affected.contains(e.id())){
+                if(!ownership.keySet().containsAll(e.dependencies())){
+                    status(e,ModuleState.BLOCKED,"dependency");success=false;continue;
+                }
+                try{
+                    ownership.put(e.id(),Objects.requireNonNull(e.module().start(this)));
+                    status(e,ModuleState.ACTIVE,"");
+                }catch(Exception|LinkageError failure){
+                    if(failure instanceof InterruptedException)Thread.currentThread().interrupt();
+                    services.releaseOwner(e.id());status(e,ModuleState.FAILED,failure.getClass().getName());
+                    log.record(6,"sdk.module.restart_failed "+e.id(),failure);success=false;
+                }
+            }
+            return success?RestartResult.RESTARTED:RestartResult.START_FAILED;
+        }finally{dispatching=false;}
+    }
+    public synchronized Set<String> uncertainModuleStops(){return Api29.copySet(uncertainStops);}
 
     public synchronized Diagnostics diagnostics() {
         return new Diagnostics(projectId, processName, state, config.revision(), Api29.copyMap(statuses),
@@ -217,6 +279,7 @@ public final class YCommon implements AutoCloseable {
         try { resource.close(); }
         catch (Exception | LinkageError error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            uncertainStops.add(entry.id());
             log.record(6, "sdk.module.close_failed " + entry.id(), error);
         }
     }
