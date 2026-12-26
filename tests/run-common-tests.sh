@@ -91,3 +91,6 @@ java -ea -cp "$OUT/core:$OUT" YNextSdkTest
 
 javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YStabilitySdkTest.java
 java -ea -cp "$OUT/core:$OUT" YStabilitySdkTest
+
+javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YFinalHardeningTest.java
+java -ea -cp "$OUT/core:$OUT" YFinalHardeningTest

@@ -21,6 +21,42 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
         boolean verify(Task task)throws Exception;
     }
     private final File journal;
+    private final JournalLease writerLease;
+    /** Keep the lock channel open until the last active worker exits, even after close(). */
+    private boolean leaseReleased;
+    private static final Set<Path> OWNED_JOURNALS=new HashSet<>();
+    private static final class JournalLease implements AutoCloseable {
+        final Path path;
+        final java.nio.channels.FileChannel channel;
+        final java.nio.channels.FileLock lock;
+        private JournalLease(Path path,java.nio.channels.FileChannel channel,java.nio.channels.FileLock lock){
+            this.path=path;this.channel=channel;this.lock=lock;
+        }
+        static JournalLease acquire(File journal)throws IOException{
+            Path path=journal.toPath().resolveSibling(journal.getName()+".owner");
+            Files.createDirectories(path.getParent());
+            synchronized(OWNED_JOURNALS){
+                if(!OWNED_JOURNALS.add(path))throw new IOException("journal already owned");
+                java.nio.channels.FileChannel c=null;
+                try{
+                    c=java.nio.channels.FileChannel.open(path,StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+                    var lock=c.tryLock();
+                    if(lock==null)throw new IOException("journal already owned");
+                    return new JournalLease(path,c,lock);
+                }catch(IOException|RuntimeException e){
+                    if(c!=null)try{c.close();}catch(IOException close){e.addSuppressed(close);}
+                    OWNED_JOURNALS.remove(path);
+                    if(e instanceof java.nio.channels.OverlappingFileLockException)throw new IOException("journal already owned",e);
+                    throw e;
+                }
+            }
+        }
+        public void close()throws IOException{
+            synchronized(OWNED_JOURNALS){
+                try{lock.release();}finally{channel.close();OWNED_JOURNALS.remove(path);}
+            }
+        }
+    }
     private final ExecutorService workers;
     private final int parallelism;
     private final Map<String,Task> tasks=new LinkedHashMap<>();
@@ -32,15 +68,18 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     private boolean journalFailed;
     public PersistentTaskCoordinator(File privateJournal,int parallelism,Consumer<Task> observer)throws IOException{
         if(parallelism<1||parallelism>16)throw new IllegalArgumentException("parallelism");
-        this.parallelism=parallelism; journal=privateJournal;this.observer=Objects.requireNonNull(observer);
+        this.parallelism=parallelism; journal=Objects.requireNonNull(privateJournal).getCanonicalFile();this.observer=Objects.requireNonNull(observer);
+        writerLease=JournalLease.acquire(journal);
+        try{load();}catch(IOException|RuntimeException|Error failure){
+            try{writerLease.close();}catch(IOException close){failure.addSuppressed(close);}throw failure;
+        }
         workers=Executors.newFixedThreadPool(parallelism);
-        load();
     }
     private static String token(String value){
         if(value==null||!value.matches("[A-Za-z0-9_.:-]{1,128}"))throw new IllegalArgumentException("id");
         return value;
     }
-    public synchronized void register(String kind,Handler handler){handlers.put(token(kind),Objects.requireNonNull(handler));pump();}
+    public synchronized void register(String kind,Handler handler){if(closed||journalFailed)throw new IllegalStateException("task store unavailable");handlers.put(token(kind),Objects.requireNonNull(handler));pump();}
     public synchronized Task enqueue(String id,String kind,String reference){
         if(closed||journalFailed)throw new IllegalStateException("task store unavailable");
         Task t=new Task(token(id),token(kind),token(reference),State.QUEUED,0,0,"queued");
@@ -95,7 +134,7 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
     }
     private void pump(){
         if(closed||journalFailed)return;
-        for(Task t:new ArrayList<>(tasks.values())){
+        for(Task t:tasks.values()){
             if(active.size()>=parallelism)break;
             if(t.state()!=State.QUEUED||!handlers.containsKey(t.kind())||!active.add(t.id()))continue;
             Handler handler=handlers.get(t.kind());
@@ -112,7 +151,10 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             Task initial;
             synchronized(this){
                 Task t=tasks.get(id);if(closed||journalFailed||t==null||t.state()!=State.QUEUED)return;
+                if(t.attempts()==Integer.MAX_VALUE){publish(change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),"attempt_exhausted"));return;}
                 initial=change(t,State.RUNNING,t.progress(),t.attempts()+1,"running");publish(initial);
+                // A synchronous observer may cancel, pause, or close during the transition.
+                if(closed||journalFailed||tasks.get(id)!=initial)return;
             }
             var controlOpen=new java.util.concurrent.atomic.AtomicBoolean(true);
             try{handler.execute(initial,new CheckpointControl(){
@@ -129,17 +171,17 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
                     return true;
                 }}
                 public void progress(int pct){synchronized(PersistentTaskCoordinator.this){
-                    Task t=tasks.get(id);if(controlOpen.get()&&!closed&&!journalFailed&&t!=null&&t.attempts()==initial.attempts()&&t.state()==State.RUNNING&&pct>t.progress())publish(change(t,State.RUNNING,Math.max(t.progress(),Math.min(99,pct)),t.attempts(),"progress"));
+                    Task t=tasks.get(id);if(controlOpen.get()&&!closed&&!journalFailed&&t!=null&&t.attempts()==initial.attempts()&&t.state()==State.RUNNING&&Math.min(99,pct)>t.progress())publish(change(t,State.RUNNING,Math.min(99,pct),t.attempts(),"progress"));
                 }}
             });}finally{controlOpen.set(false);}
             Task verifying;
-            synchronized(this){Task t=tasks.get(id);if(closed||journalFailed||t.state()!=State.RUNNING)return;verifying=change(t,State.VERIFYING,t.progress(),t.attempts(),"verifying");publish(verifying);}
+            synchronized(this){Task t=tasks.get(id);if(closed||journalFailed||t.state()!=State.RUNNING)return;verifying=change(t,State.VERIFYING,t.progress(),t.attempts(),"verifying");publish(verifying);if(closed||journalFailed||tasks.get(id)!=verifying)return;}
             boolean verified=handler.verify(verifying);
             synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t.state()==State.VERIFYING)publish(change(t,verified?State.SUCCEEDED:State.NEEDS_REVIEW,verified?100:t.progress(),t.attempts(),verified?"verified":"unconfirmed"));}
         }catch(Exception|LinkageError error){
             if(error instanceof InterruptedException)Thread.currentThread().interrupt();
             synchronized(this){Task t=tasks.get(id);if(!closed&&!journalFailed&&t!=null&&(t.state()==State.RUNNING||t.state()==State.VERIFYING))publish(change(t,State.NEEDS_REVIEW,t.progress(),t.attempts(),error.getClass().getSimpleName()));}
-        }finally{synchronized(this){active.remove(id);pump();notifyAll();}}
+        }finally{synchronized(this){active.remove(id);pump();releaseIfClosed();notifyAll();}}
     }
     private static Task change(Task t,State state,int progress,int attempts,String code){return new Task(t.id(),t.kind(),t.reference(),state,progress,attempts,code);}
     private void publish(Task t){
@@ -174,5 +216,10 @@ public final class PersistentTaskCoordinator implements AutoCloseable {
             Files.move(temp,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         }finally{Files.deleteIfExists(temp);}
     }
-    public synchronized void close(){closed=true;for(Runnable pending:workers.shutdownNow())if(pending instanceof OwnedRun run)active.remove(run.id);notifyAll();}
+    private void releaseIfClosed(){
+        if(!closed||!active.isEmpty()||leaseReleased)return;
+        leaseReleased=true;
+        try{writerLease.close();}catch(IOException e){journalFailed=true;}
+    }
+    public synchronized void close(){closed=true;for(Runnable pending:workers.shutdownNow())if(pending instanceof OwnedRun run)active.remove(run.id);releaseIfClosed();notifyAll();}
 }

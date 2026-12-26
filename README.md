@@ -1,4 +1,4 @@
-# YCommon 1.0.0-rc.1
+# YCommon 1.0.0-rc.2
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
@@ -28,7 +28,7 @@
 [1.x 架构与验证](docs/SDK-V1.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.1')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.2')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-hook 等
     }

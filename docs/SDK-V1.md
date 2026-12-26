@@ -46,3 +46,24 @@ CI JVM, Maven/AAR ownership, candidate API/resource extraction and Android emula
 tests are distinct from real Root/Shizuku, LSPosed API 102, and OEM lifecycle evidence.
 Keep release-candidate status until this evidence exists and the 1.x interface contract
 is reviewed. No other business app or YSuite dependency is needed.
+
+
+## RC2 hardening and new-major baseline
+
+The checked-in common-build/abi-v1-rc1 baseline comes from RC1 CI artifact 17909612340
+(run 51941208522, commit 12a8659961a636c426cf755c760929cad1a0807d).
+ZIP SHA-256: a85f399b6fdbc67659b6bacee7740ee8f2501deb438132a7811f05e8cee945ec.
+474 classes, 3747 JVM declarations and 71 resource symbols. CI now checks subsequent
+candidates against this initial 1.x baseline, not 0.x. This is not a complete Kotlin
+metadata/native behavior guarantee and does not freeze a verified stable release.
+
+PersistentTaskCoordinator now reserves its canonical private journal through a
+cooperative OS lock and in-process ownership check. Do not delete the .owner file
+while any coordinator is active. Mixed versions not using this lock must not write
+the same journal. A worker that ignores interruption retains ownership until it
+actually exits; use awaitIdle off the UI thread. Observer callbacks are synchronous,
+nonblocking notifications; cancellation during RUNNING or VERIFYING publication
+prevents that next callback from starting, but cannot undo an operation already begun.
+Network request spacing is bounded to one minute; non-shared queued cancellation
+removes the job when possible. Completed reads are no longer reused by reentrant
+completion callbacks. No in-flight side effects can be undone automatically.

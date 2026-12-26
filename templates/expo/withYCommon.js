@@ -28,4 +28,4 @@ const withYCommon = (config, options) => {
     return mod;
   });
 };
-module.exports = createRunOncePlugin(withYCommon, 'withYCommon', '1.0.0-rc.1');
+module.exports = createRunOncePlugin(withYCommon, 'withYCommon', '1.0.0-rc.2');

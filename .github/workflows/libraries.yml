@@ -30,6 +30,7 @@ jobs:
         run: |
           bash gradlew -p common-build publishSdk --stacktrace
           python3 common-build/check_sdk.py
+          python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc1
           python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
           bash gradlew -p common-build :androidx:testDebugUnitTest :hook-modern:testDebugUnitTest :dexkit:testDebugUnitTest --stacktrace
       - name: Build and publish Gradle integration plugin
