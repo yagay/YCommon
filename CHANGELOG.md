@@ -1,3 +1,7 @@
+## 1.0.0-rc.8
+
+- Document explicit local target configuration refresh events and rate-limited Common-owned target diagnostic output.
+
 ## 1.0.0-rc.7
 
 - Add Common-hosted verified target-process DEX loading and framework-neutral target entry and hook contracts, using the single API 102 owner and bounded remote settings. New entries require process restart; disabling or changing generation bypasses prior callbacks. No on-device verification yet.

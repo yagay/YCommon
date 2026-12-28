@@ -6,6 +6,10 @@ import java.util.Map;
 
 /** Framework-neutral target SDK. Hook calls are valid only during their callback. */
 public interface YHostedTargetContext {
+    /** Host-local YEventBus topic; plugin publishes after committing non-secret target settings. */
+    String REFRESH_TOPIC="hosted.target.refresh";
+    /** Rate-limited structured target event; no actual notification, URL or file contents. */
+    void event(String code);
     String targetPackage();
     String process();
     ClassLoader targetLoader();

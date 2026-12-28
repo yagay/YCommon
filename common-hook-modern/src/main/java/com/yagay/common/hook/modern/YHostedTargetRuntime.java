@@ -108,6 +108,14 @@ final class YHostedTargetRuntime {
                 if(clazz.getClassLoader()!=loader||!YHostedTargetPlugin.class.isAssignableFrom(clazz))throw new IOException("invalid target entry");
                 var plugin=(YHostedTargetPlugin)clazz.getDeclaredConstructor().newInstance();
                 plugin.attach(new YHostedTargetContext(){
+                    private final java.util.concurrent.atomic.AtomicLong lastEvent=new java.util.concurrent.atomic.AtomicLong(-500);
+                    public void event(String code){
+                        if(!YPluginProtocol.validId(code))throw new IllegalArgumentException("event code");
+                        if(!active.get()||current(record)==null)return;
+                        long now=SystemClock.elapsedRealtime(),last=lastEvent.get();
+                        if(now-last>=500&&lastEvent.compareAndSet(last,now))
+                            report.accept("target event "+record.id()+" "+packageName+" "+code);
+                    }
                     public String targetPackage(){return packageName;}
                     public String process(){return process;}
                     public ClassLoader targetLoader(){return targetLoader;}
