@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.3')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.4')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.3'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.4'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.3"
+    version = "1.0.0-rc.4"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -52,3 +52,15 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 
 候选版本 API/ABI 不强制兼容 0.x；稳定版须审查实际产物的基线。
+
+### Hosted-full contract
+Use `profile = "hosted-full"` for YPlugs and the YPlugins compile-only SDK.
+The profile includes all nine Android SDK modules and shared AndroidX, Compose,
+coroutines and Shizuku dependencies. Disabling any module is a build error.
+`ycommonExportHostedClasspath` exports the resolved runtime JARs with SHA-256,
+module names and version. Payload compilers must use them as classpath, never
+as program inputs to D8. The framework API remains compileOnly in the host.
+Register `YHostedServices.module(context)` in the host and declare the hosted
+accessibility/notification services if used. Android grants remain explicit.
+These services are process-local; this does not by itself port business code
+or provide arbitrary cross-process hook execution.

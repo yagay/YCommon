@@ -12,6 +12,9 @@ public final class ContractTest {
         var modern=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook-modern\"\n[sdk]\nversion=\"1.0.0-rc.1\"","1.0.0-rc.1");
         assert modern.modules().equals(java.util.Set.of("core","hook","hook-modern","dexkit"));
         try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook-modern\"\n[sdk]\nversion=\"1.0.0-rc.1\"\n[modules]\nhook=false","1.0.0-rc.1");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        var full=ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"","1.0.0-rc.4");
+        assert full.modules().size()==9&&full.modules().containsAll(java.util.Set.of("core","ui","hook","hook-modern","dexkit","media","services","androidx","compose"));
+        try{ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"\n[modules]\nmedia=false","1.0.0-rc.4");throw new AssertionError();}catch(IllegalArgumentException expected){}
         System.out.println("YCommon Gradle contract passed");
     }
 }

@@ -29,6 +29,25 @@ public final class YCommonAndroidPlugin implements Plugin<Project> {
         p.getDependencies().add("implementation",p.getDependencies().platform(group+"common-bom:"+spec.version()));
         for(String m:spec.modules())p.getDependencies().add("implementation",group+"common-"+m+":"+spec.version());
         if(spec.modules().contains("hook-modern"))p.getDependencies().add("compileOnly","io.github.libxposed:api:102.0.0");
+        if(spec.profile().equals("hosted-full")){
+            // This is the canonical shared runtime universe for both host and plugin compiler.
+            p.getDependencies().add("implementation",p.getDependencies().platform("androidx.compose:compose-bom:2026.08.00"));
+            for(String coordinate:List.of("androidx.core:core-ktx:1.17.0","androidx.activity:activity-compose:1.13.0",
+                "androidx.lifecycle:lifecycle-runtime-compose:2.10.0","org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2",
+                "dev.rikka.shizuku:api:13.1.5","dev.rikka.shizuku:provider:13.1.5")){
+                p.getDependencies().add("implementation",coordinate);
+            }
+            p.getTasks().register("ycommonExportHostedClasspath",t->{
+                t.setGroup("build");t.setDescription("Export complete resolved host libraries as compile-only plugin SDK");
+                var output=p.getLayout().getBuildDirectory().dir("ycommon/hosted-classpath");
+                t.getOutputs().dir(output);t.getOutputs().upToDateWhen(task->false);
+                t.doLast(task->{
+                    Configuration runtime=p.getConfigurations().getByName("debugRuntimeClasspath");
+                    try{HostedClasspath.export(runtime,output.get().getAsFile().toPath(),spec);}
+                    catch(java.io.IOException e){throw new GradleException("Cannot export hosted SDK",e);}
+                });
+            });
+        }
         if(spec.generatedManifest()){
             final File sourceManifest=p.file("src/main/AndroidManifest.xml");
             final File aar=p.getLayout().getBuildDirectory().file("generated/ycommon/integration.aar").get().getAsFile();

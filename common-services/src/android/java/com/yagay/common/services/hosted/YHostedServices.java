@@ -1,0 +1,97 @@
+package com.yagay.common.services.hosted;
+
+import android.content.*;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import com.yagay.common.sdk.YCommon;
+import com.yagay.common.sdk.config.YAndroidConfig;
+import com.yagay.common.sdk.config.YConfigStore;
+import com.yagay.common.sdk.events.YEventBus;
+import com.yagay.common.sdk.plugin.YPluginProtocol;
+import com.yagay.common.services.*;
+import com.yagay.hook.CommonRootCommand;
+import java.io.*;
+import java.util.*;
+
+/** Stable, published process-local host services. All operations run under the host UID.
+ * These are trusted plugin APIs, not a sandbox; no permission is requested automatically. */
+public interface YHostedServices {
+    record PermissionState(String root,PrivilegeCoordinator.State shizuku,boolean accessibility,
+                           boolean overlay,boolean notifications,boolean internet){}
+    PermissionState permissions();
+    boolean probeRootExplicitly();
+    boolean requestShizukuExplicitly(int requestCode);
+    Intent settings(String capability);
+    YConfigStore config(String owner,Map<String,?> schema)throws IOException;
+    YScopedDiskCache cache(String owner,long maxBytes,int maxEntries)throws IOException;
+    YHttpClient http(Collection<String> allowedHosts,int connectMillis,int readMillis,int maxBytes);
+    YOverlayController overlay(int width,int height);
+    PrivilegeCoordinator privilege();
+    YEventBus events();
+
+    static YCommon.Module module(Context context){
+        Context app=context.getApplicationContext();
+        return new YCommon.Module(){
+            public String id(){return "hosted-services";}
+            public AutoCloseable start(YCommon runtime){
+                var services=new Implementation(app);
+                AutoCloseable registered=runtime.services().publish(id(),YHostedServices.class,services);
+                return ()->{try{registered.close();}finally{services.events.close();}};
+            }
+        };
+    }
+    final class Implementation implements YHostedServices {
+        private final Context app;
+        private final PrivilegeCoordinator privileges=new PrivilegeCoordinator();
+        private final YEventBus events=new YEventBus(256);
+        private volatile String root="unknown";
+        private record CacheSlot(long bytes,int entries,YScopedDiskCache cache){}
+        private final Map<String,CacheSlot> caches=new HashMap<>();
+        Implementation(Context app){this.app=Objects.requireNonNull(app);}
+        public PermissionState permissions(){
+            return new PermissionState(root,YAndroidPrivilegeAdapters.shizuku(app.getClassLoader()),
+                YAndroidPrivilegeAdapters.ownAccessibilityEnabled(app),Settings.canDrawOverlays(app),
+                Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS"),
+                YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"));
+        }
+        public boolean probeRootExplicitly(){
+            boolean ok=CommonRootCommand.authorized();root=ok?"authorized":"unavailable_or_denied";return ok;
+        }
+        public boolean requestShizukuExplicitly(int code){
+            try{
+                Class<?> api=Class.forName("rikka.shizuku.Shizuku",false,app.getClassLoader());
+                if(!Boolean.TRUE.equals(api.getMethod("pingBinder").invoke(null)))return false;
+                if(Boolean.TRUE.equals(api.getMethod("isPreV11").invoke(null)))return false;
+                if(YAndroidPrivilegeAdapters.shizuku(app.getClassLoader())==PrivilegeCoordinator.State.AVAILABLE)return true;
+                if(Boolean.TRUE.equals(api.getMethod("shouldShowRequestPermissionRationale").invoke(null)))return false;
+                api.getMethod("requestPermission",int.class).invoke(null,code);return true;
+            }catch(ReflectiveOperationException|RuntimeException|LinkageError unavailable){return false;}
+        }
+        public Intent settings(String cap){
+            switch(cap){
+                case "overlay": return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+app.getPackageName()));
+                case "accessibility": return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                case "notification_listener": return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                case "app": return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.getPackageName()));
+                default:throw new IllegalArgumentException("unknown settings capability");
+            }
+        }
+        private static String owner(String id){
+            if(!YPluginProtocol.validId(id)||id.contains("..")||id.length()>48)throw new IllegalArgumentException("plugin owner");
+            return "hosted."+id;
+        }
+        public YConfigStore config(String owner,Map<String,?> schema)throws IOException{return YAndroidConfig.writer(app,owner(owner),schema);}
+        public synchronized YScopedDiskCache cache(String owner,long maxBytes,int maxEntries)throws IOException{
+            String key=owner(owner);CacheSlot old=caches.get(key);
+            if(old!=null){if(old.bytes()!=maxBytes||old.entries()!=maxEntries)throw new IllegalArgumentException("cache policy mismatch");return old.cache();}
+            if(caches.size()>=64)throw new IllegalStateException("cache limit");
+            YScopedDiskCache value=new YScopedDiskCache(new File(app.getCacheDir(),key),maxBytes,maxEntries);
+            caches.put(key,new CacheSlot(maxBytes,maxEntries,value));return value;
+        }
+        public YHttpClient http(Collection<String> hosts,int connect,int read,int max){return new YHttpClient(hosts,connect,read,max);}
+        public YOverlayController overlay(int width,int height){return new YOverlayController(app,width,height);}
+        public PrivilegeCoordinator privilege(){return privileges;}
+        public YEventBus events(){return events;}
+    }
+}

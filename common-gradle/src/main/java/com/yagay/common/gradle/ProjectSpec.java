@@ -19,7 +19,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
         "standard", Set.of("core","services"), "hook",Set.of("core","hook"),
         "hook-modern",Set.of("core","hook","hook-modern","dexkit"),
         "automation", Set.of("core","services","androidx"), "media",Set.of("core","media","services"),
-        "expo",Set.of("core"), "host",Set.of("core","ui"), "minimal",Set.of("core"));
+        "expo",Set.of("core"), "host",Set.of("core","ui"), "minimal",Set.of("core"), "hosted-full",MODULES);
     static ProjectSpec read(Path file, String pluginVersion) throws IOException {
         if(Files.size(file)>32768) throw new IllegalArgumentException("YCommon descriptor too large");
         return parse(Files.readString(file),pluginVersion);
@@ -48,6 +48,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
         for(String module:MODULES)if(values.containsKey("modules."+module)) {
             if(bool(values,"modules."+module,false))modules.add(module);else modules.remove(module);
         }
+        if(profile.equals("hosted-full")&&!modules.equals(MODULES))throw new IllegalArgumentException("hosted-full must expose every SDK module");
         if(!modules.contains("core"))throw new IllegalArgumentException("core required");
         if((modules.contains("hook-modern")||modules.contains("dexkit"))&&!modules.contains("hook"))
             throw new IllegalArgumentException("hook-modern and dexkit require hook");

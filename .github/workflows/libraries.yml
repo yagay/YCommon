@@ -35,6 +35,8 @@ jobs:
           bash gradlew -p common-build :androidx:testDebugUnitTest :hook-modern:testDebugUnitTest :dexkit:testDebugUnitTest --stacktrace
       - name: Build and publish Gradle integration plugin
         run: bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository --stacktrace
+      - name: Verify complete hosted SDK contract
+        run: bash gradlew -p templates/hosted-sdk :app:ycommonDoctor :app:ycommonExportHostedClasspath --stacktrace
       - name: Verify modular Maven artifact provenance
         run: |
           python3 common-build/aar_manifest.py write

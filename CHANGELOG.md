@@ -2,6 +2,11 @@
 
 - 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。
 
+# 1.0.0-rc.4 — full hosted SDK integration
+
+- Full hosted profile and verifiable complete compile-only classpath export.
+- Host-owned typed config, cache, HTTP, overlay, Root / Shizuku authorization probes and metadata-only notification/accessibility events.
+
 # 1.0.0-rc.3 — hosted plugin integration
 
 - Trusted signed single-DEX bundle verification and explicit hosted lifecycle.

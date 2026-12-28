@@ -1,0 +1,7 @@
+[project]
+id = "hosted-sdk-contract"
+profile = "hosted-full"
+[sdk]
+version = "1.0.0-rc.4"
+[plugin]
+generateManifest = false
