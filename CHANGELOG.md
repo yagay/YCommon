@@ -1,3 +1,7 @@
+## 1.0.0-rc.13
+
+- Introduce host-owned document tree selection and reusable SAF tree operations for embedded plugins, with persisted grants and explicit destructive actions.
+
 ## 1.0.0-rc.12
 
 - Add opt-in local notification feed to the single host listener service. Content is not logged or included in public event metadata; secret and removed notifications stay redacted.

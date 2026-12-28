@@ -21,6 +21,7 @@ public interface YHostedServices {
                            boolean overlay,boolean notifications,boolean internet){}
     PermissionState permissions();
     default boolean notificationListenerAuthorized(){return false;}
+    default YHostedDocumentBroker documents(){throw new UnsupportedOperationException("document broker unavailable");}
     default YHostedNotificationFeed notificationFeed(){throw new UnsupportedOperationException("notification feed unavailable");}
     boolean probeRootExplicitly();
     boolean requestShizukuExplicitly(int requestCode);
@@ -39,25 +40,27 @@ public interface YHostedServices {
             public AutoCloseable start(YCommon runtime){
                 var services=new Implementation(app);
                 AutoCloseable registered=runtime.services().publish(id(),YHostedServices.class,services);
-                return ()->{try{registered.close();}finally{services.events.close();services.notificationFeed.close();}};
+                return ()->{try{registered.close();}finally{services.events.close();services.notificationFeed.close();services.documents.close();}};
             }
         };
     }
     final class Implementation implements YHostedServices {
         private final Context app;
+        private final YHostedDocumentBroker documents;
         private final PrivilegeCoordinator privileges=new PrivilegeCoordinator();
         private final YEventBus events=new YEventBus(256);
         private final YHostedNotificationFeed notificationFeed=new YHostedNotificationFeed();
         private volatile String root="unknown";
         private record CacheSlot(long bytes,int entries,YScopedDiskCache cache){}
         private final Map<String,CacheSlot> caches=new HashMap<>();
-        Implementation(Context app){this.app=Objects.requireNonNull(app);}
+        Implementation(Context app){this.app=Objects.requireNonNull(app);this.documents=new YHostedDocumentBroker(app);}
         public PermissionState permissions(){
             return new PermissionState(root,YAndroidPrivilegeAdapters.shizuku(app.getClassLoader()),
                 YAndroidPrivilegeAdapters.ownAccessibilityEnabled(app),Settings.canDrawOverlays(app),
                 Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS"),
                 YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"));
         }
+        public YHostedDocumentBroker documents(){return documents;}
         public YHostedNotificationFeed notificationFeed(){return notificationFeed;}
         public boolean notificationListenerAuthorized(){
             var manager=app.getSystemService(android.app.NotificationManager.class);
