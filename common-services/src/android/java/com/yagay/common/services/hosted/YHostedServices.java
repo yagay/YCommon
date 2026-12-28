@@ -20,6 +20,7 @@ public interface YHostedServices {
     record PermissionState(String root,PrivilegeCoordinator.State shizuku,boolean accessibility,
                            boolean overlay,boolean notifications,boolean internet){}
     PermissionState permissions();
+    default boolean notificationListenerAuthorized(){return false;}
     boolean probeRootExplicitly();
     boolean requestShizukuExplicitly(int requestCode);
     Intent settings(String capability);
@@ -54,6 +55,10 @@ public interface YHostedServices {
                 YAndroidPrivilegeAdapters.ownAccessibilityEnabled(app),Settings.canDrawOverlays(app),
                 Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS"),
                 YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"));
+        }
+        public boolean notificationListenerAuthorized(){
+            var manager=app.getSystemService(android.app.NotificationManager.class);
+            return manager!=null&&manager.isNotificationListenerAccessGranted(new ComponentName(app,YHostedNotificationService.class));
         }
         public boolean probeRootExplicitly(){
             boolean ok=CommonRootCommand.authorized();root=ok?"authorized":"unavailable_or_denied";return ok;

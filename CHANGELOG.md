@@ -1,3 +1,7 @@
+## 1.0.0-rc.6
+
+- Shared dashboard/navigation, appearance bridge, native hosted components, plugin page container and status/search/empty states. Compose and native views reuse common-ui palette/density.
+
 ## 1.0.0-rc.5
 
 - Hosted plugin minimum SDK compatibility, verified previous-generation rollback, and bounded interrupted-start recovery.

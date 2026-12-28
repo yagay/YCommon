@@ -25,6 +25,7 @@ for artifact in artifacts:
         continue
     expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services", "common-androidx", "common-compose"} else set()
     if artifact in {"common-hook-modern", "common-dexkit"}: expected = {"common-hook"}
+    if artifact == "common-compose": expected.add("common-ui")
     assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
     with zipfile.ZipFile(directory / f"{artifact}-{v}.aar") as aar:
         with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
