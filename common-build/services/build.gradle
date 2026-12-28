@@ -15,4 +15,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-dependencies { api project(':core') }
+dependencies {
+    api project(':core')
+    api 'com.squareup.okhttp3:okhttp:4.12.0'
+}

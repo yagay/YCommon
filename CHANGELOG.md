@@ -1,3 +1,8 @@
+# 1.0.0-rc.14
+
+- Add bounded, revisioned target profiles for native hosted settings.
+- Share the streaming HTTP transport for hosted download engines.
+
 ## 1.0.0-rc.13
 
 - Introduce host-owned document tree selection and reusable SAF tree operations for embedded plugins, with persisted grants and explicit destructive actions.

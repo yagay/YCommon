@@ -29,6 +29,8 @@ public interface YHostedServices {
     YConfigStore config(String owner,Map<String,?> schema)throws IOException;
     YScopedDiskCache cache(String owner,long maxBytes,int maxEntries)throws IOException;
     YHttpClient http(Collection<String> allowedHosts,int connectMillis,int readMillis,int maxBytes);
+    /** Shared streaming transport. Consumers own their individual calls, not the dispatcher. */
+    default okhttp3.OkHttpClient streamingHttp(){throw new UnsupportedOperationException("streaming HTTP unavailable");}
     YOverlayController overlay(int width,int height);
     PrivilegeCoordinator privilege();
     YEventBus events();
@@ -46,6 +48,8 @@ public interface YHostedServices {
     }
     final class Implementation implements YHostedServices {
         private final Context app;
+        private final okhttp3.OkHttpClient streamingHttp=new okhttp3.OkHttpClient.Builder().followSslRedirects(false).build();
+        public okhttp3.OkHttpClient streamingHttp(){return streamingHttp;}
         private final YHostedDocumentBroker documents;
         private final PrivilegeCoordinator privileges=new PrivilegeCoordinator();
         private final YEventBus events=new YEventBus(256);
