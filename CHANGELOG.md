@@ -1,3 +1,7 @@
+## 1.0.0-rc.11
+
+- Move reusable YTaskManager system, GPU and network UID collectors to Common device telemetry. Root access is explicit and routed through CommonRootCommand; missing UID metrics are not synthesized.
+
 ## 1.0.0-rc.10
 
 - Resolve Common artifacts only through the pinned local SDK repository; surface unresolved dependencies in Doctor rather than reporting misleading missing modules. Apply the Common page configuration to isolated plugin resources.
