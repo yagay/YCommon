@@ -23,9 +23,20 @@ class YHostedViews(context: Context) {
         setPadding(p, p, p, p)
     }
     fun card(parent: LinearLayout): LinearLayout = components.card(parent)
+    fun section(parent: LinearLayout, title: String): LinearLayout {
+        if (title.isNotBlank()) parent.addView(theme.sectionTitle(title))
+        return card(parent)
+    }
     fun label(text: String): TextView = theme.label(text)
+    fun pill(text: String, tint: Int = theme.secondary): TextView = theme.pill(text, tint)
     fun summary(text: String): TextView = theme.pageSummary(text)
     fun button(text: String, action: Runnable): TextView = theme.button(text, true) { action.run() }
+    fun secondaryButton(text: String, action: Runnable): TextView = theme.button(text, false) { action.run() }
+    fun progress(max: Int = 100): ProgressBar = ProgressBar(theme.context, null, android.R.attr.progressBarStyleHorizontal).apply {
+        this.max = max
+        progressTintList = ColorStateList.valueOf(theme.accent)
+        progressBackgroundTintList = ColorStateList.valueOf(theme.muted)
+    }
     fun switchControl(text: String, checked: Boolean): Switch = theme.toggle().apply {
         this.text = text
         setTextColor(theme.text)

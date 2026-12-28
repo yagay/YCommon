@@ -28,7 +28,10 @@ public final class YHostedPluginStore {
     private final File root;
     private final String sdkVersion;
     private final android.content.SharedPreferences prefs;
+    private record CachedDescriptor(long modified,long size,Descriptor descriptor) {}
     private final Map<String,Running> running=new HashMap<>();
+    private final Map<String,byte[]> activeTargetDex=new HashMap<>();
+    private final Map<File,CachedDescriptor> descriptorCache=new HashMap<>();
     private final Set<String> uncertain=new HashSet<>();
     private final Map<String,String> failures=new HashMap<>();
     public YHostedPluginStore(Context context,YCommon sdk) { this(context,sdk,null); }
@@ -40,6 +43,31 @@ public final class YHostedPluginStore {
         root=new File(app.getFilesDir(),"hosted-plugins-v1");
         if(!root.isDirectory()&&!root.mkdirs()) throw new IllegalStateException("plugin directory unavailable");
         prefs=app.getSharedPreferences("hosted-plugins-v1",Context.MODE_PRIVATE);
+    }
+    /** Remove leftover extracted DEX/resource directories from prior crashed/aborted runs.
+     * Safe only when no plugin is active or uncertain in this process. */
+    public synchronized int cleanupOrphans() {
+        if(!running.isEmpty()||!uncertain.isEmpty())return 0;
+        File cache=app.getCodeCacheDir();
+        File[] entries=cache==null?null:cache.listFiles();
+        if(entries==null)return 0;
+        int removed=0;
+        for(File entry:entries){
+            String name=entry.getName();
+            if((entry.isFile()&&name.startsWith("hosted-")&&name.endsWith(".dex"))||
+               (entry.isDirectory()&&name.startsWith("hosted-res-"))){
+                try{
+                    deleteRecursive(entry.toPath());
+                    removed++;
+                }catch(IOException ignored){}
+            }
+        }
+        return removed;
+    }
+    private static void deleteRecursive(Path path)throws IOException{
+        try(var files=Files.walk(path)){
+            for(Path file:files.sorted(Comparator.reverseOrder()).toArray(Path[]::new))Files.deleteIfExists(file);
+        }
     }
     private Collection<PublicKey> trust() throws Exception {
         var info=app.getPackageManager().getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
@@ -70,15 +98,28 @@ public final class YHostedPluginStore {
     public synchronized boolean canRollback(String id){return !uncertain.contains(id)&&backup(id).isFile();}
     private YHostedBundle.Verified verified(File f) throws Exception {return YHostedBundle.verify(f,trust());}
     private Descriptor descriptor(File f) throws Exception {return describe(verified(f));}
+    private Descriptor cachedDescriptor(File file) throws Exception {
+        long modified=file.lastModified(),size=file.length();
+        CachedDescriptor hit=descriptorCache.get(file);
+        if(hit!=null&&hit.modified()==modified&&hit.size()==size)return hit.descriptor();
+        Descriptor d=descriptor(file);
+        descriptorCache.put(file,new CachedDescriptor(modified,size,d));
+        return d;
+    }
     public synchronized List<State> list() {
         List<State> result=new ArrayList<>();
         File[] all=root.listFiles((dir,name)->name.endsWith(".yplugin"));
-        if(all!=null)for(File file:all)try{
-            Descriptor d=descriptor(file);
-            if(!file.equals(archive(d.id()))) continue;
-            boolean active=running.containsKey(d.id());
-            result.add(new State(d,active,uncertain.contains(d.id())?"restart_required":active?"active":failures.getOrDefault(d.id(),"disabled")));
-        }catch(Exception e){common.log(5,"hosted.catalog.rejected",null);}
+        Set<File> present=new HashSet<>();
+        if(all!=null)for(File file:all){
+            present.add(file);
+            try{
+                Descriptor d=cachedDescriptor(file);
+                if(!file.equals(archive(d.id()))) continue;
+                boolean active=running.containsKey(d.id());
+                result.add(new State(d,active,uncertain.contains(d.id())?"restart_required":active?"active":failures.getOrDefault(d.id(),"disabled")));
+            }catch(Exception e){descriptorCache.remove(file);common.log(5,"hosted.catalog.rejected",null);}
+        }
+        descriptorCache.keySet().retainAll(present);
         result.sort(Comparator.comparing(s->s.descriptor().id()));return Collections.unmodifiableList(result);
     }
     public synchronized Descriptor install(Uri source) throws Exception {
@@ -108,6 +149,7 @@ public final class YHostedPluginStore {
                 }finally{previous.delete();}
             }
             Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            descriptorCache.remove(target);
             failures.remove(next.id());common.log(4,"hosted.installed "+next.id(),null);return next;
         }finally{staged.delete();}
     }
@@ -133,9 +175,9 @@ public final class YHostedPluginStore {
         try {
             resources=YHostedPluginResources.unpack(app,bundle.extras());
             try(FileOutputStream out=new FileOutputStream(dex)){
-                if(!dex.setReadOnly())throw new IOException("cannot mark DEX read-only");
                 out.write(bundle.dex());out.getFD().sync();
             }
+            if(!dex.setReadOnly())throw new IOException("cannot mark DEX read-only");
             DexClassLoader loader=new DexClassLoader(dex.getAbsolutePath(),app.getCodeCacheDir().getAbsolutePath(),resources.nativePath(),YHostedPlugin.class.getClassLoader());
             Class<?> clazz=Class.forName(d.entry(),false,loader);
             if(clazz.getClassLoader()!=loader||!YHostedPlugin.class.isAssignableFrom(clazz))throw new IOException("invalid entry class");
@@ -166,13 +208,16 @@ public final class YHostedPluginStore {
         if(uncertain.contains(id))throw new IOException("restart required");
         if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
         Running o=running.remove(id);
+        activeTargetDex.remove(id);
         if(o!=null)try{o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
             uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
         }
     }
     public synchronized void uninstall(String id) throws Exception {
         stop(id);
-        Files.deleteIfExists(archive(id).toPath());
+        File file=archive(id);
+        descriptorCache.remove(file);
+        Files.deleteIfExists(file.toPath());
         Files.deleteIfExists(backup(id).toPath());
         Files.deleteIfExists(new File(root,id+".startup").toPath());
         prefs.edit().remove(id).commit();failures.remove(id);
@@ -191,7 +236,9 @@ public final class YHostedPluginStore {
         Descriptor old=descriptor(previous);
         if(!id.equals(old.id()))throw new IOException("rollback identity mismatch");
         stop(id);
-        Files.move(previous.toPath(),archive(id).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        File target=archive(id);
+        Files.move(previous.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        descriptorCache.remove(target);
         failures.remove(id);common.log(4,"hosted.rollback "+id,null);return old;
     }
     public synchronized Map<String,List<YHostedHookRule>> hookRules(){
@@ -206,7 +253,11 @@ public final class YHostedPluginStore {
             List<YHostedTargetSpec> targets=new ArrayList<>(e.getValue().plugin().targetHooks());
             if(targets.isEmpty())continue;
             try{
-                byte[] dex=Files.readAllBytes(e.getValue().dex().toPath());
+                byte[] dex=activeTargetDex.get(e.getKey());
+                if(dex==null){
+                    dex=Files.readAllBytes(e.getValue().dex().toPath());
+                    activeTargetDex.put(e.getKey(),dex);
+                }
                 if((total+=dex.length)>64*1024*1024)throw new IOException("combined target payload limit");
                 out.add(new YHostedTargetPayload(e.getKey(),dex,targets));
             }catch(IOException error){throw new IllegalStateException("active payload unavailable",error);}

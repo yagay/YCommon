@@ -42,7 +42,11 @@ public interface YHostedServices {
             public AutoCloseable start(YCommon runtime){
                 var services=new Implementation(app);
                 AutoCloseable registered=runtime.services().publish(id(),YHostedServices.class,services);
-                return ()->{try{registered.close();}finally{services.events.close();services.notificationFeed.close();services.documents.close();}};
+                return ()->{try{registered.close();}finally{
+                    services.events.close();services.notificationFeed.close();services.documents.close();
+                    services.streamingHttp.dispatcher().executorService().shutdown();
+                    services.streamingHttp.connectionPool().evictAll();
+                }};
             }
         };
     }

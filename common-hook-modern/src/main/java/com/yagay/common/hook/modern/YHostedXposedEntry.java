@@ -17,14 +17,17 @@ public abstract class YHostedXposedEntry extends XposedModule {
     private SharedPreferences remote;
     private YModernHooks hooks;
     private YHostedTargetRuntime targets;
+    private final com.yagay.common.sdk.plugin.hosted.YHostedTargetEventLog targetEvents=
+        new com.yagay.common.sdk.plugin.hosted.YHostedTargetEventLog();
     private final Map<Method,Set<String>> installed=new HashMap<>();
+    public com.yagay.common.sdk.plugin.hosted.YHostedTargetEventLog targetEvents(){return targetEvents;}
     @Override public void onModuleLoaded(ModuleLoadedParam param){
         process=param.getProcessName();
         try{
             if(getApiVersion()<102)return;
             remote=getRemotePreferences(YHostedHookService.GROUP);
             hooks=new YModernHooks(this,"hosted",3,e->log(Log.WARN,"YCommon.Hosted","hook callback error"));
-            targets=new YHostedTargetRuntime(this,remote,hooks,process,message->log(Log.INFO,"YCommon.Hosted",message));
+            targets=new YHostedTargetRuntime(this,remote,hooks,process,message->log(Log.INFO,"YCommon.Hosted",message),targetEvents);
         }catch(RuntimeException|LinkageError e){remote=null;hooks=null;targets=null;}
         log(Log.INFO,"YCommon.Hosted","host entry ready; remote="+(remote!=null));
     }

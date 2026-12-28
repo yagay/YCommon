@@ -28,13 +28,18 @@ final class YHostedTargetRuntime {
     private final YModernHooks hooks;
     private final String process;
     private final Consumer<String> report;
+    private final YHostedTargetEventLog events;
     private final Set<String> attempted=new HashSet<>();
     private final Map<String,ClassLoader> loaders=new HashMap<>();
     private final Object snapshotLock=new Object();
     private volatile List<Record> records=Collections.emptyList();
     private volatile long expires;
     YHostedTargetRuntime(XposedModule module,SharedPreferences remote,YModernHooks hooks,String process,Consumer<String> report){
+        this(module,remote,hooks,process,report,new YHostedTargetEventLog());
+    }
+    YHostedTargetRuntime(XposedModule module,SharedPreferences remote,YModernHooks hooks,String process,Consumer<String> report,YHostedTargetEventLog events){
         this.module=module;this.remote=remote;this.hooks=hooks;this.process=process;this.report=report;
+        this.events=Objects.requireNonNull(events);
     }
     private List<Record> snapshot(){
         if(SystemClock.elapsedRealtime()<expires)return records;
@@ -111,10 +116,12 @@ final class YHostedTargetRuntime {
                     private final java.util.concurrent.atomic.AtomicLong lastEvent=new java.util.concurrent.atomic.AtomicLong(-500);
                     public void event(String code){
                         if(!YPluginProtocol.validId(code))throw new IllegalArgumentException("event code");
-                        if(!active.get()||current(record)==null)return;
+                        if((!active.get()&&!registering.get())||current(record)==null)return;
                         long now=SystemClock.elapsedRealtime(),last=lastEvent.get();
-                        if(now-last>=500&&lastEvent.compareAndSet(last,now))
+                        if(now-last>=500&&lastEvent.compareAndSet(last,now)){
+                            events.record(record.id(),packageName,code);
                             report.accept("target event "+record.id()+" "+packageName+" "+code);
+                        }
                     }
                     public String targetPackage(){return packageName;}
                     public String process(){return process;}
