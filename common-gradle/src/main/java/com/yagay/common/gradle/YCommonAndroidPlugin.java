@@ -73,7 +73,12 @@ public final class YCommonAndroidPlugin implements Plugin<Project> {
                 for(Configuration c:p.getConfigurations())if(c.isCanBeResolved()&&c.getName().endsWith("RuntimeClasspath")&&!c.getName().matches("(?i).*(AndroidTest|UnitTest|TestFixtures)RuntimeClasspath")){
                     variants++;
                     Set<String> resolved=new TreeSet<>();
-                    c.getIncoming().getResolutionResult().getAllComponents().forEach(component->{
+                    var result=c.getIncoming().getResolutionResult();
+                    for(var dependency:result.getAllDependencies()){
+                        if(dependency instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult unresolved)
+                            throw new GradleException("Cannot resolve "+unresolved.getRequested()+" in "+c.getName(),unresolved.getFailure());
+                    }
+                    result.getAllComponents().forEach(component->{
                         var m=component.getModuleVersion();
                         if(m!=null&&m.getGroup().equals("com.yagay.ycommon")){
                             if(!m.getVersion().equals(spec.version()))throw new GradleException("YCommon version drift: "+m);

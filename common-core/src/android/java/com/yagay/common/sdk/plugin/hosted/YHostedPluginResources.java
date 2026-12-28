@@ -60,6 +60,16 @@ public final class YHostedPluginResources implements AutoCloseable {
     }
     /** Null when the plugin declares no resource APK. No host resource identifiers are returned. */
     public synchronized Resources resources(){check();return resources;}
+    /** Resolve isolated plugin resources in the current Common page locale and density.
+     * Call on the host UI thread; never mutate the host's Resources. */
+    @SuppressWarnings("deprecation")
+    public synchronized Resources resources(Context themedContext){
+        check();
+        if(resources!=null)resources.updateConfiguration(
+            new android.content.res.Configuration(themedContext.getResources().getConfiguration()),
+            themedContext.getResources().getDisplayMetrics());
+        return resources;
+    }
     /** Open a verified asset by relative name. The caller owns the returned stream. */
     public synchronized InputStream openAsset(String name)throws IOException{
         check();String full="assets/"+name;

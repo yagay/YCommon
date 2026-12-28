@@ -1,3 +1,7 @@
+## 1.0.0-rc.10
+
+- Resolve Common artifacts only through the pinned local SDK repository; surface unresolved dependencies in Doctor rather than reporting misleading missing modules. Apply the Common page configuration to isolated plugin resources.
+
 ## 1.0.0-rc.9
 
 - Add signed V2 host-side plugin assets, isolated resource APK and ARM64 native-library generations. Preserve V1 DEX-only package verification. Resource/native target-process transport is not yet implemented.

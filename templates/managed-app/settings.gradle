@@ -7,7 +7,7 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google(); mavenCentral()
+        google { content { excludeGroup('com.yagay.ycommon') } }; mavenCentral { content { excludeGroup('com.yagay.ycommon') } }
         maven {
             url = uri(providers.gradleProperty('ycommonRepository').getOrElse('../../common-build/build/sdk-repository'))
             content { includeGroup('com.yagay.ycommon') }
