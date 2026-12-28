@@ -1,3 +1,7 @@
+## 1.0.0-rc.5
+
+- Hosted plugin minimum SDK compatibility, verified previous-generation rollback, and bounded interrupted-start recovery.
+
 # Unreleased
 
 - 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。

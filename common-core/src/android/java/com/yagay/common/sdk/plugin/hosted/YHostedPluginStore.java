@@ -7,6 +7,7 @@ import android.os.Build;
 import android.view.View;
 import com.yagay.common.sdk.YCommon;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
+import com.yagay.hook.StartupRecovery;
 import dalvik.system.DexClassLoader;
 import org.json.JSONObject;
 import java.io.*;
@@ -25,11 +26,16 @@ public final class YHostedPluginStore {
     private final Context app;
     private final YCommon common;
     private final File root;
+    private final String sdkVersion;
     private final android.content.SharedPreferences prefs;
     private final Map<String,Running> running=new HashMap<>();
     private final Set<String> uncertain=new HashSet<>();
     private final Map<String,String> failures=new HashMap<>();
-    public YHostedPluginStore(Context context,YCommon sdk) {
+    public YHostedPluginStore(Context context,YCommon sdk) { this(context,sdk,null); }
+    /** Version-aware constructor for current hosted consumers. Version is pinned at host build time. */
+    public YHostedPluginStore(Context context,YCommon sdk,String sdkVersion) {
+        if(sdkVersion!=null)YHostedSdkVersion.compatible(sdkVersion,sdkVersion);
+        this.sdkVersion=sdkVersion;
         app=context.getApplicationContext(); common=Objects.requireNonNull(sdk);
         root=new File(app.getFilesDir(),"hosted-plugins-v1");
         if(!root.isDirectory()&&!root.mkdirs()) throw new IllegalStateException("plugin directory unavailable");
@@ -51,12 +57,17 @@ public final class YHostedPluginStore {
             !entry.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")||
             entry.startsWith("com.yagay.common.")||entry.startsWith("android.")||entry.startsWith("java."))
             throw new IOException("incompatible plugin descriptor");
+        if(sdkVersion!=null&&(!j.has("sdkVersion")||!YHostedSdkVersion.compatible(sdkVersion,j.getString("sdkVersion"))))
+            throw new IOException("host SDK upgrade required");
         return new Descriptor(id,name,code,version,entry,min);
     }
     private File archive(String id) {
         if(!YPluginProtocol.validId(id))throw new IllegalArgumentException("plugin id");
         return new File(root,id+".yplugin");
     }
+    private File backup(String id){archive(id);return new File(root,id+".previous");}
+    private StartupRecovery recovery(String id){archive(id);return new StartupRecovery(new File(root,id+".startup"),2);}
+    public synchronized boolean canRollback(String id){return !uncertain.contains(id)&&backup(id).isFile();}
     private YHostedBundle.Verified verified(File f) throws Exception {return YHostedBundle.verify(f,trust());}
     private Descriptor descriptor(File f) throws Exception {return describe(verified(f));}
     public synchronized List<State> list() {
@@ -88,15 +99,35 @@ public final class YHostedPluginStore {
             stop(next.id());
             if(uncertain.contains(next.id()))throw new IOException("restart required");
             if(!prefs.edit().putBoolean(next.id(),false).commit())throw new IOException("activation state not saved");
+            if(target.isFile()){
+                File previous=File.createTempFile("previous-",".tmp",root);
+                try{
+                    Files.copy(target.toPath(),previous.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                    descriptor(previous);
+                    Files.move(previous.toPath(),backup(next.id()).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+                }finally{previous.delete();}
+            }
             Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             failures.remove(next.id());common.log(4,"hosted.installed "+next.id(),null);return next;
         }finally{staged.delete();}
     }
-    public synchronized void start(String id) throws Exception {
+    public synchronized void start(String id) throws Exception { startInternal(id,true); }
+    private void startInternal(String id,boolean manual) throws Exception {
         if(running.containsKey(id))return;
         if(uncertain.contains(id))throw new IOException("restart required");
         File source=archive(id);var bundle=verified(source);var d=describe(bundle);
         if(!id.equals(d.id()))throw new IOException("plugin identity mismatch");
+        StartupRecovery recovery=recovery(id);
+        if(manual)recovery.resetAfterConfirmation(true);
+        StartupRecovery.Evidence evidence=recovery.begin();
+        if(evidence.safeModeSuggested()){
+            prefs.edit().putBoolean(id,false).commit();
+            failures.put(id,"startup_interrupted");
+            recovery.startupConfirmed();
+            common.log(5,"hosted.startup_interrupted "+id,null);
+            return;
+        }
+        recovery.beforeFeature(id);
         File dex=File.createTempFile("hosted-"+id+"-",".dex",app.getCodeCacheDir());
         try {
             try(FileOutputStream out=new FileOutputStream(dex)){
@@ -113,8 +144,12 @@ public final class YHostedPluginStore {
             running.put(id,new Running(plugin,lifetime,dex,Collections.unmodifiableList(rules)));
             failures.remove(id);
             if(!prefs.edit().putBoolean(id,true).commit()){stop(id);throw new IOException("activation state not saved");}
+            recovery.startupConfirmed();
             common.log(4,"hosted.started "+id,null);
         }catch(Exception|LinkageError e){
+            // A partially started plugin is never retried in the same process.
+            Running partial=running.remove(id);
+            if(partial!=null)try{partial.lifetime().close();}catch(Exception|LinkageError ignored){}
             failures.put(id,"start_failed");uncertain.add(id);prefs.edit().putBoolean(id,false).commit();
             common.log(6,"hosted.start_failed "+id,null);
             throw new IOException("plugin startup failed",e);
@@ -131,9 +166,27 @@ public final class YHostedPluginStore {
     public synchronized void uninstall(String id) throws Exception {
         stop(id);
         Files.deleteIfExists(archive(id).toPath());
+        Files.deleteIfExists(backup(id).toPath());
+        Files.deleteIfExists(new File(root,id+".startup").toPath());
         prefs.edit().remove(id).commit();failures.remove(id);
     }
-    // Automatic restore is intentionally not supported until crash-safe startup policy is wired.
+    /** Restore only previously enabled, verified packages, on the same serialized worker as install. */
+    public synchronized void restoreEnabled(){
+        for(State state:list())if(prefs.getBoolean(state.descriptor().id(),false)){
+            String id=state.descriptor().id();
+            try{startInternal(id,false);}
+            catch(Exception|LinkageError failed){common.log(5,"hosted.restore_failed "+id,null);}
+        }
+    }
+    /** Explicit downgrade to the last verified installed package. Leaves it disabled for review. */
+    public synchronized Descriptor rollback(String id)throws Exception{
+        File previous=backup(id);
+        Descriptor old=descriptor(previous);
+        if(!id.equals(old.id()))throw new IOException("rollback identity mismatch");
+        stop(id);
+        Files.move(previous.toPath(),archive(id).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        failures.remove(id);common.log(4,"hosted.rollback "+id,null);return old;
+    }
     public synchronized Map<String,List<YHostedHookRule>> hookRules(){
         Map<String,List<YHostedHookRule>> out=new TreeMap<>();
         running.forEach((id,r)->out.put(id,r.rules()));

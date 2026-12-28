@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.4')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.5')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.4'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.5'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.4"
+    version = "1.0.0-rc.5"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -64,3 +64,10 @@ Register `YHostedServices.module(context)` in the host and declare the hosted
 accessibility/notification services if used. Android grants remain explicit.
 These services are process-local; this does not by itself port business code
 or provide arbitrary cross-process hook execution.
+
+Hosted manifests built with the current SDK carry the signed minimum SDK
+version. The host checks same major and a compatible minimum before loading.
+The previous signed package is retained for explicit rollback. The host may
+restore enabled plugins on a worker; repeated interrupted startup attempts
+put the affected plugin in manual recovery. An interrupted start is evidence,
+not proof of a crash; this does not detect arbitrary failures after startup.

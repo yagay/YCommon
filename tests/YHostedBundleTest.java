@@ -17,6 +17,14 @@ public final class YHostedBundleTest {
         catch(IOException|GeneralSecurityException expected){}
     }
     public static void main(String[] args)throws Exception{
+        assert "hook".equals(com.yagay.common.sdk.diagnostic.YIssueClassifier.classify("NoSuchMethodException"));
+        assert com.yagay.common.sdk.diagnostic.YIssueClassifier.summarize(java.util.List.of("ANR in app\nANR in app")).get("anr")==2;
+
+        assert com.yagay.common.sdk.plugin.hosted.YHostedSdkVersion.compatible("1.0.0-rc.5","1.0.0-rc.4");
+        assert !com.yagay.common.sdk.plugin.hosted.YHostedSdkVersion.compatible("1.0.0-rc.4","1.0.0-rc.5");
+        assert com.yagay.common.sdk.plugin.hosted.YHostedSdkVersion.compatible("1.0.0","1.0.0-rc.5");
+        assert !com.yagay.common.sdk.plugin.hosted.YHostedSdkVersion.compatible("2.0.0","1.0.0");
+
         var k=KeyPairGenerator.getInstance("RSA");k.initialize(2048);var pair=k.generateKeyPair();
         byte[] m="{\"id\":\"test\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         byte[] d={'d','e','x','\n','0','3','5',0,1};
