@@ -1,0 +1,148 @@
+package com.yagay.common.sdk.plugin.hosted;
+
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.view.View;
+import com.yagay.common.sdk.YCommon;
+import com.yagay.common.sdk.plugin.YPluginProtocol;
+import dalvik.system.DexClassLoader;
+import org.json.JSONObject;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.PublicKey;
+import java.security.cert.CertificateFactory;
+import java.util.*;
+
+/** Host-private store. Install never activates untrusted code. No target process or arbitrary path IPC. */
+public final class YHostedPluginStore {
+    public static final int API=1;
+    public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid) {}
+    public record State(Descriptor descriptor,boolean enabled,String status) {}
+    private record Running(YHostedPlugin plugin,AutoCloseable lifetime,File dex,List<YHostedHookRule> rules) {}
+    private final Context app;
+    private final YCommon common;
+    private final File root;
+    private final android.content.SharedPreferences prefs;
+    private final Map<String,Running> running=new HashMap<>();
+    private final Set<String> uncertain=new HashSet<>();
+    private final Map<String,String> failures=new HashMap<>();
+    public YHostedPluginStore(Context context,YCommon sdk) {
+        app=context.getApplicationContext(); common=Objects.requireNonNull(sdk);
+        root=new File(app.getFilesDir(),"hosted-plugins-v1");
+        if(!root.isDirectory()&&!root.mkdirs()) throw new IllegalStateException("plugin directory unavailable");
+        prefs=app.getSharedPreferences("hosted-plugins-v1",Context.MODE_PRIVATE);
+    }
+    private Collection<PublicKey> trust() throws Exception {
+        var info=app.getPackageManager().getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
+        List<PublicKey> keys=new ArrayList<>();
+        for(var signer:Objects.requireNonNull(info.signingInfo).getApkContentsSigners())
+            keys.add(CertificateFactory.getInstance("X.509").generateCertificate(new ByteArrayInputStream(signer.toByteArray())).getPublicKey());
+        return keys;
+    }
+    private Descriptor describe(YHostedBundle.Verified bundle) throws Exception {
+        JSONObject j=new JSONObject(new String(bundle.manifest(),StandardCharsets.UTF_8));
+        String id=j.getString("id"), name=j.getString("name"), version=j.getString("version"), entry=j.getString("entry");
+        long code=j.getLong("versionCode"); int min=j.getInt("minAndroid");
+        if(!YPluginProtocol.validId(id)||name.trim().isEmpty()||name.length()>100||version.length()>64||code<1||
+            j.getInt("pluginApi")!=API||min<29||min>Build.VERSION.SDK_INT||
+            !entry.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")||
+            entry.startsWith("com.yagay.common.")||entry.startsWith("android.")||entry.startsWith("java."))
+            throw new IOException("incompatible plugin descriptor");
+        return new Descriptor(id,name,code,version,entry,min);
+    }
+    private File archive(String id) {
+        if(!YPluginProtocol.validId(id))throw new IllegalArgumentException("plugin id");
+        return new File(root,id+".yplugin");
+    }
+    private YHostedBundle.Verified verified(File f) throws Exception {return YHostedBundle.verify(f,trust());}
+    private Descriptor descriptor(File f) throws Exception {return describe(verified(f));}
+    public synchronized List<State> list() {
+        List<State> result=new ArrayList<>();
+        File[] all=root.listFiles((dir,name)->name.endsWith(".yplugin"));
+        if(all!=null)for(File file:all)try{
+            Descriptor d=descriptor(file);
+            if(!file.equals(archive(d.id()))) continue;
+            boolean active=running.containsKey(d.id());
+            result.add(new State(d,active,uncertain.contains(d.id())?"restart_required":active?"active":failures.getOrDefault(d.id(),"disabled")));
+        }catch(Exception e){common.log(5,"hosted.catalog.rejected",null);}
+        result.sort(Comparator.comparing(s->s.descriptor().id()));return Collections.unmodifiableList(result);
+    }
+    public synchronized Descriptor install(Uri source) throws Exception {
+        if(!"content".equals(source.getScheme()))throw new IOException("select a document");
+        File staged=File.createTempFile("stage-", ".tmp",root);
+        try {
+            try(InputStream in=Objects.requireNonNull(app.getContentResolver().openInputStream(source));
+                FileOutputStream out=new FileOutputStream(staged)) {
+                byte[] bytes=new byte[8192]; int count=0,n;
+                while((n=in.read(bytes))!=-1){if((count+=n)>YHostedBundle.MAX_ARCHIVE)throw new IOException("package too large");out.write(bytes,0,n);}
+                out.getFD().sync();
+            }
+            Descriptor next=descriptor(staged);
+            File target=archive(next.id());
+            if(uncertain.contains(next.id()))throw new IOException("restart required");
+            if(target.exists()&&next.versionCode()<=descriptor(target).versionCode())throw new IOException("version must increase");
+            // Stop before replacing; any uncertain release prevents replacing a live generation.
+            stop(next.id());
+            if(uncertain.contains(next.id()))throw new IOException("restart required");
+            if(!prefs.edit().putBoolean(next.id(),false).commit())throw new IOException("activation state not saved");
+            Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            failures.remove(next.id());common.log(4,"hosted.installed "+next.id(),null);return next;
+        }finally{staged.delete();}
+    }
+    public synchronized void start(String id) throws Exception {
+        if(running.containsKey(id))return;
+        if(uncertain.contains(id))throw new IOException("restart required");
+        File source=archive(id);var bundle=verified(source);var d=describe(bundle);
+        if(!id.equals(d.id()))throw new IOException("plugin identity mismatch");
+        File dex=File.createTempFile("hosted-"+id+"-",".dex",app.getCodeCacheDir());
+        try {
+            try(FileOutputStream out=new FileOutputStream(dex)){
+                if(!dex.setReadOnly())throw new IOException("cannot mark DEX read-only");
+                out.write(bundle.dex());out.getFD().sync();
+            }
+            DexClassLoader loader=new DexClassLoader(dex.getAbsolutePath(),app.getCodeCacheDir().getAbsolutePath(),null,YHostedPlugin.class.getClassLoader());
+            Class<?> clazz=Class.forName(d.entry(),false,loader);
+            if(clazz.getClassLoader()!=loader||!YHostedPlugin.class.isAssignableFrom(clazz))throw new IOException("invalid entry class");
+            YHostedPlugin plugin=(YHostedPlugin)clazz.getDeclaredConstructor().newInstance();
+            List<YHostedHookRule> rules=new ArrayList<>(Objects.requireNonNull(plugin.hookRules()));
+            if(rules.size()>64||rules.contains(null))throw new IOException("hook rule limit");
+            AutoCloseable lifetime=Objects.requireNonNull(plugin.start(app,common));
+            running.put(id,new Running(plugin,lifetime,dex,Collections.unmodifiableList(rules)));
+            failures.remove(id);
+            if(!prefs.edit().putBoolean(id,true).commit()){stop(id);throw new IOException("activation state not saved");}
+            common.log(4,"hosted.started "+id,null);
+        }catch(Exception|LinkageError e){
+            failures.put(id,"start_failed");uncertain.add(id);prefs.edit().putBoolean(id,false).commit();
+            common.log(6,"hosted.start_failed "+id,null);
+            throw new IOException("plugin startup failed",e);
+        }finally{if(!running.containsKey(id)&&!uncertain.contains(id))dex.delete();}
+    }
+    public synchronized void stop(String id) throws Exception {
+        if(uncertain.contains(id))throw new IOException("restart required");
+        if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
+        Running o=running.remove(id);
+        if(o!=null)try{o.lifetime().close();o.dex().delete();}catch(Exception|LinkageError e){
+            uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
+        }
+    }
+    public synchronized void uninstall(String id) throws Exception {
+        stop(id);
+        Files.deleteIfExists(archive(id).toPath());
+        prefs.edit().remove(id).commit();failures.remove(id);
+    }
+    // Automatic restore is intentionally not supported until crash-safe startup policy is wired.
+    public synchronized Map<String,List<YHostedHookRule>> hookRules(){
+        Map<String,List<YHostedHookRule>> out=new TreeMap<>();
+        running.forEach((id,r)->out.put(id,r.rules()));
+        return Collections.unmodifiableMap(out);
+    }
+    /** Call on UI main thread; caller must dispose the view before stop/update. */
+    public synchronized View createPage(String id, Context themedContext) {
+        Running r=running.get(id);
+        if(r==null)throw new IllegalStateException("plugin not active");
+        return Objects.requireNonNull(r.plugin().createPage(themedContext));
+    }
+}
