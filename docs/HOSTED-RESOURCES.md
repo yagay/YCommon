@@ -1,0 +1,6 @@
+# Hosted resources V2
+The signature covers the original manifest and DEX signature input plus sorted validated extra names, lengths and SHA-256 digests. V1 is accepted only for archives with no extras; adding an asset to a V1-signed package invalidates the signature. Extras are capped at 48 MiB combined, 32 MiB each. Allowed paths: resources.apk, assets/<safe-relative-path>, lib/arm64-v8a/lib*.so.
+
+The host verifies before extracting into a unique private code-cache generation and marks files read-only. It supplies the plugin YHostedPluginResources in bindResources before start. Use resources() for the isolated resource table and openAsset() for signed files. UI uses the Common host theme and widgets, so resource IDs must be resolved through the plugin Resources, not the host Context. ARM64 native search is configured on the plugin generation classloader; native code must still obey Android linker namespace and lifecycle rules. Native unloading/restart-free replacement is not guaranteed.
+
+This contract is host-process only. The target process currently receives only the verified DEX. Plugin CI must construct resources.apk, compile any generated R classes and sign all extras; this is not a standalone installed APK. Android resource loading and native linking require device validation.

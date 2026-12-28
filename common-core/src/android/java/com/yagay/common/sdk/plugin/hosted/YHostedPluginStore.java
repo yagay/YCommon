@@ -22,7 +22,7 @@ public final class YHostedPluginStore {
     public static final int API=1;
     public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid) {}
     public record State(Descriptor descriptor,boolean enabled,String status) {}
-    private record Running(YHostedPlugin plugin,AutoCloseable lifetime,File dex,List<YHostedHookRule> rules) {}
+    private record Running(YHostedPlugin plugin,AutoCloseable lifetime,File dex,YHostedPluginResources resources,List<YHostedHookRule> rules) {}
     private final Context app;
     private final YCommon common;
     private final File root;
@@ -129,19 +129,22 @@ public final class YHostedPluginStore {
         }
         recovery.beforeFeature(id);
         File dex=File.createTempFile("hosted-"+id+"-",".dex",app.getCodeCacheDir());
+        YHostedPluginResources resources=null;
         try {
+            resources=YHostedPluginResources.unpack(app,bundle.extras());
             try(FileOutputStream out=new FileOutputStream(dex)){
                 if(!dex.setReadOnly())throw new IOException("cannot mark DEX read-only");
                 out.write(bundle.dex());out.getFD().sync();
             }
-            DexClassLoader loader=new DexClassLoader(dex.getAbsolutePath(),app.getCodeCacheDir().getAbsolutePath(),null,YHostedPlugin.class.getClassLoader());
+            DexClassLoader loader=new DexClassLoader(dex.getAbsolutePath(),app.getCodeCacheDir().getAbsolutePath(),resources.nativePath(),YHostedPlugin.class.getClassLoader());
             Class<?> clazz=Class.forName(d.entry(),false,loader);
             if(clazz.getClassLoader()!=loader||!YHostedPlugin.class.isAssignableFrom(clazz))throw new IOException("invalid entry class");
             YHostedPlugin plugin=(YHostedPlugin)clazz.getDeclaredConstructor().newInstance();
             List<YHostedHookRule> rules=new ArrayList<>(Objects.requireNonNull(plugin.hookRules()));
             if(rules.size()>64||rules.contains(null))throw new IOException("hook rule limit");
+            plugin.bindResources(resources);
             AutoCloseable lifetime=Objects.requireNonNull(plugin.start(app,common));
-            running.put(id,new Running(plugin,lifetime,dex,Collections.unmodifiableList(rules)));
+            running.put(id,new Running(plugin,lifetime,dex,resources,Collections.unmodifiableList(rules)));
             failures.remove(id);
             if(!prefs.edit().putBoolean(id,true).commit()){stop(id);throw new IOException("activation state not saved");}
             recovery.startupConfirmed();
@@ -153,13 +156,17 @@ public final class YHostedPluginStore {
             failures.put(id,"start_failed");uncertain.add(id);prefs.edit().putBoolean(id,false).commit();
             common.log(6,"hosted.start_failed "+id,null);
             throw new IOException("plugin startup failed",e);
-        }finally{if(!running.containsKey(id)&&!uncertain.contains(id))dex.delete();}
+        }finally{
+            if(!running.containsKey(id)&&!uncertain.contains(id)){
+                dex.delete();if(resources!=null)resources.close();
+            }
+        }
     }
     public synchronized void stop(String id) throws Exception {
         if(uncertain.contains(id))throw new IOException("restart required");
         if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
         Running o=running.remove(id);
-        if(o!=null)try{o.lifetime().close();o.dex().delete();}catch(Exception|LinkageError e){
+        if(o!=null)try{o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
             uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
         }
     }
@@ -194,12 +201,13 @@ public final class YHostedPluginStore {
     }
     /** Export only active, verified immutable generations through the host's framework service. */
     public synchronized List<YHostedTargetPayload> targetPayloads() {
-        List<YHostedTargetPayload> out=new ArrayList<>();
+        List<YHostedTargetPayload> out=new ArrayList<>();int total=0;
         for(var e:running.entrySet()){
             List<YHostedTargetSpec> targets=new ArrayList<>(e.getValue().plugin().targetHooks());
             if(targets.isEmpty())continue;
             try{
                 byte[] dex=Files.readAllBytes(e.getValue().dex().toPath());
+                if((total+=dex.length)>64*1024*1024)throw new IOException("combined target payload limit");
                 out.add(new YHostedTargetPayload(e.getKey(),dex,targets));
             }catch(IOException error){throw new IllegalStateException("active payload unavailable",error);}
         }

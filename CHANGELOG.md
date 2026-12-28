@@ -1,3 +1,7 @@
+## 1.0.0-rc.9
+
+- Add signed V2 host-side plugin assets, isolated resource APK and ARM64 native-library generations. Preserve V1 DEX-only package verification. Resource/native target-process transport is not yet implemented.
+
 ## 1.0.0-rc.8
 
 - Document explicit local target configuration refresh events and rate-limited Common-owned target diagnostic output.

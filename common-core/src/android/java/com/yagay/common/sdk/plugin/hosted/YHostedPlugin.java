@@ -8,6 +8,7 @@ import com.yagay.common.sdk.YCommon;
  * start/close are serialized on a worker; createPage runs on the host UI thread.
  * A failed start must release its own partial resources before throwing. */
 public interface YHostedPlugin {
+    default void bindResources(YHostedPluginResources resources) throws Exception {}
     AutoCloseable start(Context application, YCommon common) throws Exception;
     View createPage(Context themedContext);
     default java.util.List<YHostedTargetSpec> targetHooks(){return java.util.Collections.emptyList();}
