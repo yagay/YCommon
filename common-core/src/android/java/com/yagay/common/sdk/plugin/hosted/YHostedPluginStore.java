@@ -19,10 +19,16 @@ import java.util.*;
 
 /** Host-private store. Install never activates untrusted code. No target process or arbitrary path IPC. */
 public final class YHostedPluginStore {
-    public static final int API=1;
-    public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid) {}
+    public static final int API=2;
+    public record Capability(String id, String purpose, boolean required) {}
+    public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid,
+                             List<Capability> capabilities, int pluginApi) {
+        public Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid) {
+            this(id,name,versionCode,version,entry,minAndroid,List.of(),1);
+        }
+    }
     public record State(Descriptor descriptor,boolean enabled,String status) {}
-    private record Running(YHostedPlugin plugin,AutoCloseable lifetime,File dex,YHostedPluginResources resources,List<YHostedHookRule> rules) {}
+    private record Running(YHostedPlugin plugin, YHostedPluginAccess access, AutoCloseable lifetime,File dex,YHostedPluginResources resources,List<YHostedHookRule> rules) {}
     private final Context app;
     private final YCommon common;
     private final File root;
@@ -79,15 +85,31 @@ public final class YHostedPluginStore {
     private Descriptor describe(YHostedBundle.Verified bundle) throws Exception {
         JSONObject j=new JSONObject(new String(bundle.manifest(),StandardCharsets.UTF_8));
         String id=j.getString("id"), name=j.getString("name"), version=j.getString("version"), entry=j.getString("entry");
-        long code=j.getLong("versionCode"); int min=j.getInt("minAndroid");
+        long code=j.getLong("versionCode"); int min=j.getInt("minAndroid"), api=j.getInt("pluginApi");
         if(!YPluginProtocol.validId(id)||name.trim().isEmpty()||name.length()>100||version.length()>64||code<1||
-            j.getInt("pluginApi")!=API||min<29||min>Build.VERSION.SDK_INT||
+            (api<1||api>API)||min<29||min>Build.VERSION.SDK_INT||
             !entry.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+")||
             entry.startsWith("com.yagay.common.")||entry.startsWith("android.")||entry.startsWith("java."))
             throw new IOException("incompatible plugin descriptor");
         if(sdkVersion!=null&&(!j.has("sdkVersion")||!YHostedSdkVersion.compatible(sdkVersion,j.getString("sdkVersion"))))
             throw new IOException("host SDK upgrade required");
-        return new Descriptor(id,name,code,version,entry,min);
+        var capabilities = new ArrayList<Capability>();
+        var seen = new HashSet<String>();
+        if (api==API) {
+            var declared = j.getJSONArray("capabilities");
+            if (declared.length() > 16) throw new IOException("capability limit");
+            for (int i = 0; i < declared.length(); i++) {
+                var item = declared.getJSONObject(i);
+                String capability = item.getString("id");
+                String purpose = item.getString("purpose").trim();
+                if (!Set.of("target_process", "notification_listener", "documents", "background_work",
+                            "overlay", "root", "shizuku", "internet").contains(capability)
+                        || !seen.add(capability) || purpose.isEmpty() || purpose.length() > 240)
+                    throw new IOException("invalid capability declaration");
+                capabilities.add(new Capability(capability, purpose, item.getBoolean("required")));
+            }
+        }
+        return new Descriptor(id,name,code,version,entry,min,List.copyOf(capabilities),api);
     }
     private File archive(String id) {
         if(!YPluginProtocol.validId(id))throw new IllegalArgumentException("plugin id");
@@ -116,7 +138,7 @@ public final class YHostedPluginStore {
                 Descriptor d=cachedDescriptor(file);
                 if(!file.equals(archive(d.id()))) continue;
                 boolean active=running.containsKey(d.id());
-                result.add(new State(d,active,uncertain.contains(d.id())?"restart_required":active?"active":failures.getOrDefault(d.id(),"disabled")));
+                result.add(new State(d,active,uncertain.contains(d.id())?"restart_required":active?"active":d.pluginApi()<API?"legacy_update_required":failures.getOrDefault(d.id(),"disabled")));
             }catch(Exception e){descriptorCache.remove(file);common.log(5,"hosted.catalog.rejected",null);}
         }
         descriptorCache.keySet().retainAll(present);
@@ -135,7 +157,8 @@ public final class YHostedPluginStore {
             Descriptor next=descriptor(staged);
             File target=archive(next.id());
             if(uncertain.contains(next.id()))throw new IOException("restart required");
-            if(target.exists()&&next.versionCode()<=descriptor(target).versionCode())throw new IOException("version must increase");
+            Descriptor previousDescriptor = target.exists() ? descriptor(target) : null;
+            if(previousDescriptor!=null&&next.versionCode()<=previousDescriptor.versionCode())throw new IOException("version must increase");
             // Stop before replacing; any uncertain release prevents replacing a live generation.
             stop(next.id());
             if(uncertain.contains(next.id()))throw new IOException("restart required");
@@ -148,17 +171,56 @@ public final class YHostedPluginStore {
                     Files.move(previous.toPath(),backup(next.id()).toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
                 }finally{previous.delete();}
             }
+            retainCompatibleGrants(previousDescriptor,next);
             Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             descriptorCache.remove(target);
             failures.remove(next.id());common.log(4,"hosted.installed "+next.id(),null);return next;
         }finally{staged.delete();}
     }
+    private static String grantKey(String id) { return "grant:" + id; }
+
+    public synchronized Set<String> grantedCapabilities(String id) {
+        archive(id);
+        return Set.copyOf(prefs.getStringSet(grantKey(id), Collections.emptySet()));
+    }
+
+    public synchronized void setCapabilityGranted(String id, String capability, boolean granted) throws Exception {
+        Descriptor current = descriptor(archive(id));
+        if (!id.equals(current.id()) || current.capabilities().stream().noneMatch(c -> c.id().equals(capability)))
+            throw new IOException("capability not declared");
+        var grants = new HashSet<>(grantedCapabilities(id));
+        if (!(granted ? grants.add(capability) : grants.remove(capability))) return;
+        if (!prefs.edit().putStringSet(grantKey(id), grants).commit())
+            throw new IOException("capability state not saved");
+        Running active = running.get(id);
+        if (active != null) {
+            active.access().update(grants);
+            if (!"target_process".equals(capability) && (!granted || "notification_listener".equals(capability))) {
+                stop(id);
+                if (current.capabilities().stream().noneMatch(c -> c.required() && !grants.contains(c.id())))
+                    startInternal(id, false);
+            }
+        }
+    }
+
+    private void retainCompatibleGrants(Descriptor previous, Descriptor next) throws IOException {
+        var grants = new HashSet<>(grantedCapabilities(next.id()));
+        grants.removeIf(id -> previous == null || previous.capabilities().stream().noneMatch(c ->
+                c.id().equals(id) && next.capabilities().contains(c)));
+        if (!prefs.edit().putStringSet(grantKey(next.id()), grants).commit())
+            throw new IOException("capability state not saved");
+    }
+
     public synchronized void start(String id) throws Exception { startInternal(id,true); }
     private void startInternal(String id,boolean manual) throws Exception {
         if(running.containsKey(id))return;
         if(uncertain.contains(id))throw new IOException("restart required");
         File source=archive(id);var bundle=verified(source);var d=describe(bundle);
         if(!id.equals(d.id()))throw new IOException("plugin identity mismatch");
+        if (d.pluginApi() < API) throw new IOException("plugin update required for permission management");
+        Set<String> grants = grantedCapabilities(id);
+        if (d.capabilities().stream().anyMatch(c -> c.required() && !grants.contains(c.id())))
+            throw new IOException("required plugin capability must be granted");
         StartupRecovery recovery=recovery(id);
         if(manual)recovery.resetAfterConfirmation(true);
         StartupRecovery.Evidence evidence=recovery.begin();
@@ -172,6 +234,7 @@ public final class YHostedPluginStore {
         recovery.beforeFeature(id);
         File dex=File.createTempFile("hosted-"+id+"-",".dex",app.getCodeCacheDir());
         YHostedPluginResources resources=null;
+        var access = new YHostedPluginAccess(id, grants);
         try {
             resources=YHostedPluginResources.unpack(app,bundle.extras());
             try(FileOutputStream out=new FileOutputStream(dex)){
@@ -185,14 +248,15 @@ public final class YHostedPluginStore {
             List<YHostedHookRule> rules=new ArrayList<>(Objects.requireNonNull(plugin.hookRules()));
             if(rules.size()>64||rules.contains(null))throw new IOException("hook rule limit");
             plugin.bindResources(resources);
-            AutoCloseable lifetime=Objects.requireNonNull(plugin.start(app,common));
-            running.put(id,new Running(plugin,lifetime,dex,resources,Collections.unmodifiableList(rules)));
+            AutoCloseable lifetime=Objects.requireNonNull(plugin.start(app,common,access));
+            running.put(id,new Running(plugin,access,lifetime,dex,resources,Collections.unmodifiableList(rules)));
             failures.remove(id);
             if(!prefs.edit().putBoolean(id,true).commit()){stop(id);throw new IOException("activation state not saved");}
             recovery.startupConfirmed();
             common.log(4,"hosted.started "+id,null);
         }catch(Exception|LinkageError e){
             // A partially started plugin is never retried in the same process.
+            access.close();
             Running partial=running.remove(id);
             if(partial!=null)try{partial.lifetime().close();}catch(Exception|LinkageError ignored){}
             failures.put(id,"start_failed");uncertain.add(id);prefs.edit().putBoolean(id,false).commit();
@@ -209,7 +273,7 @@ public final class YHostedPluginStore {
         if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
         Running o=running.remove(id);
         activeTargetDex.remove(id);
-        if(o!=null)try{o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
+        if(o!=null)try{o.access().close();o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
             uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
         }
     }
@@ -220,7 +284,9 @@ public final class YHostedPluginStore {
         Files.deleteIfExists(file.toPath());
         Files.deleteIfExists(backup(id).toPath());
         Files.deleteIfExists(new File(root,id+".startup").toPath());
-        prefs.edit().remove(id).commit();failures.remove(id);
+        if (!prefs.edit().remove(id).remove(grantKey(id)).commit())
+            throw new IOException("plugin state not removed");
+        failures.remove(id);
     }
     /** Restore only previously enabled, verified packages, on the same serialized worker as install. */
     public synchronized void restoreEnabled(){
@@ -237,19 +303,21 @@ public final class YHostedPluginStore {
         if(!id.equals(old.id()))throw new IOException("rollback identity mismatch");
         stop(id);
         File target=archive(id);
+        retainCompatibleGrants(descriptor(target),old);
         Files.move(previous.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
         descriptorCache.remove(target);
         failures.remove(id);common.log(4,"hosted.rollback "+id,null);return old;
     }
     public synchronized Map<String,List<YHostedHookRule>> hookRules(){
         Map<String,List<YHostedHookRule>> out=new TreeMap<>();
-        running.forEach((id,r)->out.put(id,r.rules()));
+        running.forEach((id,r)->{if(grantedCapabilities(id).contains("target_process"))out.put(id,r.rules());});
         return Collections.unmodifiableMap(out);
     }
     /** Export only active, verified immutable generations through the host's framework service. */
     public synchronized List<YHostedTargetPayload> targetPayloads() {
         List<YHostedTargetPayload> out=new ArrayList<>();int total=0;
         for(var e:running.entrySet()){
+            if(!grantedCapabilities(e.getKey()).contains("target_process"))continue;
             List<YHostedTargetSpec> targets=new ArrayList<>(e.getValue().plugin().targetHooks());
             if(targets.isEmpty())continue;
             try{

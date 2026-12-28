@@ -5,6 +5,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import com.yagay.common.sdk.YCommon;
+import com.yagay.common.sdk.plugin.hosted.YHostedPluginAccess;
+import java.util.function.Consumer;
 import com.yagay.common.sdk.config.YAndroidConfig;
 import com.yagay.common.sdk.config.YConfigStore;
 import com.yagay.common.sdk.events.YEventBus;
@@ -34,6 +36,127 @@ public interface YHostedServices {
     YOverlayController overlay(int width,int height);
     PrivilegeCoordinator privilege();
     YEventBus events();
+
+    default AutoCloseable requestTree(Consumer<YHostedDocumentBroker.Selection> callback) {
+        return documents().requestTree(callback);
+    }
+
+    default AutoCloseable subscribeNotifications(Collection<String> packages, boolean allApps, boolean content,
+                                                 Consumer<YHostedNotificationFeed.Entry> callback) {
+        return notificationFeed().subscribe(packages,allApps,content,callback);
+    }
+
+    default YHostedDocumentTree openTree(Context context, Uri tree) {
+        return new YHostedDocumentTree(context, tree);
+    }
+
+    default CommonRootCommand.Result runRoot(String command, int timeout, int limit, boolean tail) {
+        throw new SecurityException("Plugin root access denied");
+    }
+
+    default CommonRootCommand.Result stopPackage(String pkg, Set<String> allowed, boolean confirmed) {
+        throw new SecurityException("Plugin root access denied");
+    }
+
+    default boolean capabilityGranted(String capability) { return false; }
+
+    static YHostedServices forPlugin(YCommon common, YHostedPluginAccess access) {
+        return new Scoped(common.services().require(YHostedServices.class), access);
+    }
+
+    final class Scoped implements YHostedServices {
+        private final YHostedServices host;
+        private final YHostedPluginAccess access;
+
+        private Scoped(YHostedServices host, YHostedPluginAccess access) {
+            this.host = host;
+            this.access = Objects.requireNonNull(access);
+        }
+
+        public boolean capabilityGranted(String capability) { return access.granted(capability); }
+
+        public PermissionState permissions() {
+            var state = host.permissions();
+            return new PermissionState(access.granted("root") ? state.root() : "denied",
+                access.granted("shizuku") ? state.shizuku() : PrivilegeCoordinator.State.DENIED, false,
+                access.granted("overlay") && state.overlay(),
+                access.granted("notification_listener") && state.notifications(),
+                access.granted("internet") && state.internet());
+        }
+
+        public boolean notificationListenerAuthorized() {
+            return access.granted("notification_listener") && host.notificationListenerAuthorized();
+        }
+
+        public AutoCloseable subscribeNotifications(Collection<String> packages, boolean allApps, boolean content,
+                                                     Consumer<YHostedNotificationFeed.Entry> callback) {
+            if (!notificationListenerAuthorized()) return () -> {};
+            return access.own(host.subscribeNotifications(packages, allApps, content, entry -> {
+                if (notificationListenerAuthorized()) callback.accept(entry);
+            }));
+        }
+
+        public AutoCloseable requestTree(Consumer<YHostedDocumentBroker.Selection> callback) {
+            access.require("documents");
+            return access.own(host.requestTree(result -> {
+                if (access.granted("documents")) callback.accept(result);
+            }));
+        }
+
+        public YHostedDocumentTree openTree(Context context, Uri tree) {
+            access.require("documents");
+            return host.openTree(context, tree);
+        }
+
+        public CommonRootCommand.Result runRoot(String command, int timeout, int limit, boolean tail) {
+            requireRoot();
+            return CommonRootCommand.run(command, timeout, limit, tail);
+        }
+
+        public CommonRootCommand.Result stopPackage(String pkg, Set<String> allowed, boolean confirmed) {
+            requireRoot();
+            return CommonRootCommand.stopPackage(pkg,allowed,confirmed);
+        }
+
+        private void requireRoot() {
+            if (!"authorized".equals(permissions().root())) throw new SecurityException("Plugin root access denied");
+        }
+
+        public boolean probeRootExplicitly() { return false; }
+        public boolean requestShizukuExplicitly(int code) { return false; }
+        public Intent settings(String capability) { throw new SecurityException("Open permission settings in the host"); }
+        public YConfigStore config(String owner, Map<String,?> schema) throws IOException {
+            checkOwner(owner);
+            return host.config(owner,schema);
+        }
+        public YScopedDiskCache cache(String owner,long bytes,int entries)throws IOException {
+            checkOwner(owner);
+            return host.cache(owner,bytes,entries);
+        }
+        private void checkOwner(String owner) {
+            if (!access.pluginId().equals(owner)) throw new SecurityException("Plugin storage owner mismatch");
+        }
+        public YHttpClient http(Collection<String> hosts,int connect,int read,int max) {
+            requireInternet();
+            return host.http(hosts,connect,read,max);
+        }
+        public okhttp3.OkHttpClient streamingHttp() {
+            requireInternet();
+            return host.streamingHttp().newBuilder().addInterceptor(chain -> {
+                if (!permissions().internet()) throw new IOException("Plugin Internet access denied");
+                return chain.proceed(chain.request());
+            }).build();
+        }
+        private void requireInternet() {
+            if (!permissions().internet()) throw new SecurityException("Plugin Internet access denied");
+        }
+        public YOverlayController overlay(int width,int height) {
+            if (!permissions().overlay()) throw new SecurityException("Plugin overlay access denied");
+            return host.overlay(width,height);
+        }
+        public PrivilegeCoordinator privilege() { throw new SecurityException("Use an authorized host operation"); }
+        public YEventBus events() { return host.events(); }
+    }
 
     static YCommon.Module module(Context context){
         Context app=context.getApplicationContext();
