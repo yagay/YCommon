@@ -101,3 +101,6 @@ java -ea -cp "$OUT/core:$OUT" YStabilitySdkTest
 
 javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YFinalHardeningTest.java
 java -ea -cp "$OUT/core:$OUT" YFinalHardeningTest
+
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedConfigGenerationTest.java
+java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YHostedConfigGenerationTest

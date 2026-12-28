@@ -18,7 +18,14 @@ public final class YConfigStore {
     private final Path file, previous, lockFile;
     private final Map<String,Object> defaults;
     private Snapshot snapshot;
+    private final boolean preserveOtherKeys;
+    private boolean retired;
     public YConfigStore(File privateFile,Map<String,?> defaultValues)throws IOException {
+        this(privateFile,defaultValues,false);
+    }
+
+    YConfigStore(File privateFile,Map<String,?> defaultValues,boolean preserveOtherKeys)throws IOException {
+        this.preserveOtherKeys=preserveOtherKeys;
         file=privateFile.toPath().toAbsolutePath(); previous=file.resolveSibling(file.getFileName()+".previous");lockFile=file.resolveSibling(file.getFileName()+".lock");
         defaults=validated(defaultValues,null);
         if(defaults.size()>MAX_KEYS)throw new IllegalArgumentException("key limit");
@@ -41,6 +48,13 @@ public final class YConfigStore {
         return Collections.unmodifiableMap(copy);
     }
     public synchronized Snapshot snapshot(){return snapshot;}
+
+    /** Prevent an unloaded owner from changing the configuration of a later generation. */
+    public synchronized void retireWriter(){retired=true;}
+
+    private void requireWriter()throws IOException{
+        if(retired)throw new IOException("configuration writer retired");
+    }
     /** Refresh local view without modifying disk. Refuse rollback or same-revision conflicts. */
     public synchronized Snapshot refresh()throws IOException{
         Snapshot disk=Files.exists(file)?decode(file):new Snapshot(0,new CommonEarlyConfig(defaults));
@@ -65,6 +79,7 @@ public final class YConfigStore {
      * STALE also covers a busy writer; refresh/retry off the UI thread. External legacy writers
      * which bypass this lock still require a single authoritative writer. */
     public synchronized Result patch(long expected,Map<String,?> changes)throws IOException {
+        requireWriter();
         return withWriterLock(Result.STALE,()->{
             refresh();
             if(expected!=snapshot.revision())return Result.STALE;
@@ -81,6 +96,7 @@ public final class YConfigStore {
     /** Explicit recovery, creates a new revision instead of rolling the revision backwards. */
     public synchronized boolean restorePrevious(long expected,boolean confirmed)throws IOException{
         if(!confirmed)return false;
+        requireWriter();
         return withWriterLock(false,()->{
             // A live owner can explicitly recover from a corrupt/missing current file using its
             // last known revision, but must never overwrite a newer valid writer revision.
@@ -146,7 +162,18 @@ public final class YConfigStore {
                 if(values.put(key,value)!=null)throw new IOException("duplicate key");
             }
             if(in.read()!=-1)throw new IOException("trailing configuration");
-            Map<String,Object> next=new TreeMap<>(defaults);next.putAll(validated(values,defaults));
+            Map<String,Object> next=new TreeMap<>(defaults);
+            if(preserveOtherKeys){
+                for(var entry:validated(values,null).entrySet()){
+                    Object defaultValue=defaults.get(entry.getKey());
+                    if(defaultValue!=null&&!defaultValue.getClass().equals(entry.getValue().getClass()))
+                        throw new IOException("configuration value type changed");
+                    next.put(entry.getKey(),entry.getValue());
+                }
+                if(next.size()>MAX_KEYS)throw new IOException("configuration key limit");
+            }else{
+                next.putAll(validated(values,defaults));
+            }
             return new Snapshot(rev,new CommonEarlyConfig(next));
         }catch(IllegalArgumentException bad){throw new IOException("configuration schema mismatch",bad);}
     }

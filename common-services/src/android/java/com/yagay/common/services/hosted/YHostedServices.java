@@ -125,9 +125,22 @@ public interface YHostedServices {
         public boolean probeRootExplicitly() { return false; }
         public boolean requestShizukuExplicitly(int code) { return false; }
         public Intent settings(String capability) { throw new SecurityException("Open permission settings in the host"); }
-        public YConfigStore config(String owner, Map<String,?> schema) throws IOException {
+        private YConfigStore pluginConfig;
+        private Map<String,?> pluginSchema;
+
+        public synchronized YConfigStore config(String owner, Map<String,?> schema) throws IOException {
             checkOwner(owner);
-            return host.config(owner,schema);
+            if (!(host instanceof Implementation impl)) return host.config(owner,schema);
+            if (pluginConfig != null) {
+                if (!pluginSchema.equals(schema)) throw new IllegalArgumentException("writer schema mismatch");
+                return pluginConfig;
+            }
+            var writer=YAndroidConfig.hostedWriter(impl.app,Implementation.owner(owner),schema);
+            var schemaSnapshot=Map.copyOf(schema);
+            access.own(writer::retireWriter);
+            pluginSchema=schemaSnapshot;
+            pluginConfig=writer;
+            return writer;
         }
         public YScopedDiskCache cache(String owner,long bytes,int entries)throws IOException {
             checkOwner(owner);

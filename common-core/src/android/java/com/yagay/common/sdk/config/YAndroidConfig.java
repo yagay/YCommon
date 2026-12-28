@@ -29,6 +29,13 @@ public final class YAndroidConfig {
         WRITERS.put(key,new Owned(store,java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(defaults))));
         return store;
     }
+    /** The host retires this writer whenever the owning plugin generation stops. */
+    public static YConfigStore hostedWriter(Context context,String id,Map<String,?> defaults)throws IOException{
+        if(!Application.getProcessName().equals(context.getPackageName()))throw new SecurityException("main-process writer required");
+        if(id==null||!id.startsWith("hosted."))throw new IllegalArgumentException("hosted config ID");
+        return new YConfigStore(file(context,id),defaults,true);
+    }
+
     public static YConfigReplica replica(Context context,String id,Map<String,?> defaults,long intervalMillis,
             YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer){
         return new YConfigReplica(file(context,id),defaults,intervalMillis,apply,observer);
