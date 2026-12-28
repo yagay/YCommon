@@ -21,6 +21,7 @@ public interface YHostedServices {
                            boolean overlay,boolean notifications,boolean internet){}
     PermissionState permissions();
     default boolean notificationListenerAuthorized(){return false;}
+    default YHostedNotificationFeed notificationFeed(){throw new UnsupportedOperationException("notification feed unavailable");}
     boolean probeRootExplicitly();
     boolean requestShizukuExplicitly(int requestCode);
     Intent settings(String capability);
@@ -38,7 +39,7 @@ public interface YHostedServices {
             public AutoCloseable start(YCommon runtime){
                 var services=new Implementation(app);
                 AutoCloseable registered=runtime.services().publish(id(),YHostedServices.class,services);
-                return ()->{try{registered.close();}finally{services.events.close();}};
+                return ()->{try{registered.close();}finally{services.events.close();services.notificationFeed.close();}};
             }
         };
     }
@@ -46,6 +47,7 @@ public interface YHostedServices {
         private final Context app;
         private final PrivilegeCoordinator privileges=new PrivilegeCoordinator();
         private final YEventBus events=new YEventBus(256);
+        private final YHostedNotificationFeed notificationFeed=new YHostedNotificationFeed();
         private volatile String root="unknown";
         private record CacheSlot(long bytes,int entries,YScopedDiskCache cache){}
         private final Map<String,CacheSlot> caches=new HashMap<>();
@@ -56,6 +58,7 @@ public interface YHostedServices {
                 Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS"),
                 YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"));
         }
+        public YHostedNotificationFeed notificationFeed(){return notificationFeed;}
         public boolean notificationListenerAuthorized(){
             var manager=app.getSystemService(android.app.NotificationManager.class);
             return manager!=null&&manager.isNotificationListenerAccessGranted(new ComponentName(app,YHostedNotificationService.class));

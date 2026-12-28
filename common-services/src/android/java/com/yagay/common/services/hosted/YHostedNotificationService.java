@@ -11,8 +11,12 @@ public final class YHostedNotificationService extends NotificationListenerServic
     private void emit(StatusBarNotification sbn,String code){
         if(sbn==null)return;
         String pkg=sbn.getPackageName();
-        if(pkg==null||!pkg.matches("[A-Za-z0-9_.-]{1,80}"))return;
-        try{YCommonAndroid.get().services().require(YHostedServices.class).events().publish(pkg,"notification",code);}
+        if(pkg==null)return;
+        try{
+            var service=YCommonAndroid.get().services().require(YHostedServices.class);
+            if(pkg.matches("[A-Za-z0-9_.-]{1,80}"))service.events().publish(pkg,"notification",code);
+            if(service.notificationListenerAuthorized())service.notificationFeed().dispatch(sbn,code);
+        }
         catch(RuntimeException|LinkageError ignored){}
     }
 }

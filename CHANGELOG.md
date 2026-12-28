@@ -1,3 +1,7 @@
+## 1.0.0-rc.12
+
+- Add opt-in local notification feed to the single host listener service. Content is not logged or included in public event metadata; secret and removed notifications stay redacted.
+
 ## 1.0.0-rc.11
 
 - Move reusable YTaskManager system, GPU and network UID collectors to Common device telemetry. Root access is explicit and routed through CommonRootCommand; missing UID metrics are not synthesized.
