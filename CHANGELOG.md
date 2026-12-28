@@ -2,6 +2,11 @@
 
 - 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。
 
+# 1.0.0-rc.3 — hosted plugin integration
+
+- Trusted signed single-DEX bundle verification and explicit hosted lifecycle.
+- Optional API 102 host observation and scope gateway. Full dynamic Hook mutation and safe startup recovery remain pending.
+
 # 1.0.0-rc.2 — 运行时稳定性审计
 
 - 任务 journal 跨进程独占 writer lease；关闭后等待仍在执行的 worker 退出才释放。
