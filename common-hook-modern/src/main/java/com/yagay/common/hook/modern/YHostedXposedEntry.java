@@ -11,11 +11,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONArray;
 
 /** Registered only through the consumer's one APK entry. No attachFramework or dynamic Xposed calls.
- * V1 observes opt-in no-arg methods only; new registrations require target process restart. */
+ * Verified hosted target entries and legacy observation rules; new registrations require target process restart. */
 public abstract class YHostedXposedEntry extends XposedModule {
     private String process;
     private SharedPreferences remote;
     private YModernHooks hooks;
+    private YHostedTargetRuntime targets;
     private final Map<Method,Set<String>> installed=new HashMap<>();
     @Override public void onModuleLoaded(ModuleLoadedParam param){
         process=param.getProcessName();
@@ -23,7 +24,8 @@ public abstract class YHostedXposedEntry extends XposedModule {
             if(getApiVersion()<102)return;
             remote=getRemotePreferences(YHostedHookService.GROUP);
             hooks=new YModernHooks(this,"hosted",3,e->log(Log.WARN,"YCommon.Hosted","hook callback error"));
-        }catch(RuntimeException|LinkageError e){remote=null;hooks=null;}
+            targets=new YHostedTargetRuntime(this,remote,hooks,process,message->log(Log.INFO,"YCommon.Hosted",message));
+        }catch(RuntimeException|LinkageError e){remote=null;hooks=null;targets=null;}
         log(Log.INFO,"YCommon.Hosted","host entry ready; remote="+(remote!=null));
     }
     private record Record(String id,YHostedHookRule rule){}
@@ -47,6 +49,7 @@ public abstract class YHostedXposedEntry extends XposedModule {
     }
     @Override public synchronized void onPackageReady(PackageReadyParam param){
         if(hooks==null)return;
+        if(targets!=null)targets.attach(param.getPackageName(),param.getClassLoader());
         for(Record record:snapshot()){
             var r=record.rule();
             if(!r.targetPackage().equals(param.getPackageName()))continue;
@@ -64,6 +67,9 @@ public abstract class YHostedXposedEntry extends XposedModule {
                 log(Log.INFO,"YCommon.Hosted","registered "+record.id()+" "+r.targetPackage());
             }catch(Exception|LinkageError e){log(Log.WARN,"YCommon.Hosted","observation registration failed "+record.id());}
         }
+    }
+    @Override public synchronized void onSystemServerStarting(SystemServerStartingParam param){
+        if(targets!=null)targets.attach("android",param.getClassLoader());
     }
     @Override public boolean onHotReloading(HotReloadingParam param){return false;}
 }

@@ -1,3 +1,7 @@
+## 1.0.0-rc.7
+
+- Add Common-hosted verified target-process DEX loading and framework-neutral target entry and hook contracts, using the single API 102 owner and bounded remote settings. New entries require process restart; disabling or changing generation bypasses prior callbacks. No on-device verification yet.
+
 ## 1.0.0-rc.6
 
 - Shared dashboard/navigation, appearance bridge, native hosted components, plugin page container and status/search/empty states. Compose and native views reuse common-ui palette/density.

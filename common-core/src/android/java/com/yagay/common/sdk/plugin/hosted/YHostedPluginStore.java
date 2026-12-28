@@ -192,6 +192,19 @@ public final class YHostedPluginStore {
         running.forEach((id,r)->out.put(id,r.rules()));
         return Collections.unmodifiableMap(out);
     }
+    /** Export only active, verified immutable generations through the host's framework service. */
+    public synchronized List<YHostedTargetPayload> targetPayloads() {
+        List<YHostedTargetPayload> out=new ArrayList<>();
+        for(var e:running.entrySet()){
+            List<YHostedTargetSpec> targets=new ArrayList<>(e.getValue().plugin().targetHooks());
+            if(targets.isEmpty())continue;
+            try{
+                byte[] dex=Files.readAllBytes(e.getValue().dex().toPath());
+                out.add(new YHostedTargetPayload(e.getKey(),dex,targets));
+            }catch(IOException error){throw new IllegalStateException("active payload unavailable",error);}
+        }
+        return Collections.unmodifiableList(out);
+    }
     /** Call on UI main thread; caller must dispose the view before stop/update. */
     public synchronized View createPage(String id, Context themedContext) {
         Running r=running.get(id);

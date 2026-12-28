@@ -10,5 +10,6 @@ import com.yagay.common.sdk.YCommon;
 public interface YHostedPlugin {
     AutoCloseable start(Context application, YCommon common) throws Exception;
     View createPage(Context themedContext);
+    default java.util.List<YHostedTargetSpec> targetHooks(){return java.util.Collections.emptyList();}
     default java.util.List<YHostedHookRule> hookRules(){return java.util.Collections.emptyList();}
 }
