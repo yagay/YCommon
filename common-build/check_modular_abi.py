@@ -57,7 +57,9 @@ def surface(aar):
                             raise ValueError(f"Missing descriptor: {name}")
                         pending = stripped[:-1]
                     elif stripped.startswith("descriptor:") and pending is not None:
-                        members.append(stripped.split(":", 1)[1].strip() + " " + pending)
+                        method = pending.split("(", 1)[0].rsplit(" ", 1)[-1]
+                        if not re.search(r"access\$.*\$lambda\$\d+$", method):
+                            members.append(stripped.split(":", 1)[1].strip() + " " + pending)
                         pending = None
                 if pending is not None:
                     raise ValueError(f"Missing descriptor: {name}")

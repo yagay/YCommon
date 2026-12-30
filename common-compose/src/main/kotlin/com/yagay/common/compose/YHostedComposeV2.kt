@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -107,6 +108,8 @@ fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: 
         items.forEach { item ->
             FilterChip(selected = item.id == selectedId, onClick = { onSelect(item) }, label = {
                 Text(if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}", maxLines = 1)
+            }, leadingIcon = {
+                YIcon(item.icon, Modifier.size(18.dp), if (item.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             })
         }
     }
@@ -133,9 +136,11 @@ fun YHostedNavigationShell(
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier.padding(4.dp).clickable { onSelect(item) }
                             ) {
+                                val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(item.title.take(1), style = MaterialTheme.typography.titleMedium)
-                                    Text(item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    YIcon(item.icon, Modifier.size(24.dp), tint)
+                                    Text(item.title, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
+                                    if (item.badge.isNotBlank()) Text(item.badge, style = MaterialTheme.typography.labelSmall, color = tint)
                                 }
                             }
                         }
@@ -150,12 +155,14 @@ fun YHostedNavigationShell(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         items.forEach { item ->
                             val active = item.id == selectedId
+                            val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             Column(
                                 Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(item.title.take(1), color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                YIcon(item.icon, Modifier.size(24.dp), tint)
+                                Text(item.title, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
+                                if (item.badge.isNotBlank()) Text(item.badge, style = MaterialTheme.typography.labelSmall, color = tint)
                             }
                         }
                     }
