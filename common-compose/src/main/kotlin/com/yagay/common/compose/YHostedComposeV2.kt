@@ -120,7 +120,7 @@ fun YHostedNavigationShell(
     onSelect: (YHostedNavItem) -> Unit,
     content: @Composable (String?) -> Unit
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 720.dp
         if (wide) {
             Row(Modifier.fillMaxSize()) {
@@ -1102,7 +1102,7 @@ fun YHostedFormSchemaPreview(schema: YHostedFormSchema, modifier: Modifier = Mod
 @Composable
 fun YHostedPageStack(currentRoute: String, modifier: Modifier = Modifier, content: @Composable (String) -> Unit) {
     val holder = rememberSaveableStateHolder()
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         holder.SaveableStateProvider(currentRoute) { content(currentRoute) }
     }
 }

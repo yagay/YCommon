@@ -1,5 +1,6 @@
 package com.yagay.common.compose
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -129,5 +130,5 @@ fun YSafeScreen(
     modifier: Modifier = Modifier,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
 ) {
-    androidx.compose.foundation.layout.Box(modifier.fillMaxSize().safeDrawingPadding(), content = content)
+    androidx.compose.foundation.layout.Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(), content = content)
 }

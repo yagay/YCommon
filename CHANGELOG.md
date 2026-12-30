@@ -8,7 +8,7 @@
 - `YHostedServices.events()` 改为要求显式 `host_events` 能力，避免无事件权限的插件误用宿主事件总线。
 - 版本与 ABI 基线升级到 `1.0.0-rc.16` / `common-build/abi-v1-rc16`。
 - 安全与正确性修复：滑块初始进度按步长计算；移除无效的媒体选中方法；WebView 多标签监听动态转发；应用图标异步加载校验 View tag；无障碍节点访问与事件发布改为宿主 manifest 显式 opt-in 并补充截图能力；WebView 默认禁止混合内容、JS 桥默认关闭、外链 scheme 仅由监听器显式处理；MediaProjection 注册回调、捕获 SecurityException 并提供 Android 14+ 前台服务启动重载；下载队列支持取消阻塞读、能力门控、TSV 持久化和临时文件清理；ZIP 改为 SAF 流式写出并处理 append 回退；设备网络优先使用 NetworkCapabilities.getTransportInfo。
-- UI/Compose 对等优化：新增 24 个 10 语言 `yc_hosted_*` 文案并替换原生/Compose 硬编码；Compose 富网格改为 LazyVerticalGrid，JSON 树支持真实折叠，文件浏览器支持搜索/多选/操作，schema 表单支持 DATE/TIME/COLOR，图表显示标签，logcat 单次过滤；原生 logcat/JSON 树/证据/差异/下载行/BottomSheet/按键捕获与图片缓存（磁盘配额、淘汰、按视图采样）修复；Web 浏览器增加标签切换/关闭条、可配置搜索 URL 与标题状态。
+- UI/Compose 对等优化：修复 Compose `YHostedScaffold` / `YSafeScreen` / `YHostedNavigationShell` / `YHostedPageStack` 未绘制 `MaterialTheme.background` 导致深色主题透出宿主浅色窗口背景的问题；新增 24 个 10 语言 `yc_hosted_*` 文案并替换原生/Compose 硬编码；Compose 富网格改为 LazyVerticalGrid，JSON 树支持真实折叠，文件浏览器支持搜索/多选/操作，schema 表单支持 DATE/TIME/COLOR，图表显示标签，logcat 单次过滤；原生 logcat/JSON 树/证据/差异/下载行/BottomSheet/按键捕获与图片缓存（磁盘配额、淘汰、按视图采样）修复；Web 浏览器增加标签切换/关闭条、可配置搜索 URL 与标题状态。
 - 构建与测试：统一 Compose 插件版本声明与 Compose BOM，新增 .gitattributes；插件能力变更统一重启；补充传输队列、WebView 配置测试与 Windows symlink 跳过保护；文档补充 capability 矩阵、WebView 安全默认值、MediaProjection 前台服务与 Profile 隔离限制。
 
 # 1.0.0-rc.15
