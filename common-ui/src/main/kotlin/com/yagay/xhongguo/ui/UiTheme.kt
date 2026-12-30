@@ -252,4 +252,9 @@ internal class CommonPageSummary(private val theme: UiTheme, value: String) : Te
         val nextInset = theme.dp(if (inside) theme.metrics.horizontalInset else 4)
         setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)
     }
+
+    fun setHostedCard(inside: Boolean) {
+        val inset = theme.dp(if (inside) 0 else 4)
+        setPaddingRelative(inset, paddingTop, inset, paddingBottom)
+    }
 }

@@ -22,7 +22,28 @@ class YHostedViews(context: Context) {
         val p = theme.dp(theme.pagePadding)
         setPadding(p, p, p, p)
     }
-    fun card(parent: LinearLayout): LinearLayout = components.card(parent)
+    /** Padded card for hosted pages whose children are raw labels, switches, pickers and buttons. */
+    fun card(parent: LinearLayout): LinearLayout = object : LinearLayout(theme.context) {
+        override fun onViewAdded(child: View) {
+            super.onViewAdded(child)
+            if (child is com.yagay.xhongguo.ui.CommonPageSummary) child.setHostedCard(true)
+            val lp = child.layoutParams as? LinearLayout.LayoutParams ?: return
+            if (childCount > 1 && lp.topMargin == 0) {
+                lp.topMargin = theme.dp(if (child is com.yagay.xhongguo.ui.CommonPageSummary) 4 else 8)
+            }
+        }
+        override fun onViewRemoved(child: View) {
+            super.onViewRemoved(child)
+            if (child is com.yagay.xhongguo.ui.CommonPageSummary) child.setHostedCard(false)
+        }
+    }.apply {
+        orientation = LinearLayout.VERTICAL
+        theme.applyCardSurface(this)
+        val h = theme.dp(theme.metrics.horizontalInset)
+        val v = theme.dp(if (theme.compact) 10 else 12)
+        setPadding(h, v, h, v)
+        parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = theme.dp(theme.cardGap) })
+    }
     fun section(parent: LinearLayout, title: String): LinearLayout {
         if (title.isNotBlank()) parent.addView(theme.sectionTitle(title))
         return card(parent)
