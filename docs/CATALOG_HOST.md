@@ -1,6 +1,20 @@
-# Common catalog host 0.1.30
-Uses Xhongguo-style category pages, CommonGroupRenderer/scroll anchors, continuous cards and SettingsSectionRenderer, CommonSearchResults, CommonSettingsExplanation, CommonSettingsEditors, favorites and CommonSettingsTransactions. Host retains keys and validations. Existing catalog views persist across navigation. Legacy group API retained. Async save serializes writes and commits changed keys only; host calls flushDraft when leaving.
+# Common catalog presentation (Compose)
 
-### Shared card notes
+rc.17 removes the native `CommonCatalogHost` / dashboard View implementation. The reusable,
+View-free pieces remain in `common-ui` and are consumed by Compose screens in `common-compose`:
 
-Use `UiTheme.pageSummary(text)` as a direct child of `CommonUiComponents.card(parent)` to align it with the card's action rows. Only the first child, if it is a summary, gets 6 dp of top padding. Font size, line spacing and bottom padding are unchanged. Notes outside a shared card keep their original spacing, and explicit padding overrides take precedence on their respective axes.
+- `CommonCategories` — canonical category titles, icons, sections and `validate(routes, expected)`.
+- `CommonCatalogPresentation` — checkbox eligibility, detail text composition and stable icon aliases.
+- `CatalogStateHolder` — committed/draft values, dirty state and edit revision.
+- `CatalogSearchEngine` / `CatalogSearchIndex` — query matching over lightweight text entries.
+- `SettingsPosition`, `SettingsTools`, `CommonSettingsTransactions`, `CommonSettingSchema`,
+  `CommonSettingsPolicy`, `CommonSettingsStore` — route ordering, matching, transactions and storage.
+
+Hosts own keys, defaults, validations, persistence and feature state. Compose screens should use
+`YPage`, `YSection`, `YCard`, `YActionRow`, `YSettingSwitch`, `YSettingAction`, `YSearchField`,
+`YAppearanceSettings` and the hosted components from `docs/HOSTED-UI.md`; the shared theme,
+spacing tokens (`YCommonUiTokens`) and appearance (`YCommonAppearance`) keep cards and rows aligned.
+
+The old `UiTheme.pageSummary` / `CommonUiComponents.card` native alignment contract was removed with
+the native View UI. Compose card content uses `YCommonUiTokens.CardPaddingH` / `CardPaddingV` and
+`Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)` for consistent spacing.

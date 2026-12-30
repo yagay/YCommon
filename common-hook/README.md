@@ -66,7 +66,7 @@ The opt-in `com.yagay.hook.log.YLogEngine` is JVM-only; no LSPosed, root, Shizuk
 
 ### Shared diagnostic screen / ZIP
 
-In the UI artifact, call `CommonDiagnosticPanel.show(theme, engine::snapshot, engine::clearHistory, exportCallback)`. It includes report selection, severity filter, text search, refresh and confirmed clear. The callback launches `CommonDiagnosticPanel.createExportIntent()`; on user-selected content URI, call `CommonDiagnosticPanel.writeExport(context, uri, engine::snapshot)` on a worker and report success/failure. This uses the existing ReportZip implementation. The UI AAR remains independent of the hook AAR via functional ports. Existing host settings and UI remain unchanged.
+In the UI artifact, Compose screens render snapshots with `YCommonDiagnosticPanelContent(snapshot, onExport = ...)`. The callback launches `CommonDiagnosticExport.createExportIntent()`; on user-selected content URI, call `CommonDiagnosticExport.writeExport(context, uri, engine::snapshot)` on a worker and report success/failure. This uses the existing ReportZip implementation. The UI AAR remains independent of the hook AAR via functional ports. The old native `CommonDiagnosticPanel.show(...)` dialog was removed in rc.17; hosts build their filter/clear/export UI with common-compose components.
 
 The generic library cannot automatically instrument arbitrary HTTP clients, root/shizuku operations, or arbitrary background tasks: project adapters supply operation IDs/results. No global logcat scraping or sensitive payload capture. Textual redaction is defense in depth, not an anonymization guarantee.
 

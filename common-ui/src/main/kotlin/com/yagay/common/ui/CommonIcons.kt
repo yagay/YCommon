@@ -1,21 +1,10 @@
 package com.yagay.common.ui
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
-import android.graphics.drawable.Drawable
-import androidx.core.graphics.PathParser
 
-/** Shared 24-unit, 1.8-stroke glyph source for navigation, rows and buttons. */
+/** Shared 24-unit, 1.8-stroke glyph source for Compose icons and notification resources. */
 object CommonIcons {
-    private val data=mapOf(
+    private val data = mapOf(
         "home" to "M3,11 L12,3 L21,11 M5,10 V21 H10 V15 H14 V21 H19 V10",
         "tune" to "M4,7 H20 M4,12 H20 M4,17 H20 M9,4 V10 M15,9 V15 M10,14 V20",
         "status" to "M3,12 H7 L10,5 L14,19 L17,12 H21",
@@ -77,49 +66,15 @@ object CommonIcons {
         "external-link" to "M13,4 H20 V11 M20,4 L10,14 M10,4 H4 V20 H20 V14",
         "help" to "M21,12 A9,9 0 1,1 3,12 A9,9 0 1,1 21,12 M9,9 Q9,6 12,6 Q16,6 15,10 Q12,12 12,14 M12,17 V17.2"
     )
-    private val paths by lazy { data.mapValues { (_,value)->requireNotNull(PathParser.createPathFromPathData(value)) } }
-    @JvmStatic fun ids():Set<String> = data.keys
-    @JvmStatic fun supports(name:String):Boolean = data.containsKey(CommonCatalogPresentation.icon(name))
-    private fun path(name:String):Path=paths[CommonCatalogPresentation.icon(name)]?:paths.getValue("help")
-    @JvmStatic fun drawable(name:String,tint:Int=Color.BLACK):Drawable {
-        if(!supports(name))android.util.Log.w("YCommonIcons","Unknown icon: "+name.take(64))
-        return Glyph(path(name),tint)
-    }
+
+    @JvmStatic fun ids(): Set<String> = data.keys
+    @JvmStatic fun supports(name: String): Boolean = data.containsKey(CommonCatalogPresentation.icon(name))
+    @JvmStatic fun pathData(name: String): String? = data[CommonCatalogPresentation.icon(name)]
+    @JvmStatic fun resolvedPath(name: String): String = pathData(name) ?: data.getValue("help")
+
     /** Resources are needed only for system notifications; source/AAR consumers use merged resource names. */
-    @JvmStatic fun notificationIcon(context:Context,name:String,fallback:Int):Int {
-        val id=context.resources.getIdentifier(name,"drawable",context.packageName)
-        return if(id!=0)id else fallback
-    }
-    private class Glyph(private val path:Path,tint:Int):Drawable(){
-        private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{
-            color=tint;style=Paint.Style.STROKE;strokeWidth=1.8f
-            strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND
-        }
-        override fun draw(canvas:Canvas){
-            val size=minOf(bounds.width(),bounds.height()).toFloat()
-            if(size<=0f)return
-            val save=canvas.save()
-            canvas.translate(bounds.exactCenterX()-size/2,bounds.exactCenterY()-size/2)
-            canvas.scale(size/24f,size/24f);canvas.drawPath(path,paint);canvas.restoreToCount(save)
-        }
-        private var tintList:ColorStateList?=null
-        private var tintMode:PorterDuff.Mode?=PorterDuff.Mode.SRC_IN
-        private var explicitFilter:ColorFilter?=null
-        private fun applyTint(){
-            val list=tintList
-            val mode=tintMode
-            paint.colorFilter=explicitFilter ?: if(mode!=null)list?.let{PorterDuffColorFilter(it.getColorForState(state,it.defaultColor),mode)} else null
-            invalidateSelf()
-        }
-        override fun setTintList(tint:ColorStateList?){tintList=tint;applyTint()}
-        override fun setTintMode(tintMode:PorterDuff.Mode?){this.tintMode=tintMode;applyTint()}
-        override fun isStateful():Boolean=tintList?.isStateful==true||super.isStateful()
-        override fun onStateChange(state:IntArray):Boolean{applyTint();return true}
-        override fun setAlpha(alpha:Int){paint.alpha=alpha;invalidateSelf()}
-        override fun setColorFilter(filter:ColorFilter?){explicitFilter=filter;applyTint()}
-        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-        override fun getOpacity():Int=PixelFormat.TRANSLUCENT
-        override fun getIntrinsicWidth():Int=24
-        override fun getIntrinsicHeight():Int=24
+    @JvmStatic fun notificationIcon(context: Context, name: String, fallback: Int): Int {
+        val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+        return if (id != 0) id else fallback
     }
 }

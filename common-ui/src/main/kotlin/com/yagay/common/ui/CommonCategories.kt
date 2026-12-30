@@ -15,9 +15,6 @@ object CommonCategories {
     )
     @JvmStatic fun ordered():List<Category> = categories.toList()
     @JvmStatic fun get(id:String):Category = categories.firstOrNull{it.id==id} ?: error("Unknown common category: "+id)
-    @JvmStatic fun register(host:CommonCatalogHost,localId:String,id:String,summary:String){
-        val c=get(id);host.category(localId,c.title,summary,c.icon);host.categorySection(localId,c.section)
-    }
     /** Check canonical routes before rendering. The same setting is never rendered twice. */
     @JvmStatic fun validate(routes:Map<String,List<String>>,expected:Collection<String>){
         val seen=HashSet<String>()

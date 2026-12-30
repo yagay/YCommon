@@ -3,7 +3,7 @@ package com.yagay.common.hosted
 import java.util.Locale
 import java.util.function.Consumer
 
-/** Compact metric shown by [YHostedUi.metricGrid]. */
+/** Compact metric shown by Compose `YHostedMetricGrid`. */
 data class YHostedMetric @JvmOverloads constructor(
     val label: String,
     val value: String,
@@ -18,7 +18,7 @@ data class YHostedKeyValue @JvmOverloads constructor(
     val tone: YHostedTone = YHostedTone.NEUTRAL
 )
 
-/** Toolbar action for a [YHostedScaffold] or [YHostedNavigator] page. */
+/** Toolbar action for a Compose `YHostedScaffold` or hosted page. */
 data class YHostedAction @JvmOverloads constructor(
     val label: String,
     val icon: String? = null,
@@ -28,7 +28,7 @@ data class YHostedAction @JvmOverloads constructor(
 )
 
 /**
- * Row model for [YHostedList]. Use [of] to build rows in Java or Kotlin without
+ * Row model for Compose `YHostedRichList`. Use [of] to build rows in Java or Kotlin without
  * remembering every optional field.
  */
 class YHostedListItem @JvmOverloads constructor(
@@ -66,6 +66,27 @@ class YHostedListItem @JvmOverloads constructor(
         @JvmStatic fun of(title: String): Builder = Builder(title)
     }
 }
+
+/** Field definition for [YHostedFormDialog] in common-compose. */
+data class YHostedFormField @JvmOverloads constructor(
+    val key: String,
+    val label: String,
+    val initial: String = "",
+    val hint: String = "",
+    val multiline: Boolean = false,
+    val numeric: Boolean = false,
+    val secret: Boolean = false
+)
+
+/** Option model for searchable multi-pickers in common-compose. */
+data class YHostedPickerOption @JvmOverloads constructor(
+    val id: String,
+    val label: String,
+    val summary: String = "",
+    val group: String = "",
+    val locked: Boolean = false,
+    val history: Boolean = false
+)
 
 /** Small formatting helpers shared by hosted data views. */
 object YHostedFormat {

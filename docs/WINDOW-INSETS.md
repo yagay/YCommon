@@ -34,8 +34,9 @@ custom child handling, `bind(root, false)` passes the original insets; avoid app
 Use `unbind(root)` before replacing the listener. For custom icon contrast use
 `YWindowInsets.appearance(window, darkSurface)` after decor attachment.
 The API deliberately does not mutate an arbitrary Activity, ActionBar, dialog, floating window or Hook
-target. Existing screens already handling insets should keep that owner. The legacy CommonSystemBars
-dashboard retains its specialized navigation backdrop and root geometry.
+target. Existing screens already handling insets should keep that owner. The legacy native
+`CommonSystemBars` dashboard helper was removed in rc.17; Compose pages use `YCommonAppTheme`
+for system-bar icon appearance and the host Activity / `YSafeScreen` for content insets.
 
 ## Compose
 

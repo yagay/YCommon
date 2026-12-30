@@ -2,6 +2,6 @@
 id = "hosted-sdk-contract"
 profile = "hosted-full"
 [sdk]
-version = "1.0.0-rc.16"
+version = "1.0.0-rc.17"
 [plugin]
 generateManifest = false

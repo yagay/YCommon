@@ -10,7 +10,7 @@ result=$(adb shell am instrument -w com.yagay.common.smoke/com.yagay.common.smok
 printf '%s\n' "$result"
 printf '%s\n' "$result" | grep -qx 'INSTRUMENTATION_RESULT: windowInsets=PASS'
 printf '%s\n' "$result" | grep -qx 'INSTRUMENTATION_CODE: -1'
-hosted=$(adb shell am instrument -w com.yagay.common.smoke/com.yagay.common.smoke.HostedUiInstrumentation | tr -d '\r')
-printf '%s\n' "$hosted"
-printf '%s\n' "$hosted" | grep -qx 'INSTRUMENTATION_RESULT: hostedUi=PASS'
-printf '%s\n' "$hosted" | grep -qx 'INSTRUMENTATION_CODE: -1'
+compose=$(adb shell am instrument -w com.yagay.common.smoke/com.yagay.common.smoke.ComposeUiInstrumentation | tr -d '\r')
+printf '%s\n' "$compose"
+printf '%s\n' "$compose" | grep -qx 'INSTRUMENTATION_RESULT: composeUi=PASS'
+printf '%s\n' "$compose" | grep -qx 'INSTRUMENTATION_CODE: -1'

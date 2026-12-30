@@ -1,3 +1,12 @@
+# 1.0.0-rc.17
+
+- Compose 单一 UI 栈：`common-compose` 完善主题/设计 token（`YCommonAppearance`、`YCommonUiTokens`、`YCommonTypography`、`YCommonShapes`、`LocalYCommonAppearance`）、Compose 图标渲染（`Canvas` + `PathParser` + `CommonIcons.resolvedPath`）、图片加载（`YHostedImage` + `produceState`/`Dispatchers.IO` + `YImageLoader.loadSync`）与全部页面/组件；`YCommonAppTheme` 统一持久化外观、Material 3 颜色、系统栏明暗与内容色。
+- 删除原生 View UI 与双栈对等层：`common-ui` 移除 `YHostedUi`/`YHostedViews`/`UiTheme`/`CommonUiComponents`/`CommonCatalogHost`/`CommonDashboard*`/`CommonSettings*`/`CommonSystemBars`/`SharedNavigation`/`UiDialogs`/`UiIcon`/`UiMetrics`/`UiMotion`/`CommonDiagnosticPanel` 及 `hosted/` 原生组件，移除 Material/RecyclerView 依赖；保留纯模型、外观偏好、图标路径、图片缓存、目录/设置逻辑、`CommonDiagnosticExport`、`CommonModuleNotification` 与 10 语言字符串资源。
+- `common-compose` 清理：移除所有 `AndroidView`（`YIcon`、`YHostedImage`、`YCommonCatalogHost`、`YCommonModuleUpdaterPanel`、`YCommonDiagnosticDialogLauncher`、`YEmbeddedPage`），日期/时间选择器改为 Compose 输入组件；`YCommonComposeParity.kt` 只保留纯 Compose 对话框/面板；统一 `YCommonUiTokens` 间距/尺寸/字号，`YNotice` 使用解析后的危险色。
+- `common-web` Compose 化：删除原生 `YWebBrowserView`/`YWebChromeView`/`YHostedBrowserChrome` 视图类；新增 `YWebBrowserState`/`rememberYWebBrowserState` 管理多标签与每标签 `YWebViewHost`，`YWebBrowserScreen`/`YHostedBrowserChrome` 提供 Compose 地址栏、标签条、进度与标题，仅 WebView 平台宿主使用 `AndroidView`；`YWebTab`/`YWebProfile`/`YWebProfileStore`/下载扩展迁至 `YWebBrowserModels.kt`；`common-web` 依赖 `common-compose`。
+- 测试与基线：静态检查与 compat-smoke 改为 Compose 契约，移除原生 `HostedUiInstrumentation` 与旧卡片间距检查；新增 `ComposeUiInstrumentation` 在真机/模拟器上解析全部图标路径、验证外观 token 并实际渲染 `ComposeView`；版本与 ABI 基线升级到 `1.0.0-rc.17` / `common-build/abi-v1-rc17`。
+- 其他仓库（YPlugs/YPlugins/Xhongguo）暂不修改锁文件，待 YCommon 稳定后按 Compose 组件重新接入。
+
 # 1.0.0-rc.16
 
 - Hosted UI 2.0：新增自适应导航壳/底部栏/导航栏/抽屉、Tab、双栏列表详情、页面栈；底部弹层、ActionSheet、锚点菜单、浮动面板、结果面板与可拖拽浮窗；媒体卡片网格（多列、选择模式、全选/反选/批量栏、拖拽排序、滑动操作、加载更多）；图片异步加载/内存磁盘缓存/应用图标/预览缩放/裁剪选区；日期/时间/范围、颜色、按键捕获、应用/组件选择器、可搜索分组多选、schema 驱动表单与代码编辑器；多序列折线/柱状/仪表图、按级别着色 logcat、JSON 树、证据/差异视图、权限中心；文件浏览器/下载中心/诊断中心/备份向导/更新中心/凭据编辑模板。

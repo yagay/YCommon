@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.16')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.17')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.16'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.17'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.16"
+    version = "1.0.0-rc.17"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -48,7 +48,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc16
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc17
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 
@@ -102,10 +102,18 @@ APIs are exposed through the same scoped instance returned by `YHostedServices.f
 New hosted capabilities: `clipboard`, `accessibility`, `media_projection`, `post_notifications`,
 `package_query`, `install_packages`, `network_state`, `host_events`. Hosts must declare the accessibility
 service and request the corresponding Android runtime permissions explicitly; no permission is
-requested automatically. `common-web` is an optional module for WebView hosts (multi-tab
-`YWebBrowserView`, `YWebChromeView` / `YHostedBrowserChrome`, JS bridge, user scripts, profiles,
-download listener and Compose `YWebView` / `YWebBrowserScreen`).
+requested automatically. `common-web` is an optional module for WebView hosts (Compose
+`YWebBrowserScreen` / `YHostedBrowserChrome` + `YWebBrowserState`, platform `YWebViewHost`,
+JS bridge, user scripts, profiles and download listener).
 
+
+## rc.17 Compose 单一 UI 栈
+
+- `common-compose` 成为唯一 UI 栈：`YCommonAppTheme` / `YCommonTheme`、`YCommonAppearance`、`YCommonUiTokens`、`YCommonTypography`、`YCommonShapes` 统一主题、token、尺寸/间距、图标（Compose `Canvas` + `PathParser`）、图片（`YHostedImage` + `YImageLoader.loadSync`）和全部页面/组件。
+- `common-ui` 移除原生 View UI、Material/RecyclerView 依赖和主题/图标 Drawable 实现，只保留共享模型、外观偏好、`CommonIcons` 路径数据、`YImageLoader`/`YAppIconLoader`、目录/设置纯逻辑、`CommonDiagnosticExport` 与 `CommonModuleNotification`。
+- `common-web` 移除原生 `YWebBrowserView` / `YWebChromeView` / `YHostedBrowserChrome` 视图类，改为 Compose `YWebBrowserScreen` / `YHostedBrowserChrome` + `YWebBrowserState`，仅 `YWebViewHost` 通过 `AndroidView` 挂载 WebView；`common-web` 依赖 `common-compose`。
+- 移除 `YHostedUi`、`YHostedViews`、`UiTheme`、`CommonUiComponents`、`CommonCatalogHost`、`CommonModuleUpdater`、`CommonDiagnosticPanel` 等旧原生入口；`YCommonComposeParity.kt` 只保留纯 Compose 对话框/面板，日期/时间选择器改为 Compose 实现。
+- 版本与 ABI 基线升级到 `1.0.0-rc.17` / `common-build/abi-v1-rc17`；其他接入方继续使用旧 pin，待 YCommon 稳定后按 Compose 重新接入。
 
 ## rc.16 安全默认值与宿主责任
 
@@ -130,7 +138,7 @@ download listener and Compose `YWebView` / `YWebBrowserScreen`).
 - 非 `http/https/about` 链接不会自动 `ACTION_VIEW`；仅当 `YWebViewListener.onExternalScheme(url)` 返回 true 表示宿主已自行处理，其余一律拦截。`file` 仅在允许文件访问时由 WebView 内部处理。
 - `incognito` / `clearDataOnClose` 会在关闭标签时清理缓存、Cookie、WebStorage 和表单数据；也可调用 `YWebViewHost.clearBrowsingData()` 或 `YWebProfileStore.clearData(context)`。
 - Android WebView 在同一进程共享 Cookie/WebStorage，因此 named profile 是偏好预设而非强隔离；需要强隔离时宿主应使用独立进程。
-- `YWebChromeView` 提供标签切换/关闭条，`searchUrlTemplate` 可配置地址栏搜索模板（含 `%s`）。
+- Compose `YWebBrowserScreen` / `YHostedBrowserChrome` 提供地址栏、标签切换/关闭条和进度显示，`searchUrlTemplate` 可配置地址栏搜索模板（含 `%s`）；`YWebBrowserState` 管理多标签与每个标签的 `YWebViewHost`。原生 `YWebBrowserView` / `YWebChromeView` 已在 rc.17 移除。
 
 ### 传输队列与文件
 

@@ -1,27 +1,60 @@
 #!/usr/bin/env python3
+"""Compose-only shared design system and catalog logic contract."""
 from pathlib import Path
-p=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/common/ui'
-cards=(p/'CommonDashboardCards.kt').read_text()
-host=(p/'CommonCatalogHost.kt').read_text()
-pages=(p/'CommonDashboardPages.kt').read_text()
-assert 'values.chunked(if(t.metricsStacked)1 else 2)' in cards
-assert 'state.target?.get()===group&&state.last==groups' in cards
-assert 'state.expanded=if(open)null else g.title' in cards
-assert 'if(observed)theme.success else theme.warning' in host
-assert 'UiMotion.Route.TAB' in host
-assert 'fun updateDashboardClient(' in host
-assert 'fun standardTools(' in pages
-assert 'Section("配置管理",config),\n            Section("诊断工具",diagnostic),Section("关于与支持",support),Section("进程管理",process)' in pages
-print('Common dashboard layout and state contract checks passed')
 
-assert 'fun home(' in pages and 'fun statusDevice(' in pages and 'fun statusClient(' in pages
-assert 'CommonDashboardPages.home(cards,name,version,icon,status,' in host
+root = Path(__file__).resolve().parent.parent
+ui = root / "common-ui/src/main/kotlin/com/yagay/common"
+compose = root / "common-compose/src/main/kotlin/com/yagay/common/compose"
 
-# Shared cards should align only their direct page summaries and leave normal labels alone.
-components=(p/'CommonUiComponents.kt').read_text()
-theme=(p/'UiTheme.kt').read_text()
-assert 'fun pageSummary(value:String): TextView = CommonPageSummary(this, value)' in theme, 'Page notes do not participate in shared card spacing'
-assert 'if (child is CommonPageSummary)' in components
-assert 'child.setLeadingInset(indexOfChild(child) == 0)' in components
-assert 'setPaddingRelative(nextInset, paddingTop, nextInset, paddingBottom)' in theme
-assert 'setPaddingRelative(paddingStart, nextTop, paddingEnd, paddingBottom)' in theme
+tokens = (ui / "YCommonUiTokens.kt").read_text(encoding="utf-8")
+for name in (
+    "PagePadding", "CompactPagePadding", "CardPaddingH", "CardPaddingV", "CardGap",
+    "CompactCardGap", "SectionGap", "TouchTarget", "RowHeight", "CardRadius",
+    "ControlRadius", "PageTitleSize", "TitleSize", "BodySize", "CaptionSize",
+    "ButtonTextSize", "TabTextSize", "InputTextSize",
+):
+    assert f"const val {name} =" in tokens, f"YCommonUiTokens missing {name}"
+
+appearance = (ui / "YCommonAppearance.kt").read_text(encoding="utf-8")
+for symbol in ("data class YCommonAppearance", "fun from(", "darkOverride", "accentSoft", "controlOutline", "paletteId"):
+    assert symbol in appearance, f"YCommonAppearance missing {symbol}"
+
+theme = (compose / "YCommonThemeTokens.kt").read_text(encoding="utf-8")
+for symbol in ("LocalYCommonAppearance", "toYCommonColorScheme", "YCommonTypography", "YCommonShapes", "YCommonUiTokens"):
+    assert symbol in theme, f"YCommonThemeTokens missing {symbol}"
+
+pages = (compose / "YCommonPages.kt").read_text(encoding="utf-8")
+for symbol in ("YCommonAppTheme", "YAppearancePreferences.appearance", "LocalYCommonAppearance", "YCommonUiTokens", "YIcon"):
+    assert symbol in pages, f"YCommonPages missing {symbol}"
+
+common_ui = (compose / "YCommonUi.kt").read_text(encoding="utf-8")
+assert "YCommonAppearance.from" in common_ui and "YCommonTypography" in common_ui and "YCommonShapes" in common_ui
+assert "YCommonUiTokens" in common_ui
+
+parity = (compose / "YCommonComposeParity.kt").read_text(encoding="utf-8")
+assert "YCommonUiTokens" in parity and "YAppearanceSettings(" in parity and "yCommonAppearance()" in parity
+
+for path in sorted(compose.glob("YHostedCompose*.kt")):
+    source = path.read_text(encoding="utf-8")
+    assert "YCommonUiTokens" in source, f"{path.name} does not use shared tokens"
+
+# Pure catalog presentation/state helpers remain in common-ui without any View dependency.
+categories = (ui / "ui/CommonCategories.kt").read_text(encoding="utf-8")
+for symbol in ("fun ordered(", "fun get(", "fun validate("):
+    assert symbol in categories, f"CommonCategories missing {symbol}"
+assert "CommonCatalogHost" not in categories
+presentation = (ui / "ui/CommonCatalogPresentation.kt").read_text(encoding="utf-8")
+for symbol in ("fun checkbox(", "fun detail(", "fun icon("):
+    assert symbol in presentation, f"CommonCatalogPresentation missing {symbol}"
+for name in ("CatalogStateHolder.kt", "CatalogSearchEngine.kt", "CatalogSearchIndex.kt"):
+    assert (ui / "ui" / name).is_file(), f"missing catalog logic {name}"
+
+for removed in (
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonDashboardCards.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonDashboardPages.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonUiComponents.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/UiMetrics.kt",
+):
+    assert not (root / removed).exists(), f"native dashboard UI still present: {removed}"
+
+print("Compose design-system tokens and catalog logic contract passed")

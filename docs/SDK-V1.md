@@ -65,9 +65,21 @@ The 1.0.0-rc.16 candidate moves generic UI, hook and media primitives out of the
 legacy `com.yagay.xhongguo.*` packages into `com.yagay.common.ui`,
 `com.yagay.common.hook` and `com.yagay.common.media`. This is an intentional
 pre-1.0 breaking namespace cleanup with no compatibility aliases. The reviewed
-baseline is now `common-build/abi-v1-rc16`; `common-build/abi-v1-rc1` remains
-in the tree as the historical RC1 baseline. CI compares subsequent candidates
-against the rc16 baseline.
+baseline for that release was `common-build/abi-v1-rc16`; `common-build/abi-v1-rc1` remains
+in the tree as the historical RC1 baseline. RC17 supersedes rc16 with the Compose-only UI
+cleanup described below.
+
+## RC17 Compose-only UI cleanup
+
+The 1.0.0-rc.17 candidate removes the native View UI implementation and keeps
+`common-compose` as the single UI stack. `common-ui` now contains only View-free
+shared models, appearance preferences, icon path data, image caches, catalog/settings
+logic, export helpers and notifications; its Material/RecyclerView dependencies are gone.
+`common-web` moves browser chrome into Compose (`YWebBrowserScreen`/`YWebBrowserState`)
+and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed baseline is now
+`common-build/abi-v1-rc17`; `common-build/abi-v1-rc16` and `common-build/abi-v1-rc1`
+remain as history. Existing consumer repositories keep their old pins until they are
+migrated to the Compose components.
 
 PersistentTaskCoordinator now reserves its canonical private journal through a
 cooperative OS lock and in-process ownership check. Do not delete the .owner file

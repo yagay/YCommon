@@ -1,60 +1,53 @@
 #!/usr/bin/env python3
-"""Static contract for the hosted UI component layer (no Android runtime needed)."""
+"""Static contract for the Compose-only hosted UI component layer."""
 from pathlib import Path
 import re
 
 root = Path(__file__).resolve().parent.parent
 ui = root / "common-ui/src/main/kotlin/com/yagay/common/hosted"
 files = {p.name for p in ui.glob("*.kt")}
-required = {
-    "YHostedUi.kt", "YHostedTone.kt", "YHostedModels.kt", "YHostedRows.kt",
-    "YHostedList.kt", "YHostedStateHost.kt", "YHostedDataViews.kt",
-    "YHostedPager.kt", "YHostedSegmented.kt", "YHostedScaffold.kt",
-    "YHostedNavigator.kt", "YHostedFormDialog.kt",
-    "YHostedNavigation.kt", "YHostedSheets.kt", "YHostedRichGrid.kt",
-    "YHostedImages.kt", "YHostedPickers.kt", "YHostedCharts.kt",
-    "YHostedPermissionCenter.kt", "YHostedTemplates.kt", "YHostedControls.kt",
-    "YHostedV2Models.kt",
-}
-missing = required - files
-assert not missing, f"missing hosted UI files: {sorted(missing)}"
+assert files == {"YHostedModels.kt", "YHostedTone.kt", "YHostedV2Models.kt", "YHostedImages.kt"}, f"unexpected hosted files: {sorted(files)}"
 
-ui_source = (ui / "YHostedUi.kt").read_text(encoding="utf-8")
-for symbol in (
-    "fun page(", "fun card(", "fun scroll(", "fun toolbar(", "fun scaffold(",
-    "fun pager(", "fun lazyPager(", "fun segmented(", "fun navigator(",
-    "fun switchRow(", "fun actionRow(", "fun valueRow(", "fun sliderRow(", "fun choiceRow(",
-    "fun richList(", "fun stateHost(", "fun loadingView(", "fun emptyView(", "fun errorView(",
-    "fun banner(", "fun metricGrid(", "fun sparkline(", "fun logView(", "fun progressRow(",
-    "fun confirm(", "fun prompt(", "fun promptValidated(", "fun choose(", "fun multiChoose(",
-    "fun searchChoose(", "fun form(", "fun toast(",
-    "fun tabStrip(", "fun navigationShell(", "fun splitLayout(", "fun pageStack(", "fun drawer(",
-    "fun sheet(", "fun actionSheet(", "fun anchorMenu(", "fun floatingPanel(", "fun resultPanel(", "fun draggablePanel(",
-    "fun richGrid(", "fun searchBar(", "fun selectionBar(", "fun sectionedList(", "fun accordionList(",
-    "fun lineChart(", "fun barChart(", "fun gauge(", "fun logcatView(", "fun jsonTree(", "fun evidenceView(", "fun diffView(",
-    "fun imageView(", "fun previewImage(", "fun cropView(",
-    "fun permissionCenter(", "fun fileExplorer(", "fun downloadCenter(", "fun diagnosticCenter(",
-    "fun backupWizard(", "fun updateCenter(", "fun credentialsEditor(",
-    "fun datePicker(", "fun timePicker(", "fun dateRangePicker(", "fun colorPicker(", "fun captureKey(",
-    "fun appPicker(", "fun multiPicker(", "fun componentPicker(", "fun schemaForm(", "fun codeEditor(",
+for relative in (
+    "common-ui/src/main/kotlin/com/yagay/common/YHostedViews.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/CommonDiagnosticPanel.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/UiTheme.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonCatalogHost.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonSystemBars.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/SharedNavigation.kt",
+    "common-ui/src/main/kotlin/com/yagay/common/ui/CommonDashboardCards.kt",
+    "common-web/src/main/kotlin/com/yagay/common/web/YWebBrowserView.kt",
+    "common-build/compat-smoke/src/main/kotlin/com/yagay/common/smoke/HostedUiInstrumentation.kt",
 ):
-    assert symbol in ui_source, f"YHostedUi missing {symbol}"
+    assert not (root / relative).exists(), f"native View UI file still present: {relative}"
 
-for symbol in ("setItems(", "setEmptyText(", "setOnItemClick(", "setOnItemLongClick(", "class YHostedList"):
-    assert symbol in (ui / "YHostedList.kt").read_text(encoding="utf-8"), f"YHostedList missing {symbol}"
-for symbol in ("showLoading(", "showEmpty(", "showError(", "setContent(", "class YHostedStateHost", "class YHostedBanner"):
-    assert symbol in (ui / "YHostedStateHost.kt").read_text(encoding="utf-8"), f"YHostedStateHost missing {symbol}"
-for symbol in ("class YHostedPager", "fun select(", "fun setLabel("):
-    assert symbol in (ui / "YHostedPager.kt").read_text(encoding="utf-8"), f"YHostedPager missing {symbol}"
-for symbol in ("class YHostedScaffold", "fun setContent(", "fun setBusy(", "fun showBanner(", "fun clearBanner("):
-    assert symbol in (ui / "YHostedScaffold.kt").read_text(encoding="utf-8"), f"YHostedScaffold missing {symbol}"
-for symbol in ("interface YHostedBackHandler", "fun push(", "fun pop(", "fun onBackPressed("):
-    assert symbol in (ui / "YHostedNavigator.kt").read_text(encoding="utf-8"), f"YHostedNavigator missing {symbol}"
-for symbol in ("fun hexDump(", "fun humanBytes(", "fun humanDuration(", "class YHostedListItem", "object YHostedFormat"):
+ui_gradle = (root / "common-build/ui/build.gradle").read_text(encoding="utf-8")
+assert "com.google.android.material" not in ui_gradle
+assert "androidx.recyclerview" not in ui_gradle
+
+ui_source = "\n".join(p.read_text(encoding="utf-8") for p in (root / "common-ui/src/main/kotlin").rglob("*.kt"))
+for forbidden in ("android.view.View", "android.widget.", "android.app.AlertDialog", "androidx.recyclerview", "com.google.android.material"):
+    assert forbidden not in ui_source, f"native UI dependency leaked into common-ui: {forbidden}"
+
+hosted_source = "\n".join(p.read_text(encoding="utf-8") for p in ui.glob("*.kt"))
+assert not re.search(r"[\u4e00-\u9fff]", hosted_source), "hard-coded Chinese text in hosted shared sources"
+
+for symbol in ("YHostedMetric", "YHostedKeyValue", "YHostedAction", "class YHostedListItem", "YHostedFormField", "YHostedPickerOption", "object YHostedFormat", "fun hexDump(", "fun humanBytes(", "fun humanDuration("):
     assert symbol in (ui / "YHostedModels.kt").read_text(encoding="utf-8"), f"YHostedModels missing {symbol}"
-assert "class YHostedViews" in (root / "common-ui/src/main/kotlin/com/yagay/common/YHostedViews.kt").read_text(encoding="utf-8")
+for symbol in ("YHostedNavItem", "YHostedMediaItem", "YHostedSchemaField", "YHostedPermissionGroup", "YHostedChartSeries", "YHostedLogEntry", "YHostedDiffItem", "YHostedEvidenceItem", "YHostedBackupStep", "YHostedUpdateInfo"):
+    assert symbol in (ui / "YHostedV2Models.kt").read_text(encoding="utf-8"), f"YHostedV2Models missing {symbol}"
 
-# Hosted UI must use the shared 10-language resource catalogs rather than hard-coded Chinese copy.
+images = (ui / "YHostedImages.kt").read_text(encoding="utf-8")
+for symbol in ("object YImageLoader", "fun loadSync(", "fun fetchBytes(", "fun clearMemory(", "fun clearDisk(", "fun cachedCount(", "object YAppIconLoader", "fun loadBitmap("):
+    assert symbol in images, f"YHostedImages missing {symbol}"
+for symbol in ("ImageView", "YHostedImageView", "YHostedCropView", "YHostedImagePreview"):
+    assert symbol not in images, f"native image view still present: {symbol}"
+
+icons = (root / "common-ui/src/main/kotlin/com/yagay/common/ui/CommonIcons.kt").read_text(encoding="utf-8")
+for symbol in ("object CommonIcons", "fun ids(", "fun supports(", "fun pathData(", "fun resolvedPath(", "fun notificationIcon("):
+    assert symbol in icons, f"CommonIcons missing {symbol}"
+assert "PathParser" not in icons and "Drawable" not in icons
+
 res = root / "common-ui/src/main/res"
 hosted_strings = res / "values/ycommon_hosted_strings.xml"
 assert hosted_strings.is_file(), "missing hosted UI default strings"
@@ -69,11 +62,31 @@ for locale in ("b+zh+Hans", "b+zh+Hant", "ja", "ko", "de", "fr", "es", "pt", "ru
     assert path.is_file(), f"missing hosted locale {locale}"
     locale_keys = set(re.findall(r'<string name="(yc_hosted_[a-z_]+)">', path.read_text(encoding="utf-8")))
     assert locale_keys == keys, f"{path}: key mismatch"
-for path in ui.glob("*.kt"):
-    assert not re.search(r'[\u4e00-\u9fff]', path.read_text(encoding="utf-8")), f"hard-coded Chinese text in {path.name}"
 
 compose_dir = root / "common-compose/src/main/kotlin/com/yagay/common/compose"
-compose = "\n".join(p.read_text(encoding="utf-8") for p in sorted(compose_dir.glob("YHostedCompose*.kt")))
+compose_files = sorted(compose_dir.glob("*.kt"))
+compose_all = "\n".join(p.read_text(encoding="utf-8") for p in compose_files)
+assert "androidx.compose.ui.viewinterop.AndroidView" not in compose_all, "common-compose must not bridge native Views"
+assert "android.widget." not in compose_all, "common-compose must not use native widgets"
+assert "UiTheme" not in compose_all, "common-compose still references removed UiTheme"
+assert not re.search(r"\bCommonDiagnosticPanel\b", compose_all), "common-compose still references removed native diagnostic panel"
+
+theme_tokens = (compose_dir / "YCommonThemeTokens.kt").read_text(encoding="utf-8")
+for symbol in ("LocalYCommonAppearance", "fun yCommonAppearance(", "fun YCommonAppearance.toYCommonColorScheme(", "val YCommonTypography", "val YCommonShapes"):
+    assert symbol in theme_tokens, f"YCommonThemeTokens missing {symbol}"
+
+pages = (compose_dir / "YCommonPages.kt").read_text(encoding="utf-8")
+for symbol in ("fun YCommonAppTheme(", "fun YIcon(", "fun YDashboardScaffold(", "fun YPage(", "fun YSection(", "fun YActionRow(", "fun YAppearanceSettings(", "fun YHostLanguagePicker("):
+    assert symbol in pages, f"YCommonPages missing {symbol}"
+for symbol in ("LocalYCommonAppearance", "YAppearancePreferences.appearance", "YCommonUiTokens", "PathParser", "CommonIcons.resolvedPath", "Canvas", "Stroke(width = 1.8f"):
+    assert symbol in pages, f"YCommonPages missing Compose icon/theme contract: {symbol}"
+assert "YEmbeddedPage" not in pages
+
+common_ui = (compose_dir / "YCommonUi.kt").read_text(encoding="utf-8")
+for symbol in ("fun YCommonTheme(", "fun YSettingsGroup(", "fun YSettingSwitch(", "fun YSettingAction(", "fun YConfirmationDialog(", "fun YLanguagePicker(", "fun YProgress(", "fun YCard(", "fun YDashboardHero(", "fun YPageSummary(", "fun YSafeScreen("):
+    assert symbol in common_ui, f"YCommonUi missing {symbol}"
+assert "LocalContentColor provides MaterialTheme.colorScheme.onBackground" in common_ui
+
 for symbol in (
     "YHostedMetricGrid", "YHostedKeyValueRow", "YHostedBanner", "YHostedEmptyState",
     "YHostedSegmented", "YHostedLogView", "YHostedRichList",
@@ -83,9 +96,9 @@ for symbol in (
     "YHostedErrorState", "YHostedSparkline", "YHostedProgressRow",
     "YHostedConfirmDialog", "YHostedPromptDialog", "YHostedFormDialog",
 ):
-    assert f"fun {symbol}(" in compose, f"Compose parity missing {symbol}"
+    assert f"fun {symbol}(" in compose_all, f"Compose parity missing {symbol}"
 
-compose_v2 = "\n".join(p.read_text(encoding="utf-8") for p in sorted(compose_dir.glob("YHostedComposeV2.kt")))
+v2 = (compose_dir / "YHostedComposeV2.kt").read_text(encoding="utf-8")
 for symbol in (
     "YHostedNavigationShell", "YHostedSplitLayout", "YHostedActionSheet", "YHostedBottomSheet",
     "YHostedRichGrid", "YHostedSelectionBar", "YHostedSearchBar", "YHostedLineChart",
@@ -96,21 +109,41 @@ for symbol in (
     "YHostedFileExplorer", "YHostedDownloadCenter", "YHostedDiagnosticCenter",
     "YHostedBackupWizard", "YHostedUpdateCenter", "YHostedAppPickerDialog",
     "YHostedSearchableMultiPicker", "YHostedPageStack", "YHostedDrawer",
-    "YHostedResultPanel", "YHostedDraggablePanel",
+    "YHostedResultPanel", "YHostedDraggablePanel", "YHostedImage",
 ):
-    assert f"fun {symbol}(" in compose_v2, f"Compose V2 parity missing {symbol}"
+    assert f"fun {symbol}(" in v2, f"Compose V2 parity missing {symbol}"
+image_fn = v2[v2.index("fun YHostedImage("):][:1400]
+assert "produceState" in image_fn and "YImageLoader.loadSync" in image_fn and "Image(" in image_fn
+assert "ImageView" not in image_fn
 
-compose_parity = (compose_dir / "YCommonComposeParity.kt").read_text(encoding="utf-8")
+parity = (compose_dir / "YCommonComposeParity.kt").read_text(encoding="utf-8")
 for symbol in (
-    "YCommonCatalogHost", "YCommonDetailDialog", "YCommonDetailConfirmDialog",
-    "YCommonDetailChooseDialog", "YCommonDetailOrderDialog", "YCommonSettingsTextDialog",
-    "YCommonSettingsChoiceDialog", "YCommonSettingsPercentDialog", "YCommonAppearancePanel",
-    "YCommonModuleUpdaterPanel", "YCommonDiagnosticPanelContent", "YCommonBackupPanel",
+    "YCommonDetailDialog", "YCommonDetailConfirmDialog", "YCommonDetailChooseDialog",
+    "YCommonDetailOrderDialog", "YCommonSettingsTextDialog", "YCommonSettingsChoiceDialog",
+    "YCommonSettingsPercentDialog", "YCommonAppearancePanel", "YCommonDiagnosticPanelContent",
+    "YCommonBackupPanel",
 ):
-    assert f"fun {symbol}(" in compose_parity, f"Common Compose parity missing {symbol}"
+    assert f"fun {symbol}(" in parity, f"Common Compose parity missing {symbol}"
+for removed in ("fun YCommonCatalogHost(", "fun YCommonModuleUpdaterPanel(", "fun YCommonDiagnosticDialogLauncher("):
+    assert removed not in parity, f"native bridge wrapper still present: {removed}"
+assert "YAppearanceSettings(" in parity and "yCommonAppearance()" in parity
 
-assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebViewHost.kt").is_file()
-assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebBrowserView.kt").is_file()
-assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebViewCompose.kt").is_file()
+web = root / "common-web/src/main/kotlin/com/yagay/common/web"
+for name in ("YWebViewHost.kt", "YWebViewCompose.kt", "YWebBrowserModels.kt"):
+    assert (web / name).is_file(), f"missing common-web file {name}"
+web_compose = (web / "YWebViewCompose.kt").read_text(encoding="utf-8")
+for symbol in ("fun YWebView(", "class YWebBrowserState", "fun rememberYWebBrowserState(", "fun YWebBrowserScreen(", "fun YHostedBrowserChrome("):
+    assert symbol in web_compose, f"YWebViewCompose missing {symbol}"
+web_models = (web / "YWebBrowserModels.kt").read_text(encoding="utf-8")
+for symbol in ("data class YWebTab", "data class YWebProfile", "class YWebProfileStore", "fun YWebDownload.enqueue"):
+    assert symbol in web_models, f"YWebBrowserModels missing {symbol}"
+web_all = "\n".join(p.read_text(encoding="utf-8") for p in web.glob("*.kt"))
+for removed in ("UiTheme", "UiIcon", "YAppearancePreferences"):
+    assert removed not in web_all, f"common-web still references removed native UI: {removed}"
+
+compat = root / "common-build/compat-smoke"
+assert (compat / "src/main/kotlin/com/yagay/common/smoke/ComposeUiInstrumentation.kt").is_file()
+assert "ComposeUiInstrumentation" in (compat / "src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+assert "implementation project(':compose')" in (compat / "build.gradle").read_text(encoding="utf-8")
 assert (root / "docs/HOSTED-UI.md").is_file()
-print("Hosted UI component contract passed")
+print("Compose-only hosted UI component contract passed")

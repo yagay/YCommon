@@ -1,4 +1,4 @@
-# YCommon 1.0.0-rc.16
+# YCommon 1.0.0-rc.17
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
@@ -6,32 +6,36 @@
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
 
+## Compose 单一 UI 栈（rc.17）
+
+YCommon 已移除原生 View UI，统一由 `common-compose` 提供主题、token、尺寸/间距、图标、图片加载和通用组件；`common-ui` 只保留与 View 无关的共享模型、外观偏好、图标路径、图片缓存、目录/设置逻辑及导出/通知工具。`common-web` 的浏览器界面也改为 Compose + `YWebViewHost` 平台桥接。旧接入方（YPlugs、YPlugins、Xhongguo 等）继续使用各自旧 pin，待 YCommon 稳定后再按 Compose 重新接入。
+
 ## SDK 模块
 
 | 模块 | 用途 | YCommon 依赖 |
 |---|---|---|
 | common-core | 运行时、配置、多进程、手势、语言、诊断、服务、通用生命周期 | 无 |
-| common-ui | Native UI、主题、目录、设置、诊断组件 | 无 |
+| common-ui | 共享模型、外观偏好、图标路径、图片缓存、目录/设置逻辑、通知与导出（无 View UI） | 无 |
 | common-hook | Hook 共享分派、验证、修复、YDexEngine、YLogEngine | core |
 | common-hook-modern | LSPosed API 102 类型化适配 | hook |
 | common-dexkit | DexKit 2.3 类型化适配 | hook |
 | common-services | 权限协调、任务、网络、备份、缓存、文件/下载/设备/无障碍/Shizuku/OAuth/WebDAV | core |
-| common-web | WebView 宿主、标签/浏览器 chrome、JS 桥、下载监听、Profile | core、ui、services |
+| common-web | Compose 浏览器界面、WebView 平台宿主、标签状态、JS 桥、下载监听、Profile | core、ui、services、compose |
 | common-media | 播放状态与媒体通用逻辑 | core |
 | common-androidx | AndroidX DataStore、WorkManager、Room 适配 | core |
-| common-compose | Compose Material 3 UI | core + ui |
+| common-compose | Compose 单一 UI 栈：主题、token、尺寸/间距、图标、图片、页面与组件 | core + ui |
 | common-bom | 版本对齐，不自动加载库 | 无 |
 | common-gradle | 声明式接入与 Doctor 检查 | build-only |
 
 ## 新项目接入
 
 使用 CI 生成的 Maven distribution；推荐 [完整 SDK 接入指南](docs/FULL-SDK.md)、
-[1.x 架构与验证](docs/SDK-V1.md)、[Hosted UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
+[1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.16')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.17')
         implementation 'com.yagay.ycommon:common-core'
-        // 按需添加 common-services / common-ui / common-hook 等
+        // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }
 
 普通 App 不引入 Hook 或 DexKit；LSPosed 插件可选择 hook-modern profile，
@@ -45,7 +49,7 @@ Requires JDK 17, Android SDK API 37, Gradle wrapper. minSdk 29.
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc16
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc17
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
     # On clean committed source:

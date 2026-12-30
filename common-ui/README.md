@@ -1,36 +1,38 @@
-# YCommonUI
+# common-ui
 
-Common source library derived from the Xhongguo test presentation components.
-The shared module contains generic UI only. Do not add app-specific Hook code,
-settings keys, business rules or diagnostics. YDouyin compiles the sources
-directly. Xhongguo can opt in via -PuseSharedUi=true and a pinned, verified
-source overlay. The original Xhongguo implementation remains in place and
-its default build remains unchanged. No shared build needs access to a
-private repository or any secret.
+`common-ui` is the View-free shared foundation for the Compose UI stack. It contains no
+`android.view.View` / `android.widget` UI, Material Components or RecyclerView dependencies.
 
-Both apps can use the same theme, palette, metrics, icon, switch, dialog,
-card, row, toolbar and Material navigation implementation. This is a
-source library, not a published AAR. Business-specific screens and policies
-remain in the apps. Build and visual compatibility are separate requirements.
+## Shared models and data
 
-## Common core (1.2.1)
-- CommonSettingsRow and CommonDashboardCards own standard row and dashboard geometry.
-- SettingsTools and CommonExpansion own search/history, grouping, expansion and generic batch validation.
-- SettingsWriter serializes application-owned durable writes and posts acknowledgements to the main thread.
-- EvidenceLedger, EventJournal and ReportZip aggregate bounded events and serialize named report sections.
-App-specific schema, composite setting rules, backup format, storage transport, host hooks and actual effect evidence remain separate. Xhongguo retains the legacy source path; opt-in overlay delegates generic logic to the same pinned source. No claim of a complete shared settings-screen engine yet.
+- `com.yagay.common.hosted`: `YHostedTone`, `YHostedModels` (`YHostedMetric`, `YHostedKeyValue`,
+  `YHostedAction`, `YHostedListItem`, `YHostedFormField`, `YHostedPickerOption`, `YHostedFormat`),
+  `YHostedV2Models` (navigation, media grid, schema form, permissions, charts, logs, evidence,
+  file/download/backup/update models).
+- `com.yagay.common.ui`: `CommonIcons` path registry (`ids`, `supports`, `pathData`, `resolvedPath`,
+  `notificationIcon`), `UiPalette`, `CommonCatalogPresentation`, `CommonCategories`,
+  `CatalogStateHolder`, `CatalogSearchEngine`, `CatalogSearchIndex`, `CommonDetailDialogs`
+  (`Detail`/`Option` data models only).
+- `com.yagay.common`: `YCommonAppearance`, `YAppearancePreferences`, `YCommonUiTokens`,
+  `CommonDiagnosticExport`, `CommonModuleNotification`, settings/backup/diagnostic/evidence logic.
 
-## Diagnostic ZIP transport
-`ReportZip.write` retains the flat layout. `ReportZip.writeTree` supports validated relative directory entries for Xhongguo, rejects traversal and file/directory collisions before writing, and preserves report names and UTF-8 contents. Report collection, redaction and host evidence remain app-owned.
+## Appearance and icons
 
-## Shared settings presentation
-`CommonSearchField` provides consistent themed search input, change callbacks and optional IME submit handling. `PanelGeometry` centralizes height and drag math while keeping window lifecycle, inset policy, preference bounds and host behavior app-owned.
+`YCommonAppearance.from(context, prefs)` resolves theme mode, compact density, palette/custom
+accent, semantic colors and derived soft/outline colors. `YAppearancePreferences` is the single
+persisted preference owner. `CommonIcons` stores the 24-unit, 1.8-stroke SVG path data rendered by
+Compose `YIcon` via `PathParser` + `Canvas`; notification resources `yc_notice_*` remain for
+system notifications.
 
-## Shared settings editors
-CommonSettingsEditors supplies themed single-choice dialogs, percentage sliders with optional default action, and validated text/integer editors. Callers retain settings parsing, saving, dependencies and transactions. Invalid input stays open; cancel does not write.
+## Images
 
-## Settings page primitives
-CommonSettingsPage shares scrolling content, grouped favorite selection, and confirmation dialogs. BindingRefresh guards nested binding updates. The caller still owns routes, settings eligibility, persistence and feature state.
+`YImageLoader` provides pure Bitmap/disk caching (`loadSync`, `fetchBytes`, `clearMemory`,
+`clearDisk`, `cachedCount`) with memory LRU, 128 MiB/30-day disk quota, URL de-duplication and
+size sampling. `YAppIconLoader.loadBitmap` returns app icon bitmaps. Compose `YHostedImage` owns
+the async UI state; there are no ImageView/crop/preview View classes in this artifact.
 
-## Hosted page framework
-`com.yagay.common.hosted.YHostedUi` is the hosted plugin page toolkit: scaffold, lazy pager, segmented filters, switch/action/value/slider/choice rows, rich list, state host, banners, metric grid, sparkline, log view, progress row, dialogs, multi-field forms and an in-view navigator. It reuses UiTheme/CommonUiComponents and keeps persistence, permissions and business rules in the plugin. See `docs/HOSTED-UI.md`. The legacy `YHostedViews` class is a thin alias.
+## Localization and resources
+
+`common-ui` ships the 10-language `yc_hosted_*` string catalog and monochrome notification/nav
+drawables. Compose components consume the same string resources; the module no longer ships
+native dialog, settings-page, dashboard, system-bar or theme `UiTheme` implementations.
