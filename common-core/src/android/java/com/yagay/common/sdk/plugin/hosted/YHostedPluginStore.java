@@ -20,11 +20,14 @@ import java.util.*;
 /** Host-private store. Install never activates untrusted code. No target process or arbitrary path IPC. */
 public final class YHostedPluginStore {
     public static final int API=2;
+    private static final Set<String> CAPABILITIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "target_process", "notification_listener", "documents", "background_work",
+            "overlay", "root", "shizuku", "internet")));
     public record Capability(String id, String purpose, boolean required) {}
     public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid,
                              List<Capability> capabilities, int pluginApi) {
         public Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid) {
-            this(id,name,versionCode,version,entry,minAndroid,List.of(),1);
+            this(id,name,versionCode,version,entry,minAndroid,Collections.emptyList(),1);
         }
     }
     public record State(Descriptor descriptor,boolean enabled,String status) {}
@@ -102,14 +105,13 @@ public final class YHostedPluginStore {
                 var item = declared.getJSONObject(i);
                 String capability = item.getString("id");
                 String purpose = item.getString("purpose").trim();
-                if (!Set.of("target_process", "notification_listener", "documents", "background_work",
-                            "overlay", "root", "shizuku", "internet").contains(capability)
+                if (!CAPABILITIES.contains(capability)
                         || !seen.add(capability) || purpose.isEmpty() || purpose.length() > 240)
                     throw new IOException("invalid capability declaration");
                 capabilities.add(new Capability(capability, purpose, item.getBoolean("required")));
             }
         }
-        return new Descriptor(id,name,code,version,entry,min,List.copyOf(capabilities),api);
+        return new Descriptor(id,name,code,version,entry,min,Collections.unmodifiableList(capabilities),api);
     }
     private File archive(String id) {
         if(!YPluginProtocol.validId(id))throw new IllegalArgumentException("plugin id");
@@ -181,7 +183,7 @@ public final class YHostedPluginStore {
 
     public synchronized Set<String> grantedCapabilities(String id) {
         archive(id);
-        return Set.copyOf(prefs.getStringSet(grantKey(id), Collections.emptySet()));
+        return Collections.unmodifiableSet(new HashSet<>(prefs.getStringSet(grantKey(id), Collections.emptySet())));
     }
 
     public synchronized void setCapabilityGranted(String id, String capability, boolean granted) throws Exception {

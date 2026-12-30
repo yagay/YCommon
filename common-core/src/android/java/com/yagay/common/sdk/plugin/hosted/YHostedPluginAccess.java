@@ -1,6 +1,7 @@
 package com.yagay.common.sdk.plugin.hosted;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -13,7 +14,7 @@ public final class YHostedPluginAccess {
 
     YHostedPluginAccess(String pluginId, Set<String> grants) {
         this.pluginId = pluginId;
-        this.grants = Set.copyOf(grants);
+        this.grants = Collections.unmodifiableSet(new HashSet<>(grants));
     }
 
     public String pluginId() { return pluginId; }
@@ -24,7 +25,7 @@ public final class YHostedPluginAccess {
         if (!granted(capability)) throw new SecurityException("Plugin capability denied: " + capability);
     }
 
-    void update(Set<String> grants) { this.grants = Set.copyOf(grants); }
+    void update(Set<String> grants) { this.grants = Collections.unmodifiableSet(new HashSet<>(grants)); }
 
     public AutoCloseable own(AutoCloseable resource) {
         synchronized (this) {

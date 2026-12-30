@@ -13,12 +13,12 @@ public final class YHostedTargetProfiles {
     public YHostedTargetProfiles(YConfigStore store, String entry, String excluded) {
         this.store=Objects.requireNonNull(store); this.entry=entry; this.excluded=excluded;
     }
-    public static Map<String,Object> schema(){return Map.of("profiles","{}");}
+    public static Map<String,Object> schema(){return Collections.singletonMap("profiles","{}");}
     private YHostedTargetSpec spec(String process,String profile){
         String pkg=process.split(":",2)[0];
         if(pkg.equals(excluded)||pkg.equals("android")||pkg.equals("com.android.systemui"))
             throw new IllegalArgumentException("protected target");
-        return new YHostedTargetSpec(pkg,process,entry,Map.of("profile",profile));
+        return new YHostedTargetSpec(pkg,process,entry,Collections.singletonMap("profile",profile));
     }
     private Map<String,String> decode(YConfigStore.Snapshot snapshot){
         try{
@@ -36,7 +36,7 @@ public final class YHostedTargetProfiles {
     public List<YHostedTargetSpec> targets(){
         List<YHostedTargetSpec> out=new ArrayList<>();
         profiles().forEach((p,v)->out.add(spec(p,v)));
-        return List.copyOf(out);
+        return Collections.unmodifiableList(new ArrayList<>(out));
     }
     /** Empty profile removes the entry. Call from a worker. */
     public void save(String process,String profile)throws IOException{
@@ -47,7 +47,7 @@ public final class YHostedTargetProfiles {
         if(next.size()>32)throw new IllegalArgumentException("profile count");
         String raw=new JSONObject(next).toString();
         if(raw.length()>8192)throw new IllegalArgumentException("profile size");
-        if(store.patch(current.revision(),Map.of("profiles",raw))==YConfigStore.Result.STALE)
+        if(store.patch(current.revision(),Collections.singletonMap("profiles",raw))==YConfigStore.Result.STALE)
             throw new IOException("profile revision conflict");
     }
 }

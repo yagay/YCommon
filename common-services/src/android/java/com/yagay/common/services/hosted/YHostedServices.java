@@ -136,7 +136,7 @@ public interface YHostedServices {
                 return pluginConfig;
             }
             var writer=YAndroidConfig.hostedWriter(impl.app,Implementation.owner(owner),schema);
-            var schemaSnapshot=Map.copyOf(schema);
+            var schemaSnapshot=Collections.unmodifiableMap(new LinkedHashMap<>(schema));
             access.own(writer::retireWriter);
             pluginSchema=schemaSnapshot;
             pluginConfig=writer;

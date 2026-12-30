@@ -1,13 +1,17 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
+export PYTHONUTF8=1
 python3 tests/check_domain.py
 python3 tests/check-hosted-ui.py
 python3 tests/check-android-runtime.py
 python3 tests/check-abi-guard.py
 python3 tests/check-consumer-tracking.py
 OUT=$(mktemp -d)
+CP_SEP=:
+if command -v cygpath >/dev/null 2>&1; then OUT=$(cygpath -m "$OUT"); CP_SEP=';'; fi
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
+CP="$OUT/core$CP_SEP$OUT"
 find common-hook/src/main/java common-core/src/main/java/com/yagay/hook -name '*.java' -print > "$OUT/sources"
 javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java tests/CommonFeatureDiagnosticsTest.java tests/CommonSelectionPlanTest.java
 java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest
@@ -80,28 +84,28 @@ javac --release 17 -cp "$OUT" -d "$OUT" tests/YHookCoordinatorTest.java
 java -ea -cp "$OUT" YHookCoordinatorTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YIntegrationTest.java
 java -ea -cp "$OUT/core" YIntegrationTest
-javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YFullSdkTest.java
-java -ea -cp "$OUT/core:$OUT" YFullSdkTest
+javac --release 17 -cp "$CP" -d "$OUT/core" tests/YFullSdkTest.java
+java -ea -cp "$CP" YFullSdkTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YManagementTest.java
 java -ea -cp "$OUT/core" YManagementTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YMultiProcessTest.java
 java -ea -cp "$OUT/core" YMultiProcessTest
-javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YPlatformFoundationTest.java
-java -ea -cp "$OUT/core:$OUT" YPlatformFoundationTest
+javac --release 17 -cp "$CP" -d "$OUT/core" tests/YPlatformFoundationTest.java
+java -ea -cp "$CP" YPlatformFoundationTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YServiceDirectoryTest.java
 java -ea -cp "$OUT/core" YServiceDirectoryTest
 
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YInsetPolicyTest.java
 java -ea -cp "$OUT/core" YInsetPolicyTest
 
-javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YNextSdkTest.java
-java -ea -cp "$OUT/core:$OUT" YNextSdkTest
+javac --release 17 -cp "$CP" -d "$OUT/core" tests/YNextSdkTest.java
+java -ea -cp "$CP" YNextSdkTest
 
-javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YStabilitySdkTest.java
-java -ea -cp "$OUT/core:$OUT" YStabilitySdkTest
+javac --release 17 -cp "$CP" -d "$OUT/core" tests/YStabilitySdkTest.java
+java -ea -cp "$CP" YStabilitySdkTest
 
-javac --release 17 -cp "$OUT/core:$OUT" -d "$OUT/core" tests/YFinalHardeningTest.java
-java -ea -cp "$OUT/core:$OUT" YFinalHardeningTest
+javac --release 17 -cp "$CP" -d "$OUT/core" tests/YFinalHardeningTest.java
+java -ea -cp "$CP" YFinalHardeningTest
 
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedConfigGenerationTest.java
 java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YHostedConfigGenerationTest
