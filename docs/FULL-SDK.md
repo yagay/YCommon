@@ -100,7 +100,7 @@ APIs are exposed through the same scoped instance returned by `YHostedServices.f
   one-shot capture, OCR engine registry and model download/checksum/delete helpers).
 
 New hosted capabilities: `clipboard`, `accessibility`, `media_projection`, `post_notifications`,
-`package_query`, `install_packages`, `network_state`. Hosts must declare the accessibility
+`package_query`, `install_packages`, `network_state`, `host_events`. Hosts must declare the accessibility
 service and request the corresponding Android runtime permissions explicitly; no permission is
 requested automatically. `common-web` is an optional module for WebView hosts (multi-tab
 `YWebBrowserView`, `YWebChromeView` / `YHostedBrowserChrome`, JS bridge, user scripts, profiles,
@@ -115,7 +115,7 @@ download listener and Compose `YWebView` / `YWebBrowserScreen`).
 | --- | --- | --- |
 | `documents` | `openTree` / `requestTree` / `files` 需要授权；SAF 仅允许用户持久授权的 tree | 文件操作在宿主 UID 执行；新增/删除/回收站仍需用户确认 |
 | `internet` | `http`、`streamingHttp`、`webdav`、`transfers` 以及每个传输队列的 gate | 撤销后运行中的传输会中断，新请求被拒绝 |
-| `notification_listener` / `accessibility` | `events()` 至少需要二者之一；通知订阅需 `notification_listener` | 事件只含包名/类型等元数据，不含通知正文 |
+| `host_events` | `events()` 需要显式授权 `host_events`；通知订阅仍需 `notification_listener` | 事件只含包名/类型等元数据，不含通知正文；插件通过自有事件总线桥接宿主事件 |
 | `accessibility` | 节点/动作/手势/截图还需宿主显式开启节点访问 | 宿主 manifest 需声明 `com.yagay.common.hosted.ACCESSIBILITY_NODE_ACCESS=true`；如需事件发布再声明 `com.yagay.common.hosted.ACCESSIBILITY_EVENTS=true`；服务 XML 需 `canTakeScreenshot` |
 | `media_projection` | `YHostedMediaTools.captureScreen` 使用宿主授权结果 | Android 14+ 必须由宿主先启动 `mediaProjection` 类型前台服务，使用带 `Runnable startForegroundService` 的重载；回调自动注册/注销 |
 | `clipboard` | `readClipboard` / `writeClipboard` | Android 10+ 后台读取受系统限制 |

@@ -4,7 +4,8 @@
 - Compose 对等层：补齐 Hosted UI 2.0 组件与 CommonCatalogHost、DetailDialogs、SettingsEditors、Appearance、ModuleUpdater、DiagnosticPanel、Backup 等模块 UI 的 Compose 入口。
 - 平台服务：SAF 读写/复制/移动/哈希/十六进制预览/搜索/回收站/ZIP；支持 Range 续传、暂停/继续/取消/重试的下载传输队列；应用/进程/剪贴板/网络/通知/安装服务；无障碍节点/动作/手势/截图桥；Shizuku 反射执行；OAuth PKCE/Device Flow；WebDAV 客户端；MediaProjection 截屏与 OCR 引擎抽象。
 - 新增可选模块 `common-web`：多标签 WebView 宿主、浏览器 chrome、Cookie/Profile、用户脚本、阅读模式、文件选择/权限/下载监听与 Compose WebView 包装。
-- Hosted capability 扩展：`clipboard`、`accessibility`、`media_projection`、`post_notifications`、`package_query`、`install_packages`、`network_state`。
+- Hosted capability 扩展：`clipboard`、`accessibility`、`media_projection`、`post_notifications`、`package_query`、`install_packages`、`network_state`、`host_events`。
+- `YHostedServices.events()` 改为要求显式 `host_events` 能力，避免无事件权限的插件误用宿主事件总线。
 - 版本与 ABI 基线升级到 `1.0.0-rc.16` / `common-build/abi-v1-rc16`。
 - 安全与正确性修复：滑块初始进度按步长计算；移除无效的媒体选中方法；WebView 多标签监听动态转发；应用图标异步加载校验 View tag；无障碍节点访问与事件发布改为宿主 manifest 显式 opt-in 并补充截图能力；WebView 默认禁止混合内容、JS 桥默认关闭、外链 scheme 仅由监听器显式处理；MediaProjection 注册回调、捕获 SecurityException 并提供 Android 14+ 前台服务启动重载；下载队列支持取消阻塞读、能力门控、TSV 持久化和临时文件清理；ZIP 改为 SAF 流式写出并处理 append 回退；设备网络优先使用 NetworkCapabilities.getTransportInfo。
 - UI/Compose 对等优化：新增 24 个 10 语言 `yc_hosted_*` 文案并替换原生/Compose 硬编码；Compose 富网格改为 LazyVerticalGrid，JSON 树支持真实折叠，文件浏览器支持搜索/多选/操作，schema 表单支持 DATE/TIME/COLOR，图表显示标签，logcat 单次过滤；原生 logcat/JSON 树/证据/差异/下载行/BottomSheet/按键捕获与图片缓存（磁盘配额、淘汰、按视图采样）修复；Web 浏览器增加标签切换/关闭条、可配置搜索 URL 与标题状态。

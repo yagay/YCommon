@@ -191,7 +191,7 @@ public interface YHostedServices {
         }
         public PrivilegeCoordinator privilege() { throw new SecurityException("Use an authorized host operation"); }
         public YEventBus events() {
-            if (!access.granted("notification_listener") && !access.granted("accessibility"))
+            if (!access.granted("host_events"))
                 throw new SecurityException("Plugin event access denied");
             return host.events();
         }

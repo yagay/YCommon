@@ -24,7 +24,7 @@ public final class YHostedPluginStore {
             "target_process", "notification_listener", "documents", "background_work",
             "overlay", "root", "shizuku", "internet", "clipboard", "accessibility",
             "media_projection", "post_notifications", "package_query", "install_packages",
-            "network_state")));
+            "network_state", "host_events")));
     public record Capability(String id, String purpose, boolean required) {}
     public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid,
                              List<Capability> capabilities, int pluginApi) {
