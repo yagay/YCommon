@@ -44,6 +44,40 @@ class YHostedViews(context: Context) {
         setPadding(h, v, h, v)
         parent.addView(this, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = theme.dp(theme.cardGap) })
     }
+    /** Multi-page hosted surface: a horizontal page selector plus one visible page at a time.
+     * Each page is a complete hosted page view (usually ui.scroll(page) or a page with ui.body list). */
+    fun paged(labels: List<String>, pages: List<View>): LinearLayout {
+        require(labels.isNotEmpty() && labels.size == pages.size) { "labels/pages mismatch" }
+        val root = LinearLayout(theme.context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(theme.page)
+        }
+        val pad = theme.dp(theme.pagePadding)
+        val strip = theme.row()
+        val tabs = HorizontalScrollView(theme.context).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(pad, theme.dp(8), pad, theme.dp(2))
+            addView(strip, ViewGroup.LayoutParams(-2, -2))
+        }
+        val body = FrameLayout(theme.context)
+        pages.forEach { page ->
+            page.visibility = View.GONE
+            body.addView(page, FrameLayout.LayoutParams(-1, -1))
+        }
+        fun select(index: Int) {
+            pages.forEachIndexed { i, page -> page.visibility = if (i == index) View.VISIBLE else View.GONE }
+            strip.removeAllViews()
+            labels.forEachIndexed { i, label ->
+                strip.addView(theme.segment(label, i == index) { if (i != index) select(i) },
+                    LinearLayout.LayoutParams(-2, -2).apply { marginEnd = theme.dp(6) })
+            }
+        }
+        select(0)
+        root.addView(tabs, LinearLayout.LayoutParams(-1, -2))
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
     fun section(parent: LinearLayout, title: String): LinearLayout {
         if (title.isNotBlank()) parent.addView(theme.sectionTitle(title))
         return card(parent)
