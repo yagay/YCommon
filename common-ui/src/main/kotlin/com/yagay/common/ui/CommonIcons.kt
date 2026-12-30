@@ -20,6 +20,7 @@ object CommonIcons {
         "user" to "M16,7 A4,4 0 1,1 8,7 A4,4 0 1,1 16,7 M4,21 V19 Q4,14 12,14 Q20,14 20,19 V21",
         "search" to "M17,10.5 A6.5,6.5 0 1,1 4,10.5 A6.5,6.5 0 1,1 17,10.5 M15.2,15.2 L21,21",
         "close" to "M5,5 L19,19 M19,5 L5,19",
+        "check" to "M5,12 L10,17 L19,7",
         "chevron-down" to "M5,9 L12,16 L19,9",
         "chevron-up" to "M5,15 L12,8 L19,15",
         "chevron-right" to "M9,5 L16,12 L9,19",

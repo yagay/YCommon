@@ -61,4 +61,10 @@
     <string name="yc_all">Alle</string>
     <string name="yc_none">Keine</string>
     <string name="yc_event_peers">Erlaubte Ereignisempfänger</string>
+    <string name="yc_desktop_icon">Startbildschirm-Symbol</string>
+    <string name="yc_show_desktop_icon">Startbildschirm-Symbol anzeigen</string>
+    <string name="yc_hide_desktop_icon">Startbildschirm-Symbol ausblenden</string>
+    <string name="yc_confirm_show_desktop_icon">Startbildschirm-Symbol für %1$s anzeigen?</string>
+    <string name="yc_confirm_hide_desktop_icon">Startbildschirm-Symbol für %1$s ausblenden?</string>
+    <string name="yc_desktop_icon_failed">Startbildschirm-Symbol konnte nicht geändert werden</string>
 </resources>

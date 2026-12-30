@@ -13,16 +13,36 @@
   `notificationIcon`), `UiPalette`, `CommonCatalogPresentation`, `CommonCategories`,
   `CatalogStateHolder`, `CatalogSearchEngine`, `CatalogSearchIndex`, `CommonDetailDialogs`
   (`Detail`/`Option` data models only).
-- `com.yagay.common`: `YCommonAppearance`, `YAppearancePreferences`, `YCommonUiTokens`,
-  `CommonDiagnosticExport`, `CommonModuleNotification`, settings/backup/diagnostic/evidence logic.
+- `com.yagay.common`: `YCommonAppearance`, `YAppearancePreferences` (including JSON export/import
+  and layout/font/density prefs), `YCommonUiTokens`, `CommonDiagnosticExport`,
+  `CommonModuleNotification`, `YCommonModuleUpdater` (View-free release manifest/verification/
+  download/installer controller), `YCommonModuleEntry` (notification/launcher entry controller),
+  `YCommonPanelKeys` / `YCommonPanelPreferences`, `com.yagay.common.settings.YCommonSettingsCatalog`
+  (`YSettingDescriptor` / `YSettingsCatalog`), backup/diagnostic/evidence/settings logic.
 
 ## Appearance and icons
 
-`YCommonAppearance.from(context, prefs)` resolves theme mode, compact density, palette/custom
-accent, semantic colors and derived soft/outline colors. `YAppearancePreferences` is the single
-persisted preference owner. `CommonIcons` stores the 24-unit, 1.8-stroke SVG path data rendered by
-Compose `YIcon` via `PathParser` + `Canvas`; notification resources `yc_notice_*` remain for
-system notifications.
+`YCommonAppearance.from(context, prefs)` resolves theme mode, three density levels (compact/
+standard/comfortable), palette/custom accent, semantic colors, font scale and nine layout
+dimensions (`pagePadding`, `cardGap`, `cardPaddingH/V`, `rowHeight`, `buttonHeight`, `iconSize`,
+`cardRadius`, `controlRadius`) with clamping. `YAppearancePreferences` is the single persisted
+preference owner and supports validation-safe `exportJson`/`importJson`. `CommonIcons` stores the
+24-unit, 1.8-stroke SVG path data rendered by Compose `YIcon` via `PathParser` + `Canvas`;
+notification resources `yc_notice_*` remain for system notifications.
+
+## Module entry and updater
+
+`YCommonModuleUpdater` validates public GitHub release manifests (package/channel/version/tag/
+size/SHA-256/signer), validates repository/asset names through `CommonReleaseValidation`, checks
+at most every six hours automatically with the timestamp persisted in `ycommon_module_updater`,
+downloads to `cache/module-update/`, verifies the APK with `CommonReleaseValidation.verifyArchive`,
+and hands the verified APK to the system installer through the host's
+`${applicationId}.update_files` FileProvider. Failures are exposed as stable
+`YCommonUpdateError` codes; action failures are reported in `State.actionError` without replacing
+the current phase. `YCommonModuleEntry` manages the optional notification quick entry
+(settings/toggle/restart), permission forwarding with a pending-request guard, observable
+listener notifications and launcher-alias visibility without View classes or dialogs; Compose
+screens in `common-compose` own confirmation and feedback UI.
 
 ## Images
 

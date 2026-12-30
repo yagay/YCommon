@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yagay.common.YAppearancePreferences
@@ -27,6 +28,65 @@ import com.yagay.common.YCommonUiTokens
 
 /** Resolved appearance shared by all Compose pages inside [YCommonAppTheme]. */
 val LocalYCommonAppearance = compositionLocalOf<YCommonAppearance?> { null }
+
+/** Runtime dimensions resolved from the current appearance; components should prefer this over constants. */
+data class YCommonMetrics(
+    val pagePadding: Int,
+    val cardGap: Int,
+    val cardPaddingH: Int,
+    val cardPaddingV: Int,
+    val rowHeight: Int,
+    val buttonHeight: Int,
+    val iconSize: Int,
+    val cardRadius: Int,
+    val controlRadius: Int,
+    val fontScalePercent: Int,
+    val densityLevel: Int
+)
+
+val LocalYCommonMetrics = compositionLocalOf<YCommonMetrics?> { null }
+
+fun YCommonAppearance.metrics(): YCommonMetrics = YCommonMetrics(
+    pagePadding = pagePadding,
+    cardGap = cardGap,
+    cardPaddingH = cardPaddingH,
+    cardPaddingV = cardPaddingV,
+    rowHeight = rowHeight,
+    buttonHeight = buttonHeight,
+    iconSize = iconSize,
+    cardRadius = cardRadius,
+    controlRadius = controlRadius,
+    fontScalePercent = fontScalePercent,
+    densityLevel = densityLevel
+)
+
+val YCommonMetrics.labelGap: Int
+    get() = if (densityLevel == YCommonAppearance.DENSITY_COMPACT) 3 else YCommonUiTokens.LabelGap
+
+val YCommonMetrics.controlGap: Int
+    get() = if (densityLevel == YCommonAppearance.DENSITY_COMPACT) 6 else YCommonUiTokens.ControlGap
+
+val YCommonMetrics.sectionGap: Int
+    get() = cardGap + 4
+
+val YCommonMetrics.sectionBottom: Int
+    get() = (cardGap / 2).coerceAtLeast(2)
+
+val YCommonMetrics.rowVertical: Int
+    get() = if (densityLevel == YCommonAppearance.DENSITY_COMPACT) YCommonUiTokens.CompactRowVertical else YCommonUiTokens.RowVertical
+
+val YCommonMetrics.smallIconSize: Int
+    get() = (iconSize * 3 / 4).coerceAtLeast(12)
+
+val YCommonMetrics.chipHeight: Int
+    get() = if (densityLevel == YCommonAppearance.DENSITY_COMPACT) 32 else YCommonUiTokens.ChipHeight
+
+val YCommonMetrics.touchTarget: Int
+    get() = maxOf(YCommonUiTokens.TouchTarget, rowHeight)
+
+@Composable
+fun yCommonMetrics(): YCommonMetrics =
+    LocalYCommonMetrics.current ?: yCommonAppearance().metrics()
 
 @Composable
 fun yCommonAppearance(): YCommonAppearance {
@@ -97,6 +157,42 @@ val YCommonTypography = Typography(
     labelSmall = TextStyle(fontSize = YCommonUiTokens.CaptionSize.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
 )
 
+private fun TextStyle.scaled(scale: Float): TextStyle = copy(
+    fontSize = if (fontSize == TextUnit.Unspecified) fontSize else fontSize * scale,
+    lineHeight = if (lineHeight == TextUnit.Unspecified) lineHeight else lineHeight * scale
+)
+
+fun YCommonAppearance.scaledTypography(): Typography {
+    val scale = fontScalePercent.coerceIn(YCommonAppearance.MIN_FONT_SCALE, YCommonAppearance.MAX_FONT_SCALE) / 100f
+    if (scale == 1f) return YCommonTypography
+    val base = YCommonTypography
+    return Typography(
+        displayLarge = base.displayLarge.scaled(scale),
+        displayMedium = base.displayMedium.scaled(scale),
+        displaySmall = base.displaySmall.scaled(scale),
+        headlineLarge = base.headlineLarge.scaled(scale),
+        headlineMedium = base.headlineMedium.scaled(scale),
+        headlineSmall = base.headlineSmall.scaled(scale),
+        titleLarge = base.titleLarge.scaled(scale),
+        titleMedium = base.titleMedium.scaled(scale),
+        titleSmall = base.titleSmall.scaled(scale),
+        bodyLarge = base.bodyLarge.scaled(scale),
+        bodyMedium = base.bodyMedium.scaled(scale),
+        bodySmall = base.bodySmall.scaled(scale),
+        labelLarge = base.labelLarge.scaled(scale),
+        labelMedium = base.labelMedium.scaled(scale),
+        labelSmall = base.labelSmall.scaled(scale)
+    )
+}
+
+fun YCommonAppearance.toYCommonShapes(): Shapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(controlRadius.dp),
+    medium = RoundedCornerShape(controlRadius.dp),
+    large = RoundedCornerShape(cardRadius.dp),
+    extraLarge = RoundedCornerShape((cardRadius + 8).dp)
+)
+
 val YCommonShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(YCommonUiTokens.ControlRadius.dp),
@@ -107,11 +203,50 @@ val YCommonShapes = Shapes(
 
 /** Standard page padding for compact vs regular density. */
 @Composable
-fun yCommonPagePadding(): Int = if (yCommonAppearance().compact) YCommonUiTokens.CompactPagePadding else YCommonUiTokens.PagePadding
+fun yCommonPagePadding(): Int = yCommonMetrics().pagePadding
 
 /** Standard vertical gap between cards/sections. */
 @Composable
-fun yCommonCardGap(): Int = if (yCommonAppearance().compact) YCommonUiTokens.CompactCardGap else YCommonUiTokens.CardGap
+fun yCommonCardGap(): Int = yCommonMetrics().cardGap
+
+@Composable
+fun yCommonCardPaddingH(): Int = yCommonMetrics().cardPaddingH
+
+@Composable
+fun yCommonCardPaddingV(): Int = yCommonMetrics().cardPaddingV
+
+@Composable
+fun yCommonLabelGap(): Int = yCommonMetrics().labelGap
+
+@Composable
+fun yCommonControlGap(): Int = yCommonMetrics().controlGap
+
+@Composable
+fun yCommonSectionGap(): Int = yCommonMetrics().sectionGap
+
+@Composable
+fun yCommonSectionBottom(): Int = yCommonMetrics().sectionBottom
+
+@Composable
+fun yCommonRowVertical(): Int = yCommonMetrics().rowVertical
+
+@Composable
+fun yCommonIconSize(): Int = yCommonMetrics().iconSize
+
+@Composable
+fun yCommonSmallIconSize(): Int = yCommonMetrics().smallIconSize
+
+@Composable
+fun yCommonCardRadius(): Int = yCommonMetrics().cardRadius
+
+@Composable
+fun yCommonControlRadius(): Int = yCommonMetrics().controlRadius
+
+@Composable
+fun yCommonChipHeight(): Int = yCommonMetrics().chipHeight
+
+@Composable
+fun yCommonTouchTarget(): Int = yCommonMetrics().touchTarget
 
 /** Convenience access to the current Material typography without importing MaterialTheme everywhere. */
 @Composable

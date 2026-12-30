@@ -29,14 +29,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yagay.common.YAppearancePreferences
 import com.yagay.common.YCommonAppearance
-import com.yagay.common.YCommonUiTokens
 import com.yagay.common.core.R
 import com.yagay.common.ui.CommonIcons
 import com.yagay.common.ui.UiPalette
+import com.yagay.common.ui.R as UiR
 
 /** Shared palette, density and system bars are inherited by all hosted pages. */
 @Composable
-fun YCommonAppTheme(content: @Composable () -> Unit) {
+fun YCommonAppTheme(appearance: YCommonAppearance? = null, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val prefs = remember(context) { YAppearancePreferences.preferences(context) }
     var generation by remember { mutableIntStateOf(0) }
@@ -46,18 +46,27 @@ fun YCommonAppTheme(content: @Composable () -> Unit) {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     val configuration = LocalConfiguration.current
-    val appearance = remember(context, configuration, generation) { YAppearancePreferences.appearance(context) }
-    val colors = remember(appearance) { appearance.toYCommonColorScheme() }
+    val resolved = appearance ?: remember(context, configuration, generation) { YAppearancePreferences.appearance(context) }
+    YCommonThemeHost(resolved, content)
+}
+
+/** Applies status/navigation bar icon contrast on API 30+ and legacy flags on API 29. */
+@Composable
+internal fun YCommonSystemBarsEffect(dark: Boolean) {
     val view = LocalView.current
     SideEffect {
-        if (android.os.Build.VERSION.SDK_INT >= 30 && view.isAttachedToWindow) {
+        if (!view.isAttachedToWindow) return@SideEffect
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
             val mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            view.windowInsetsController?.setSystemBarsAppearance(if (appearance.dark) 0 else mask, mask)
+            view.windowInsetsController?.setSystemBarsAppearance(if (dark) 0 else mask, mask)
+        } else {
+            @Suppress("DEPRECATION")
+            val flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            @Suppress("DEPRECATION")
+            view.systemUiVisibility = if (dark) view.systemUiVisibility and flags.inv() else view.systemUiVisibility or flags
         }
-    }
-    CompositionLocalProvider(LocalYCommonAppearance provides appearance) {
-        MaterialTheme(colorScheme = colors, typography = YCommonTypography, shapes = YCommonShapes, content = content)
     }
 }
 
@@ -65,7 +74,7 @@ fun YCommonAppTheme(content: @Composable () -> Unit) {
 fun YIcon(name: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val pathData = remember(name) { CommonIcons.resolvedPath(name) }
     val path = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
-    Canvas(modifier.size(YCommonUiTokens.IconSize.dp).clearAndSetSemantics {}) {
+    Canvas(modifier.size(yCommonIconSize().dp).clearAndSetSemantics {}) {
         val factor = size.minDimension / 24f
         if (factor <= 0f) return@Canvas
         scale(factor, factor, pivot = Offset.Zero) {
@@ -141,13 +150,13 @@ fun YDashboardScaffold(
 }
 
 @Composable
-fun YPage(content: @Composable ColumnScope.() -> Unit) {
-    val appearance = yCommonAppearance()
-    val padding = if (appearance.compact) YCommonUiTokens.CompactPagePadding else YCommonUiTokens.PagePadding
-    val gap = if (appearance.compact) YCommonUiTokens.CompactCardGap else YCommonUiTokens.CardGap
+fun YPage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val metrics = yCommonMetrics()
+    val padding = metrics.pagePadding
+    val gap = metrics.cardGap
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = padding.dp, vertical = YCommonUiTokens.CardGap.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = padding.dp, vertical = gap.dp),
         verticalArrangement = Arrangement.spacedBy(gap.dp),
         content = content
     )
@@ -155,6 +164,7 @@ fun YPage(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun YSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val metrics = yCommonMetrics()
     Column {
         if (title.isNotBlank()) {
             Text(
@@ -162,15 +172,15 @@ fun YSection(title: String, content: @Composable ColumnScope.() -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
-                    start = YCommonUiTokens.LabelGap.dp,
-                    bottom = YCommonUiTokens.SectionBottom.dp,
-                    top = YCommonUiTokens.LabelGap.dp
+                    start = yCommonLabelGap().dp,
+                    bottom = yCommonSectionBottom().dp,
+                    top = yCommonLabelGap().dp
                 )
             )
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(YCommonUiTokens.CardRadius.dp),
+            shape = RoundedCornerShape(metrics.cardRadius.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             content = content
         )
@@ -180,6 +190,7 @@ fun YSection(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun YStatusLine(label: String, value: String, good: Boolean? = null, icon: String? = null) {
     val appearance = yCommonAppearance()
+    val metrics = yCommonMetrics()
     val tint = when (good) {
         true -> Color(appearance.success)
         false -> Color(appearance.warning)
@@ -187,14 +198,16 @@ fun YStatusLine(label: String, value: String, good: Boolean? = null, icon: Strin
     }
     ListItem(
         headlineContent = { Text(label) },
-        leadingContent = if (icon != null) ({ YIcon(icon) }) else null,
+        leadingContent = if (icon != null) ({ YIcon(icon, Modifier.size(metrics.iconSize.dp)) }) else null,
         trailingContent = { Text(value, color = tint, style = MaterialTheme.typography.labelMedium) },
+        modifier = Modifier.heightIn(min = metrics.rowHeight.dp),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }
 
 @Composable
 fun YActionRow(title: String, description: String? = null, icon: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
+    val metrics = yCommonMetrics()
     Box {
         ListItem(
             headlineContent = {
@@ -204,9 +217,9 @@ fun YActionRow(title: String, description: String? = null, icon: String? = null,
                 )
             },
             supportingContent = if (description != null) ({ Text(description) }) else null,
-            leadingContent = if (icon != null) ({ YIcon(icon) }) else null,
-            trailingContent = { YIcon("chevron-right", Modifier.size(YCommonUiTokens.SmallIconSize.dp)) },
-            modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+            leadingContent = if (icon != null) ({ YIcon(icon, Modifier.size(metrics.iconSize.dp)) }) else null,
+            trailingContent = { YIcon("chevron-right", Modifier.size(yCommonSmallIconSize().dp)) },
+            modifier = Modifier.heightIn(min = metrics.rowHeight.dp).clickable(enabled = enabled, onClick = onClick),
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
     }
@@ -215,6 +228,7 @@ fun YActionRow(title: String, description: String? = null, icon: String? = null,
 @Composable
 fun YNotice(message: String, error: Boolean = false) {
     val appearance = yCommonAppearance()
+    val metrics = yCommonMetrics()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.small,
@@ -222,7 +236,7 @@ fun YNotice(message: String, error: Boolean = false) {
     ) {
         Text(
             message,
-            modifier = Modifier.padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.CardPaddingV.dp),
+            modifier = Modifier.padding(horizontal = metrics.cardPaddingH.dp, vertical = metrics.cardPaddingV.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = if (error) Color(appearance.danger) else MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -231,14 +245,15 @@ fun YNotice(message: String, error: Boolean = false) {
 
 @Composable
 fun YEmptyState(message: String) {
+    val metrics = yCommonMetrics()
     Column(
-        Modifier.fillMaxWidth().padding(YCommonUiTokens.TouchTarget.dp / 2),
+        Modifier.fillMaxWidth().padding(metrics.pagePadding.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        YIcon("info", Modifier.size(YCommonUiTokens.IconSize.dp))
+        YIcon("info", Modifier.size(metrics.iconSize.dp))
         Text(
             message,
-            Modifier.padding(top = YCommonUiTokens.CardGap.dp),
+            Modifier.padding(top = metrics.cardGap.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -255,7 +270,13 @@ fun YSearchField(value: String, onChange: (String) -> Unit, hint: String, modifi
         shape = MaterialTheme.shapes.small,
         placeholder = { Text(hint) },
         leadingIcon = { YIcon("search") },
-        trailingIcon = if (value.isNotEmpty()) ({ IconButton(onClick = { onChange("") }) { YIcon("close") } }) else null
+        trailingIcon = if (value.isNotEmpty()) ({
+            YIconButton(
+                icon = "close",
+                contentDescription = stringResource(UiR.string.yc_hosted_clear),
+                onClick = { onChange("") }
+            )
+        }) else null
     )
 }
 
@@ -287,17 +308,82 @@ fun YAppearanceSettings(
     val appearance = yCommonAppearance()
     var dialog by rememberSaveable { mutableStateOf("") }
     var custom by rememberSaveable { mutableStateOf("%06X".format(appearance.customRgb and 0xffffff)) }
+    val densityLabels = listOf(
+        stringResource(UiR.string.yc_appearance_density_compact),
+        stringResource(UiR.string.yc_appearance_density_standard),
+        stringResource(UiR.string.yc_appearance_density_comfortable)
+    )
+    val fontScaleLabel = stringResource(UiR.string.yc_appearance_font_scale)
+    val layoutLabel = stringResource(UiR.string.yc_appearance_layout)
+    val metrics = listOf(
+        YAppearanceMetric("pagePadding", stringResource(UiR.string.yc_appearance_page_padding), appearance.pagePadding, 8..32) {
+            YAppearancePreferences.setPagePadding(context, it)
+        },
+        YAppearanceMetric("cardGap", stringResource(UiR.string.yc_appearance_card_gap), appearance.cardGap, 4..24) {
+            YAppearancePreferences.setCardGap(context, it)
+        },
+        YAppearanceMetric("cardPaddingH", stringResource(UiR.string.yc_appearance_card_padding_h), appearance.cardPaddingH, 8..28) {
+            YAppearancePreferences.setCardPadding(context, it, appearance.cardPaddingV)
+        },
+        YAppearanceMetric("cardPaddingV", stringResource(UiR.string.yc_appearance_card_padding_v), appearance.cardPaddingV, 6..24) {
+            YAppearancePreferences.setCardPadding(context, appearance.cardPaddingH, it)
+        },
+        YAppearanceMetric("rowHeight", stringResource(UiR.string.yc_appearance_row_height), appearance.rowHeight, 44..80) {
+            YAppearancePreferences.setRowHeight(context, it)
+        },
+        YAppearanceMetric("buttonHeight", stringResource(UiR.string.yc_appearance_button_height), appearance.buttonHeight, 40..72) {
+            YAppearancePreferences.setButtonHeight(context, it)
+        },
+        YAppearanceMetric("iconSize", stringResource(UiR.string.yc_appearance_icon_size), appearance.iconSize, 16..36) {
+            YAppearancePreferences.setIconSize(context, it)
+        },
+        YAppearanceMetric("cardRadius", stringResource(UiR.string.yc_appearance_card_radius), appearance.cardRadius, 0..28) {
+            YAppearancePreferences.setCardRadius(context, it)
+        },
+        YAppearanceMetric("controlRadius", stringResource(UiR.string.yc_appearance_control_radius), appearance.controlRadius, 0..24) {
+            YAppearancePreferences.setControlRadius(context, it)
+        }
+    )
     YSection(title) {
         YActionRow(themeLabel, modeLabels.getOrElse(appearance.mode) { modeLabels.firstOrNull().orEmpty() }, "theme") { dialog = "theme" }
-        YSettingSwitch(densityLabel, appearance.compact, { YAppearancePreferences.setCompact(context, it) })
-        YActionRow(paletteLabel, paletteLabels.getOrElse(appearance.paletteId) { UiPalette.choice(appearance.paletteId).name }, "palette") { dialog = "palette" }
+        YActionRow(densityLabel, densityLabels.getOrElse(appearance.densityLevel) { densityLabels[1] }, "tune") { dialog = "density" }
+        YActionRow(paletteLabel, paletteLabels.getOrElse(appearance.paletteId) { yCommonPaletteLabel(appearance.paletteId) }, "palette") { dialog = "palette" }
+        YActionRow(fontScaleLabel, "${appearance.fontScalePercent}%", "tune") { dialog = "font" }
         YActionRow(resetLabel, icon = "reset") { dialog = "reset" }
     }
+    YSection(layoutLabel) {
+        metrics.forEach { metric ->
+            YAppearanceValueRow(metric.label, "${metric.value} dp") { dialog = metric.key }
+        }
+    }
     if (dialog == "reset") {
-        YConfirmationDialog(resetLabel, resetLabel, {
+        YConfirmationDialog(resetLabel, stringResource(UiR.string.yc_appearance_reset_confirm), {
             dialog = ""
             YAppearancePreferences.reset(context)
         }, { dialog = "" })
+    }
+    if (dialog == "density") {
+        AlertDialog(
+            onDismissRequest = { dialog = "" },
+            title = { Text(densityLabel) },
+            text = {
+                Column {
+                    densityLabels.forEachIndexed { index, label ->
+                        val pick = {
+                            YAppearancePreferences.setDensityLevel(context, index)
+                            dialog = ""
+                        }
+                        ListItem(
+                            headlineContent = { Text(label) },
+                            trailingContent = { RadioButton(selected = appearance.densityLevel == index, onClick = pick) },
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = pick),
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = "" }) { Text(stringResource(R.string.yc_cancel)) } }
+        )
     }
     if (dialog == "theme" || dialog == "palette") {
         val isTheme = dialog == "theme"
@@ -314,6 +400,7 @@ fun YAppearanceSettings(
                                 YAppearancePreferences.setMode(context, i)
                                 dialog = ""
                             } else if (i == UiPalette.CUSTOM) {
+                                custom = "%06X".format(appearance.customRgb and 0xffffff)
                                 dialog = "color"
                             } else {
                                 YAppearancePreferences.setPalette(context, i)
@@ -323,12 +410,35 @@ fun YAppearanceSettings(
                         ListItem(
                             headlineContent = { Text(label) },
                             trailingContent = { RadioButton(selected = selected, onClick = pick) },
-                            modifier = Modifier.clickable(onClick = pick)
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = pick),
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                         )
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { dialog = "" }) { Text(stringResource(R.string.yc_cancel)) } }
+        )
+    }
+    if (dialog == "font") {
+        YCommonSettingsPercentDialog(
+            title = fontScaleLabel,
+            minimum = YCommonAppearance.MIN_FONT_SCALE,
+            maximum = YCommonAppearance.MAX_FONT_SCALE,
+            initial = appearance.fontScalePercent,
+            onSave = { YAppearancePreferences.setFontScale(context, it) },
+            onDismiss = { dialog = "" }
+        )
+    }
+    val metric = metrics.firstOrNull { it.key == dialog }
+    if (metric != null) {
+        YCommonSettingsPercentDialog(
+            title = metric.label,
+            minimum = metric.range.first,
+            maximum = metric.range.last,
+            initial = metric.value,
+            onSave = { metric.apply(it) },
+            onDismiss = { dialog = "" },
+            unit = "dp"
         )
     }
     if (dialog == "color") {
@@ -340,8 +450,11 @@ fun YAppearanceSettings(
                     custom,
                     { custom = it },
                     singleLine = true,
-                    label = { Text("RGB (RRGGBB)") },
-                    isError = UiPalette.parse(custom) == null
+                    label = { Text(stringResource(UiR.string.yc_palette_hex_hint)) },
+                    isError = UiPalette.parse(custom) == null,
+                    supportingText = if (UiPalette.parse(custom) == null) ({
+                        Text(stringResource(UiR.string.yc_palette_invalid))
+                    }) else null
                 )
             },
             confirmButton = {
@@ -353,6 +466,24 @@ fun YAppearanceSettings(
             dismissButton = { TextButton(onClick = { dialog = "" }) { Text(stringResource(R.string.yc_cancel)) } }
         )
     }
+}
+
+private data class YAppearanceMetric(
+    val key: String,
+    val label: String,
+    val value: Int,
+    val range: IntRange,
+    val apply: (Int) -> Unit
+)
+
+@Composable
+private fun YAppearanceValueRow(title: String, value: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        trailingContent = { Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
 }
 
 @Composable

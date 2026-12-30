@@ -53,7 +53,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.yagay.common.YCommonUiTokens
 import com.yagay.common.hosted.YHostedAction
 import com.yagay.common.hosted.YHostedFormField
 import com.yagay.common.hosted.YHostedTone
@@ -74,7 +73,7 @@ fun YHostedScaffold(
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.LabelGap.dp, vertical = YCommonUiTokens.LabelGap.dp),
+                Modifier.fillMaxWidth().padding(horizontal = yCommonLabelGap().dp, vertical = yCommonLabelGap().dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onBack != null) {
@@ -82,7 +81,7 @@ fun YHostedScaffold(
                         YIcon("chevron-right", Modifier.rotate(180f), MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                Column(Modifier.weight(1f).padding(horizontal = YCommonUiTokens.ControlGap.dp)) {
+                Column(Modifier.weight(1f).padding(horizontal = yCommonControlGap().dp)) {
                     Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
                     if (subtitle.isNotBlank()) {
                         Text(
@@ -118,7 +117,7 @@ fun YHostedScaffold(
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (banner != null) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.LabelGap.dp)) { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { banner() } }
+            Box(Modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonLabelGap().dp)) { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { banner() } }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { content() } }
     }
@@ -172,11 +171,11 @@ fun YHostedActionRow(
         modifier.fillMaxWidth()
             .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
             .alpha(if (enabled) 1f else 0.55f)
-            .padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp),
+            .padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            YIcon(icon, Modifier.padding(end = YCommonUiTokens.ControlGap.dp).size(YCommonUiTokens.IconSize.dp), hostedToneColor(tone))
+            YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(yCommonIconSize().dp), hostedToneColor(tone))
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -191,13 +190,13 @@ fun YHostedActionRow(
         if (value.isNotBlank()) {
             Text(
                 value,
-                modifier = Modifier.padding(start = YCommonUiTokens.ControlGap.dp),
+                modifier = Modifier.padding(start = yCommonControlGap().dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = hostedToneColor(tone)
             )
         }
         if (onClick != null) {
-            YIcon("chevron-right", Modifier.padding(start = YCommonUiTokens.LabelGap.dp).size(YCommonUiTokens.SmallIconSize.dp))
+            YIcon("chevron-right", Modifier.padding(start = yCommonLabelGap().dp).size(yCommonSmallIconSize().dp))
         }
     }
 }
@@ -210,7 +209,7 @@ fun YHostedValueRow(
     summary: String = "",
     tone: YHostedTone = YHostedTone.NEUTRAL
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
@@ -239,16 +238,17 @@ fun YHostedSliderRow(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     summary: String = "",
-    step: Int = 1
+    step: Int = 1,
+    unit: String = ""
 ) {
     val safeStep = step.coerceAtLeast(1)
     val start = range.first
     val end = range.last.coerceAtLeast(start + safeStep)
     val steps = (((end - start) / safeStep) - 1).coerceAtLeast(0)
-    Column(modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (summary.isNotBlank()) {
                     Text(
                         summary,
@@ -258,7 +258,7 @@ fun YHostedSliderRow(
                 }
             }
             Text(
-                value.toString(),
+                "$value$unit",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -321,11 +321,11 @@ fun YHostedChoiceDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { index, label ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(index) }.padding(vertical = YCommonUiTokens.CompactCardGap.dp),
+                        Modifier.fillMaxWidth().clickable { onSelect(index) }.padding(vertical = yCommonCardGap().dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = index == selected, onClick = { onSelect(index) })
-                        Text(label, Modifier.padding(start = YCommonUiTokens.ControlGap.dp))
+                        Text(label, Modifier.padding(start = yCommonControlGap().dp))
                     }
                 }
             }
@@ -357,7 +357,7 @@ fun YHostedMultiChoiceDialog(
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             draft = if (index in draft) draft - index else draft + index
-                        }.padding(vertical = YCommonUiTokens.LabelGap.dp),
+                        }.padding(vertical = yCommonLabelGap().dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
@@ -366,7 +366,7 @@ fun YHostedMultiChoiceDialog(
                                 draft = if (checked) draft + index else draft - index
                             }
                         )
-                        Text(label, Modifier.padding(start = YCommonUiTokens.ControlGap.dp))
+                        Text(label, Modifier.padding(start = yCommonControlGap().dp))
                     }
                 }
             }
@@ -385,14 +385,14 @@ fun YHostedMultiChoiceDialog(
 @Composable
 fun YHostedLoadingState(modifier: Modifier = Modifier, text: String = "") {
     Column(
-        modifier.padding(YCommonUiTokens.TouchTarget.dp / 2),
+        modifier.padding(yCommonTouchTarget().dp / 2),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator()
         if (text.isNotBlank()) {
             Text(
                 text,
-                modifier = Modifier.padding(top = YCommonUiTokens.CardGap.dp),
+                modifier = Modifier.padding(top = yCommonCardGap().dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -409,20 +409,20 @@ fun YHostedErrorState(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier.padding(YCommonUiTokens.TouchTarget.dp / 2),
+        modifier.padding(yCommonTouchTarget().dp / 2),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
         if (summary.isNotBlank()) {
             Text(
                 summary,
-                modifier = Modifier.padding(top = YCommonUiTokens.LabelGap.dp),
+                modifier = Modifier.padding(top = yCommonLabelGap().dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (retryLabel != null && onRetry != null) {
-            TextButton(onClick = onRetry, modifier = Modifier.padding(top = YCommonUiTokens.CardGap.dp)) { Text(retryLabel) }
+            TextButton(onClick = onRetry, modifier = Modifier.padding(top = yCommonCardGap().dp)) { Text(retryLabel) }
         }
     }
 }
@@ -505,7 +505,7 @@ fun YHostedProgressRow(
 ) {
     val safeMax = max.coerceAtLeast(1)
     val clamped = value.coerceIn(0, safeMax)
-    Column(modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (showPercent) {
@@ -518,7 +518,7 @@ fun YHostedProgressRow(
         }
         LinearProgressIndicator(
             progress = { clamped.toFloat() / safeMax },
-            modifier = Modifier.fillMaxWidth().padding(top = YCommonUiTokens.CompactCardGap.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = yCommonCardGap().dp)
         )
     }
 }
@@ -595,7 +595,7 @@ fun YHostedPromptDialog(
                 if (error != null) {
                     Text(
                         error.orEmpty(),
-                        modifier = Modifier.padding(top = YCommonUiTokens.LabelGap.dp),
+                        modifier = Modifier.padding(top = yCommonLabelGap().dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -644,7 +644,7 @@ fun YHostedFormDialog(
                     OutlinedTextField(
                         value = values[field.key].orEmpty(),
                         onValueChange = { values[field.key] = it; error = null },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = YCommonUiTokens.CardGap.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = yCommonCardGap().dp),
                         label = { Text(field.label) },
                         placeholder = if (field.hint.isNotBlank()) ({ Text(field.hint) }) else null,
                         singleLine = !field.multiline,

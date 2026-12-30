@@ -1,7 +1,7 @@
 package com.yagay.common.gradle;
 
 public final class ContractTest {
-    public static void main(String[] args){
+    public static void main(String[] args)throws Exception{
         var s=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook\"\n[sdk]\nversion=\"0.10.0\"\n[plugin]\ngenerateManifest=true\nentry=\"org.demo.MainActivity\"\nhosts=\"org.demo.host\"\nautoHost=true\nrepository=\"demo/project\"\n","0.10.0");
         assert s.modules().contains("hook")&&!s.modules().contains("compose");
         var xml=ManifestFragment.xml(s);
@@ -15,6 +15,14 @@ public final class ContractTest {
         var full=ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"","1.0.0-rc.4");
         assert full.modules().size()==10&&full.modules().containsAll(java.util.Set.of("core","ui","hook","hook-modern","dexkit","media","services","web","androidx","compose"));
         try{ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"\n[modules]\nmedia=false","1.0.0-rc.4");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        var launcher=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook\"\n[sdk]\nversion=\"1.0.0-rc.18\"\n[plugin]\ngenerateManifest=true\nentry=\"org.demo.MainActivity\"\nlauncherIcons=true\n","1.0.0-rc.18");
+        assert launcher.launcherIcons();
+        var launcherXml=ManifestFragment.xml(launcher);
+        assert launcherXml.contains("PLUGIN_LAUNCHER_ICONS")&&launcherXml.contains("YPluginLauncherActivity")&&launcherXml.contains("${applicationId}.PluginLauncher")&&launcherXml.contains("android.intent.category.LAUNCHER");
+        try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook\"\n[sdk]\nversion=\"1.0.0-rc.18\"\n[plugin]\nlauncherIcons=true\n","1.0.0-rc.18");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        ManifestFragment.requireNoManualLauncher("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><application><activity android:name=\".Main\"/></application></manifest>");
+        try{ManifestFragment.requireNoManualLauncher("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><application><activity android:name=\".Main\"><intent-filter><action android:name=\"android.intent.action.MAIN\"/><category android:name=\"android.intent.category.LAUNCHER\"/></intent-filter></activity></application></manifest>");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        try{ManifestFragment.requireNoManualLauncher("not xml");throw new AssertionError();}catch(java.io.IOException expected){}
         System.out.println("YCommon Gradle contract passed");
     }
 }

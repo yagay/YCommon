@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.17')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.18')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.17'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.18'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.17"
+    version = "1.0.0-rc.18"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -48,7 +48,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc17
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc18
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 
@@ -114,6 +114,14 @@ JS bridge, user scripts, profiles and download listener).
 - `common-web` 移除原生 `YWebBrowserView` / `YWebChromeView` / `YHostedBrowserChrome` 视图类，改为 Compose `YWebBrowserScreen` / `YHostedBrowserChrome` + `YWebBrowserState`，仅 `YWebViewHost` 通过 `AndroidView` 挂载 WebView；`common-web` 依赖 `common-compose`。
 - 移除 `YHostedUi`、`YHostedViews`、`UiTheme`、`CommonUiComponents`、`CommonCatalogHost`、`CommonModuleUpdater`、`CommonDiagnosticPanel` 等旧原生入口；`YCommonComposeParity.kt` 只保留纯 Compose 对话框/面板，日期/时间选择器改为 Compose 实现。
 - 版本与 ABI 基线升级到 `1.0.0-rc.17` / `common-build/abi-v1-rc17`；其他接入方继续使用旧 pin，待 YCommon 稳定后按 Compose 重新接入。
+
+## rc.18 Compose 对等完善
+
+- `common-ui` 新增无 View 控制器：`YCommonModuleUpdater`（发布清单/摘要与签名校验、6 小时自动检查、下载/取消、未知来源设置与 FileProvider 安装器）、`YCommonModuleEntry`（通知快捷入口、权限转发、启停/重启确认、launcher alias）、`YCommonPanelPreferences`（面板高度/模式/遮罩/拖动策略）及 `com.yagay.common.settings.YCommonSettingsCatalog`（设置描述、搜索、分类/分节）。
+- `common-compose` 新增 `YCommonDiagnosticScreen`/`YCommonDiagnosticDialog`、`rememberYCommonModuleUpdater`/`YCommonUpdateScreen`/`YCommonUpdateDialog`、`YCommonSettingsPanel`/`YCommonPanelState`、`YCommonModuleEntryScreen`、`YCommonSettingsScreen`、`YCommonPaletteDialog`/`YCommonCustomColorDialog`、Compose 原语（pill/button/iconButton/divider/switch/choice/anchorMenu/floatingPanel/accordion）与 `YHostedNavigatorState`/`YHostedNavigator`。
+- 外观增强：`YCommonAppearance` 增加 `fontScalePercent`、三档 `densityLevel` 与 9 项布局尺寸；`YCommonTheme`/`YCommonAppTheme` 注入 `YCommonMetrics`、缩放字体和动态形状；`YAppearanceSettings` 暴露密度/字号/布局尺寸编辑；`YAppearancePreferences` 增加尺寸/字号/密度设置、`reset`、`exportJson`、`importJson`（严格校验，失败保留原偏好）。
+- 插件/受管页：`YHostedPlugin` 改为声明式 `YHostedPageSpec` + `YHostedPagePlugin` 事件，提供 `YHostedPluginCompose`；新增 `YManagedPage`/`YCapabilityProtocol`/`YCapabilityGrantPolicy`/`YCapabilityRoutePlan` 与 `YManagedPageProvider`/`YManagedPageWire`/`YManagedPageGrant`/`YManagedPageCompose`；Gradle `plugin.launcherIcons` 生成桌面图标并拒绝手动 launcher 冲突。
+- 版本与 ABI 基线：`1.0.0-rc.18` / `common-build/abi-v1-rc18`；新增 UI 与 Compose 单元测试，静态契约脚本同步到新组件。
 
 ## rc.16 安全默认值与宿主责任
 

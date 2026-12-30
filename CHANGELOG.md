@@ -1,3 +1,18 @@
+# 1.0.0-rc.18
+
+- Compose 对等完善：把 rc.17 删除的原生 View 能力补回 Compose 单栈，不恢复 `common-ui` 原生 UI：
+  - `common-compose` 新增 `YCommonDiagnosticScreen` / `YCommonDiagnosticDialog`（`YCommonDiagnosticFilter` 按来源/级别/搜索过滤，末尾 600 行 / 96 KB 上限，后台刷新、确认清理与 SAF 导出回调）。
+  - 新增 `YCommonModuleUpdater`（`common-ui`，无 View）：公开 GitHub release manifest 校验、包名/通道/版本/大小/SHA-256/安装签名校验、6 小时自动检查、下载进度/取消、未知来源设置与 FileProvider 系统安装器；Compose 侧提供 `rememberYCommonModuleUpdater`、`YCommonUpdateScreen`、`YCommonUpdateDialog`。
+  - 新增 `YCommonSettingsPanel` / `rememberYCommonPanelState` / `YCommonPanelState`：底部/居中/全高模式、30–100% 高度、拖动调整、记忆高度、遮罩、外部点击关闭与 IME 全高；纯策略在 `YCommonPanelPreferences`。
+  - 新增 `YCommonModuleEntry`（无 View 控制器）与 `YCommonModuleEntryScreen`：通知快捷入口、通知权限转发、启停确认、重启宿主、桌面图标别名显示/隐藏。
+  - 新增 Compose 原语：`YLabel`、`YSummary`、`YPill`、`YStatusPill`、`YButton`、`YSecondaryButton`、`YIconButton`、`YDivider`、`YSwitchControl`、`YChoiceField`、`YAnchorMenu`、`YCommonFloatingPanel`、`YHostedAccordion`、`YCollapsibleSection`、`YCommonPaletteDialog`/`YCommonCustomColorDialog`/`YCommonPaletteEditor`；`YHostedDraggablePanel` 支持拖动；新增 `YHostedNavigatorState`/`rememberYHostedNavigatorState`/`YHostedNavigator` 路由栈。
+  - `YCommonAppearance` 增加字体缩放、三档密度与 9 项布局尺寸；`YCommonTheme`/`YCommonAppTheme` 注入 `YCommonMetrics`、缩放字体与动态圆角；`YAppearanceSettings` 暴露密度/字号/布局尺寸编辑；`YAppearancePreferences` 新增尺寸/字体/密度设置、`reset`、`exportJson`、`importJson`（严格校验、失败不破坏现有偏好）；调色板名称与模式/布局文案 10 语言化。
+  - 新增设置目录模型 `YSettingsCatalog` / `YSettingDescriptor` 与 Compose 设置页 `YCommonSettingsScreen`（搜索、分类/收藏、依赖/状态/冲突、批量启停与全选/清空、保存失败重试、writeGuard、valueFormatter、choice/text/slider/action/info 行）；新增 `YCommonSettingsCatalogTest` 等测试。
+- 插件页与受管页契约：新增 Java 友好的 `YHostedPageSpec` 声明式页面模型、`YHostedPagePlugin`、`YHostedPluginCompose`（`YHostedPluginPage` / `YHostedPageSpecContent`）；新增 `YManagedPage` / `YCapabilityProtocol` / `YCapabilityGrantPolicy` / `YCapabilityRoutePlan` 与 `YManagedPageProvider` / `YManagedPageWire` / `YManagedPageGrant`、`YManagedPageCompose`（`YManagedPageContent` / `YManagedPageDialog`）；`YHostedPlugin` 删除原生 `View createPage(Context)`，改为 `pageSpec(Context)` + `onPageEvent(String, String)`；`YHostedPluginStore` 新增 `plugin(id)` / `access(id)`；Gradle 插件新增 `plugin.launcherIcons` 生成桌面图标 activity/alias 并拒绝手动 launcher 冲突；`YPluginSettingsActivity` 新增桌面图标开关。
+- 资源与本地化：`common-ui` 10 语言 `ycommon_hosted_strings.xml` 增加诊断、更新、面板、外观、模块入口、调色板与设置文案；`common-core` 10 语言 `ycommon_strings.xml` 增加桌面图标文案。
+- 审计加固：更新器改用 `YCommonUpdateError` 稳定错误码与本地化映射，新增 `State.actionError` 避免动作失败覆盖 phase，6 小时自动检查持久化，`YCommonUpdateDialog` 支持默认自动检查；设置页 `writeGuard` 改为响应式并限制批量操作仅作用于可编辑且可用项，默认显示只读原因；模块入口增加待处理权限保护、监听器与生命周期刷新，权限/不可用原因本地化；诊断过滤支持 token 边界与流式尾部选择；设置面板修正 Dialog dim 查找并应用安全区/IME padding，偏好重载按 key 过滤；PageSpec 增加 sections/rows/subtitle/options 上限、全局唯一行 ID 与空 option label 校验；插件 store 增加变更监听，声明式插件页面回调移至串行 IO worker；Compose 全量迁移到运行时 metrics，`YCommonTheme`/`YCommonAppTheme` 统一主题宿主并补 API 29 系统栏 flags；基础组件修复 fullScreen、accordion 状态、Switch/Pill/Search 无障碍；受管页弹窗去重标题；外观/面板偏好读取容错；新增对应单元测试与本地化文案。
+- 测试与基线：`tests/run-common-tests.sh` 加入受管页/能力协议/授权策略/路由计划测试，并运行 `:compose:testDebugUnitTest`；新增 UI 单元测试（面板偏好、设置目录、模块更新清单与错误码、外观导入导出、诊断过滤、导航栈、设置批量选择、metrics、权限待处理状态）；静态检查更新到新 Compose 符号与 runtime metrics 契约；版本与 ABI 基线升级到 `1.0.0-rc.18` / `common-build/abi-v1-rc18`。
+
 # 1.0.0-rc.17
 
 - Compose 单一 UI 栈：`common-compose` 完善主题/设计 token（`YCommonAppearance`、`YCommonUiTokens`、`YCommonTypography`、`YCommonShapes`、`LocalYCommonAppearance`）、Compose 图标渲染（`Canvas` + `PathParser` + `CommonIcons.resolvedPath`）、图片加载（`YHostedImage` + `produceState`/`Dispatchers.IO` + `YImageLoader.loadSync`）与全部页面/组件；`YCommonAppTheme` 统一持久化外观、Material 3 颜色、系统栏明暗与内容色。

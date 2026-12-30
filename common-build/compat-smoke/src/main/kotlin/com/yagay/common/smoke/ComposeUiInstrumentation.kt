@@ -11,8 +11,11 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -22,10 +25,17 @@ import androidx.compose.ui.unit.dp
 import com.yagay.common.YCommonAppearance
 import com.yagay.common.YCommonUiTokens
 import com.yagay.common.compose.YCommonAppTheme
+import com.yagay.common.compose.YCommonDiagnosticPanelContent
+import com.yagay.common.compose.YHostedAccordion
 import com.yagay.common.compose.YHostedBanner
+import com.yagay.common.compose.YHostedPageSpecContent
+import com.yagay.common.compose.YHostedSearchBar
 import com.yagay.common.compose.YIcon
+import com.yagay.common.compose.YSwitchControl
 import com.yagay.common.hosted.YAppIconLoader
+import com.yagay.common.hosted.YHostedAccordionSection
 import com.yagay.common.hosted.YImageLoader
+import com.yagay.common.sdk.plugin.hosted.YHostedPageSpec
 import com.yagay.common.ui.CommonIcons
 import java.io.File
 import java.io.FileOutputStream
@@ -37,11 +47,39 @@ class ComposeSmokeActivity : ComponentActivity() {
             setContent {
                 YCommonAppTheme {
                     Surface(color = MaterialTheme.colorScheme.background) {
-                        Column {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
                             YIcon("home", Modifier.size(48.dp))
                             YIcon("status", Modifier.size(48.dp))
                             YIcon("unknown-icon", Modifier.size(48.dp))
+                            YIcon("check", Modifier.size(24.dp))
                             YHostedBanner("Compose smoke", modifier = Modifier.size(240.dp, 48.dp))
+                            YHostedSearchBar(
+                                query = "",
+                                onQueryChange = {},
+                                sortOptions = listOf("name"),
+                                selectedSort = "name"
+                            )
+                            YSwitchControl(text = "Smoke switch", checked = true, onCheckedChange = {})
+                            YHostedAccordion(
+                                sections = listOf(
+                                    YHostedAccordionSection(id = "smoke", title = "Section", expanded = true)
+                                )
+                            )
+                            Box(Modifier.size(320.dp, 160.dp)) {
+                                YCommonDiagnosticPanelContent(
+                                    snapshot = mapOf("timeline.txt" to "level=INFO smoke")
+                                )
+                            }
+                            Box(Modifier.size(320.dp, 240.dp)) {
+                                YHostedPageSpecContent(
+                                    spec = YHostedPageSpec.builder("Smoke page")
+                                        .section("General") { section ->
+                                            section.action("refresh", "Refresh", "Reload", true)
+                                            section.switchRow("enabled", "Enabled", true)
+                                        }
+                                        .build()
+                                )
+                            }
                         }
                     }
                 }

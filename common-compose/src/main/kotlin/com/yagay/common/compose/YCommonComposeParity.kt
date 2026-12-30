@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,8 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.yagay.common.YCommonUiTokens
+import com.yagay.common.core.R as CoreR
 import com.yagay.common.ui.CommonDetailDialogs
 import com.yagay.common.ui.UiPalette
 import com.yagay.common.ui.R as UiR
@@ -52,20 +55,20 @@ fun YCommonDetailDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (filter && groups.size > 1) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
                         androidx.compose.material3.FilterChip(selected = group.isBlank(), onClick = { group = "" }, label = { Text(stringResource(UiR.string.yc_hosted_all)) })
                         groups.forEach { name -> androidx.compose.material3.FilterChip(selected = group == name, onClick = { group = name }, label = { Text(name) }) }
                     }
                 }
                 visible.groupBy { it.group }.forEach { (name, list) ->
-                    if (name.isNotBlank()) Text(name, Modifier.padding(top = YCommonUiTokens.CardGap.dp), style = MaterialTheme.typography.labelLarge)
+                    if (name.isNotBlank()) Text(name, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.labelLarge)
                     list.forEach { entry ->
                         Surface(
                             Modifier.fillMaxWidth().padding(vertical = 3.dp),
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Column(Modifier.padding(YCommonUiTokens.CardPaddingV.dp)) {
+                            Column(Modifier.padding(yCommonCardPaddingV().dp)) {
                                 Text(entry.title, style = MaterialTheme.typography.titleSmall)
                                 if (entry.description.isNotBlank()) Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -87,7 +90,7 @@ fun YCommonDetailConfirmDialog(title: String, note: String, entries: List<Common
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (note.isNotBlank()) Text(note)
                 entries.forEach { entry ->
-                    Column(Modifier.padding(vertical = YCommonUiTokens.LabelGap.dp)) {
+                    Column(Modifier.padding(vertical = yCommonLabelGap().dp)) {
                         Text(entry.title, style = MaterialTheme.typography.titleSmall)
                         Text(entry.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -123,7 +126,7 @@ fun YCommonDetailChooseDialog(
                 )
                 Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
                     options.filter { query.isBlank() || it.label.contains(query, true) || it.id.contains(query, true) }.forEach { option ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = YCommonUiTokens.LabelGap.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(option.label, Modifier.weight(1f), color = if (option.locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                             if (option.locked) Text(stringResource(UiR.string.yc_hosted_locked), style = MaterialTheme.typography.labelSmall)
                             Checkbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
@@ -164,20 +167,30 @@ fun YCommonDetailOrderDialog(
                 order.value.forEachIndexed { index, id ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(labels[id] ?: id, Modifier.weight(1f))
-                        TextButton(onClick = {
-                            if (index > 0) {
-                                val next = order.value.toMutableList()
-                                java.util.Collections.swap(next, index, index - 1)
-                                order.value = next
+                        YIconButton(
+                            icon = "chevron-up",
+                            contentDescription = stringResource(UiR.string.yc_hosted_move_up),
+                            enabled = index > 0,
+                            onClick = {
+                                if (index > 0) {
+                                    val next = order.value.toMutableList()
+                                    java.util.Collections.swap(next, index, index - 1)
+                                    order.value = next
+                                }
                             }
-                        }, enabled = index > 0) { Text("↑") }
-                        TextButton(onClick = {
-                            if (index < order.value.lastIndex) {
-                                val next = order.value.toMutableList()
-                                java.util.Collections.swap(next, index, index + 1)
-                                order.value = next
+                        )
+                        YIconButton(
+                            icon = "chevron-down",
+                            contentDescription = stringResource(UiR.string.yc_hosted_move_down),
+                            enabled = index < order.value.lastIndex,
+                            onClick = {
+                                if (index < order.value.lastIndex) {
+                                    val next = order.value.toMutableList()
+                                    java.util.Collections.swap(next, index, index + 1)
+                                    order.value = next
+                                }
                             }
-                        }, enabled = index < order.value.lastIndex) { Text("↓") }
+                        )
                     }
                 }
             }
@@ -225,12 +238,19 @@ fun YCommonSettingsChoiceDialog(title: String, labels: List<String>, selected: I
             Column {
                 labels.forEachIndexed { index, label ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(index); onDismiss() }
-                            .padding(vertical = YCommonUiTokens.CardGap.dp),
+                        Modifier.fillMaxWidth()
+                            .selectable(
+                                selected = index == selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(index); onDismiss() }
+                            )
+                            .padding(vertical = yCommonCardGap().dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(label, Modifier.weight(1f))
-                        if (index == selected) Text("✓", color = MaterialTheme.colorScheme.primary)
+                        if (index == selected) {
+                            YIcon("check", Modifier.size(yCommonIconSize().dp), MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
@@ -240,18 +260,28 @@ fun YCommonSettingsChoiceDialog(title: String, labels: List<String>, selected: I
 }
 
 @Composable
-fun YCommonSettingsPercentDialog(title: String, minimum: Int, maximum: Int, initial: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
-    var value by remember { mutableStateOf(initial.coerceIn(minimum, maximum)) }
+fun YCommonSettingsPercentDialog(
+    title: String,
+    minimum: Int,
+    maximum: Int,
+    initial: Int,
+    onSave: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    unit: String = "%"
+) {
+    val low = minOf(minimum, maximum)
+    val high = maxOf(minimum, maximum)
+    var value by remember(low, high, initial) { mutableStateOf(initial.coerceIn(low, high)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column {
-                Text("$value%")
+                Text("$value$unit")
                 androidx.compose.material3.Slider(
                     value = value.toFloat(),
-                    onValueChange = { value = it.toInt().coerceIn(minimum, maximum) },
-                    valueRange = minimum.toFloat()..maximum.toFloat()
+                    onValueChange = { value = it.toInt().coerceIn(low, high) },
+                    valueRange = low.toFloat()..high.toFloat()
                 )
             }
         },
@@ -264,24 +294,31 @@ fun YCommonSettingsPercentDialog(title: String, minimum: Int, maximum: Int, init
 fun YCommonAppearancePanel(
     modifier: Modifier = Modifier,
     onChanged: () -> Unit = {},
-    themeLabel: String = "主题模式",
-    densityLabel: String = "紧凑密度",
-    paletteLabel: String = "强调色",
-    resetLabel: String = "恢复默认",
-    modeLabels: List<String> = listOf("跟随系统", "浅色", "深色", "纯黑"),
-    paletteLabels: List<String> = UiPalette.choices.map { it.name }
+    themeLabel: String? = null,
+    densityLabel: String? = null,
+    paletteLabel: String? = null,
+    resetLabel: String? = null,
+    modeLabels: List<String>? = null,
+    paletteLabels: List<String>? = null
 ) {
     val appearance = yCommonAppearance()
-    LaunchedEffect(appearance.mode, appearance.compact, appearance.paletteId, appearance.customRgb) { onChanged() }
+    LaunchedEffect(appearance) { onChanged() }
+    val resolvedModes = modeLabels ?: listOf(
+        stringResource(CoreR.string.yc_system),
+        stringResource(UiR.string.yc_appearance_mode_light),
+        stringResource(UiR.string.yc_appearance_mode_dark),
+        stringResource(UiR.string.yc_appearance_mode_black)
+    )
+    val resolvedPalettes = paletteLabels ?: UiPalette.choices.map { yCommonPaletteLabel(it.id) }
     Column(modifier.fillMaxWidth()) {
         YAppearanceSettings(
             title = "",
-            themeLabel = themeLabel,
-            densityLabel = densityLabel,
-            paletteLabel = paletteLabel,
-            resetLabel = resetLabel,
-            modeLabels = modeLabels,
-            paletteLabels = paletteLabels
+            themeLabel = themeLabel ?: stringResource(UiR.string.yc_appearance_theme_mode),
+            densityLabel = densityLabel ?: stringResource(UiR.string.yc_appearance_density),
+            paletteLabel = paletteLabel ?: stringResource(UiR.string.yc_appearance_palette),
+            resetLabel = resetLabel ?: stringResource(UiR.string.yc_appearance_reset),
+            modeLabels = resolvedModes,
+            paletteLabels = resolvedPalettes
         )
     }
 }
@@ -290,8 +327,8 @@ fun YCommonAppearancePanel(
 fun YCommonDiagnosticPanelContent(snapshot: Map<String, String>, modifier: Modifier = Modifier, onExport: (() -> Unit)? = null) {
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(YCommonUiTokens.CardPaddingH.dp),
-        verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)
+            .padding(yCommonCardPaddingH().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(UiR.string.yc_hosted_diagnostics), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -299,7 +336,7 @@ fun YCommonDiagnosticPanelContent(snapshot: Map<String, String>, modifier: Modif
         }
         snapshot.forEach { (key, value) ->
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingV.dp)) {
+                Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
                     Text(key, style = MaterialTheme.typography.labelLarge)
                     Text(value, style = MaterialTheme.typography.bodySmall, maxLines = 12)
                 }
@@ -311,12 +348,12 @@ fun YCommonDiagnosticPanelContent(snapshot: Map<String, String>, modifier: Modif
 @Composable
 fun YCommonBackupPanel(title: String, status: String, modifier: Modifier = Modifier, onBackup: () -> Unit = {}, onRestore: () -> Unit = {}) {
     Column(
-        modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingH.dp),
-        verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)
+        modifier.fillMaxWidth().padding(yCommonCardPaddingH().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.ControlGap.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)) {
             Button(onClick = onBackup) { Text(stringResource(UiR.string.yc_hosted_backup)) }
             TextButton(onClick = onRestore) { Text(stringResource(UiR.string.yc_hosted_restore)) }
         }

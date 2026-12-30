@@ -61,4 +61,10 @@
     <string name="yc_all">All</string>
     <string name="yc_none">None</string>
     <string name="yc_event_peers">Allowed event peers</string>
+    <string name="yc_desktop_icon">Home screen icon</string>
+    <string name="yc_show_desktop_icon">Show home screen icon</string>
+    <string name="yc_hide_desktop_icon">Hide home screen icon</string>
+    <string name="yc_confirm_show_desktop_icon">Show the home screen icon for %1$s?</string>
+    <string name="yc_confirm_hide_desktop_icon">Hide the home screen icon for %1$s?</string>
+    <string name="yc_desktop_icon_failed">Could not change the home screen icon</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -85,7 +86,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.yagay.common.YCommonUiTokens
 import com.yagay.common.hosted.YHostedAction
 import com.yagay.common.hosted.YHostedAppEntry
 import com.yagay.common.hosted.YHostedBackupStep
@@ -116,12 +116,12 @@ import kotlin.math.abs
 
 @Composable
 fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: Modifier = Modifier, onSelect: (YHostedNavItem) -> Unit) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = YCommonUiTokens.ControlGap.dp, vertical = YCommonUiTokens.LabelGap.dp), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         items.forEach { item ->
             FilterChip(selected = item.id == selectedId, onClick = { onSelect(item) }, label = {
                 Text(if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}", maxLines = 1)
             }, leadingIcon = {
-                YIcon(item.icon, Modifier.size(YCommonUiTokens.SmallIconSize.dp), if (item.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                YIcon(item.icon, Modifier.size(yCommonSmallIconSize().dp), if (item.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             })
         }
     }
@@ -140,17 +140,17 @@ fun YHostedNavigationShell(
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.width(80.dp).padding(vertical = YCommonUiTokens.RowVertical.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.width(80.dp).padding(vertical = yCommonRowVertical().dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         items.forEach { item ->
                             val active = item.id == selectedId
                             Surface(
                                 color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                                 shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier.padding(YCommonUiTokens.LabelGap.dp).clickable { onSelect(item) }
+                                modifier = Modifier.padding(yCommonLabelGap().dp).clickable { onSelect(item) }
                             ) {
                                 val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                Column(Modifier.padding(horizontal = YCommonUiTokens.CardPaddingV.dp, vertical = YCommonUiTokens.RowVertical.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    YIcon(item.icon, Modifier.size(YCommonUiTokens.IconSize.dp), tint)
+                                Column(Modifier.padding(horizontal = yCommonCardPaddingV().dp, vertical = yCommonRowVertical().dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    YIcon(item.icon, Modifier.size(yCommonIconSize().dp), tint)
                                     Text(item.title, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
                                     if (item.badge.isNotBlank()) Text(item.badge, style = MaterialTheme.typography.labelSmall, color = tint)
                                 }
@@ -169,10 +169,10 @@ fun YHostedNavigationShell(
                             val active = item.id == selectedId
                             val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             Column(
-                                Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = YCommonUiTokens.RowVertical.dp),
+                                Modifier.weight(1f).clickable { onSelect(item) }.padding(vertical = yCommonRowVertical().dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                YIcon(item.icon, Modifier.size(YCommonUiTokens.IconSize.dp), tint)
+                                YIcon(item.icon, Modifier.size(yCommonIconSize().dp), tint)
                                 Text(item.title, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1)
                                 if (item.badge.isNotBlank()) Text(item.badge, style = MaterialTheme.typography.labelSmall, color = tint)
                             }
@@ -209,12 +209,12 @@ fun YHostedSplitLayout(
 @Composable
 fun YHostedBottomSheet(title: String, onDismiss: () -> Unit, actions: List<YHostedAction> = emptyList(), content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.PagePadding.dp)) {
+        Column(Modifier.fillMaxWidth().padding(yCommonPagePadding().dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(YCommonUiTokens.CardGap.dp))
+            Spacer(Modifier.height(yCommonCardGap().dp))
             content()
             if (actions.isNotEmpty()) {
-                Spacer(Modifier.height(YCommonUiTokens.CardGap.dp))
+                Spacer(Modifier.height(yCommonCardGap().dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     actions.forEach { action ->
                         TextButton(onClick = { action.onClick.run(); onDismiss() }, enabled = action.enabled) { Text(action.label) }
@@ -267,9 +267,9 @@ fun YHostedRichGrid(
         state = gridState,
         columns = GridCells.Fixed(cols),
         modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(YCommonUiTokens.CompactCardGap.dp),
-        verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp),
-        horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(yCommonCardGap().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp),
+        horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
     ) {
         gridItemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             val selected = item.id in selectedIds
@@ -342,24 +342,30 @@ fun YHostedRichGrid(
                         }
                     })
             ) {
-                Column(Modifier.padding(YCommonUiTokens.CardGap.dp)) {
+                Column(Modifier.padding(yCommonCardGap().dp)) {
                     Box(Modifier.fillMaxWidth().height(96.dp).background(MaterialTheme.colorScheme.surface)) {
                         if (item.imageUrl.isNotBlank()) {
                             YHostedImage(item.imageUrl, Modifier.fillMaxSize())
                         } else {
                             YIcon(
                                 item.icon ?: "file",
-                                Modifier.align(Alignment.Center).size(YCommonUiTokens.IconSize.dp * 1.5f),
+                                Modifier.align(Alignment.Center).size(yCommonIconSize().dp * 1.5f),
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (selected) Text("✓", Modifier.align(Alignment.TopEnd).padding(YCommonUiTokens.LabelGap.dp), color = MaterialTheme.colorScheme.primary)
-                        if (item.badge.isNotBlank()) Text(item.badge, Modifier.align(Alignment.TopStart).padding(YCommonUiTokens.LabelGap.dp), style = MaterialTheme.typography.labelSmall, color = hostedToneColor(item.badgeTone))
+                        if (selected) {
+                            YIcon(
+                                "check",
+                                Modifier.align(Alignment.TopEnd).padding(yCommonLabelGap().dp).size(yCommonIconSize().dp),
+                                MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (item.badge.isNotBlank()) Text(item.badge, Modifier.align(Alignment.TopStart).padding(yCommonLabelGap().dp), style = MaterialTheme.typography.labelSmall, color = hostedToneColor(item.badgeTone))
                     }
-                    Text(item.title, Modifier.padding(top = YCommonUiTokens.CompactCardGap.dp), style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                    Text(item.title, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.titleSmall, maxLines = 2)
                     if (item.subtitle.isNotBlank()) Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     if (item.progress in 0..100) {
-                        LinearProgressIndicator(progress = { item.progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = YCommonUiTokens.LabelGap.dp))
+                        LinearProgressIndicator(progress = { item.progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = yCommonLabelGap().dp))
                     }
                 }
             }
@@ -376,7 +382,7 @@ fun YHostedRichGrid(
 fun YHostedSelectionBar(selectedCount: Int, total: Int, modifier: Modifier = Modifier, onSelectAll: () -> Unit = {}, onClear: () -> Unit = {}, actions: List<YHostedAction> = emptyList()) {
     if (selectedCount <= 0) return
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant) {
-        Row(Modifier.padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.CompactCardGap.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonCardGap().dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${stringResource(UiR.string.yc_hosted_selected)} $selectedCount/$total", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             TextButton(onClick = onSelectAll) { Text(stringResource(UiR.string.yc_hosted_all)) }
             TextButton(onClick = onClear) { Text(stringResource(UiR.string.yc_hosted_clear)) }
@@ -395,19 +401,20 @@ fun YHostedSearchBar(
     chips: List<YHostedFilterChip> = emptyList(),
     onFilter: (String) -> Unit = {},
     sortOptions: List<String> = emptyList(),
-    onSort: (String) -> Unit = {}
+    onSort: (String) -> Unit = {},
+    selectedSort: String? = null
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.ControlGap.dp, vertical = YCommonUiTokens.LabelGap.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp)) {
         OutlinedTextField(value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
         if (chips.isNotEmpty() || sortOptions.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = YCommonUiTokens.LabelGap.dp), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = yCommonLabelGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                 chips.forEach { chip ->
                     FilterChip(selected = chip.selected, onClick = { onFilter(chip.id) }, label = {
                         Text(if (chip.count >= 0) "${chip.label} ${chip.count}" else chip.label)
                     })
                 }
                 sortOptions.forEach { option ->
-                    FilterChip(selected = false, onClick = { onSort(option) }, label = { Text(option) })
+                    FilterChip(selected = option == selectedSort, onClick = { onSort(option) }, label = { Text(option) })
                 }
             }
         }
@@ -418,7 +425,7 @@ fun YHostedSearchBar(
 fun YHostedLineChart(series: List<YHostedChartSeries>, modifier: Modifier = Modifier, labels: List<String> = emptyList()) {
     val palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.error, Color(0xFF8B5CF6))
     val axisColor = MaterialTheme.colorScheme.outline
-    Canvas(modifier.fillMaxWidth().height(180.dp).padding(YCommonUiTokens.CardGap.dp)) {
+    Canvas(modifier.fillMaxWidth().height(180.dp).padding(yCommonCardGap().dp)) {
         val maxValue = (series.flatMap { it.values }.maxOrNull() ?: 1f).coerceAtLeast(0.001f)
         val count = series.maxOfOrNull { it.values.size } ?: 0
         drawLine(axisColor, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1f)
@@ -436,7 +443,7 @@ fun YHostedLineChart(series: List<YHostedChartSeries>, modifier: Modifier = Modi
         }
     }
     if (labels.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = YCommonUiTokens.ControlGap.dp), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.SectionGap.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonSectionGap().dp)) {
             labels.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
@@ -445,7 +452,7 @@ fun YHostedLineChart(series: List<YHostedChartSeries>, modifier: Modifier = Modi
 @Composable
 fun YHostedBarChart(values: List<Float>, modifier: Modifier = Modifier, labels: List<String> = emptyList()) {
     val color = MaterialTheme.colorScheme.primary
-    Canvas(modifier.fillMaxWidth().height(150.dp).padding(YCommonUiTokens.CardGap.dp)) {
+    Canvas(modifier.fillMaxWidth().height(150.dp).padding(yCommonCardGap().dp)) {
         if (values.isEmpty()) return@Canvas
         val maxValue = (values.maxOrNull() ?: 1f).coerceAtLeast(0.001f)
         val slot = size.width / values.size
@@ -456,7 +463,7 @@ fun YHostedBarChart(values: List<Float>, modifier: Modifier = Modifier, labels: 
         }
     }
     if (labels.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = YCommonUiTokens.ControlGap.dp), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.SectionGap.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonSectionGap().dp)) {
             labels.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
@@ -467,7 +474,7 @@ fun YHostedGauge(value: Float, modifier: Modifier = Modifier, max: Float = 100f,
     val track = MaterialTheme.colorScheme.surfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     Box(modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(YCommonUiTokens.CardPaddingV.dp)) {
+        Canvas(Modifier.fillMaxSize().padding(yCommonCardPaddingV().dp)) {
             val stroke = 18f
             drawArc(track, 135f, 270f, false, style = Stroke(stroke), topLeft = Offset(stroke, stroke), size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2))
             drawArc(accent, 135f, 270f * (value / max.coerceAtLeast(0.001f)).coerceIn(0f, 1f), false, style = Stroke(stroke), topLeft = Offset(stroke, stroke), size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2))
@@ -488,7 +495,7 @@ fun YHostedLogcatView(entries: List<YHostedLogEntry>, modifier: Modifier = Modif
         entries.filter { it.level.ordinal >= minLevel.ordinal && (query.isBlank() || it.message.contains(query, true) || it.tag.contains(query, true)) }
     }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
             listOf(YHostedLogLevel.VERBOSE to allLabel, YHostedLogLevel.INFO to "INFO", YHostedLogLevel.WARN to "WARN", YHostedLogLevel.ERROR to "ERROR").forEach { (level, label) ->
                 FilterChip(selected = minLevel == level, onClick = { minLevel = level }, label = { Text(label) })
             }
@@ -496,7 +503,7 @@ fun YHostedLogcatView(entries: List<YHostedLogEntry>, modifier: Modifier = Modif
         }
         OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
         Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().height(240.dp)) {
-            LazyColumn(Modifier.padding(YCommonUiTokens.CardGap.dp)) {
+            LazyColumn(Modifier.padding(yCommonCardGap().dp)) {
                 items(visible) { entry ->
                     val color = when (entry.level) {
                         YHostedLogLevel.ERROR -> MaterialTheme.colorScheme.error
@@ -551,9 +558,9 @@ fun YHostedJsonTreeView(json: String, modifier: Modifier = Modifier) {
     }
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant) {
         if (rows.isEmpty()) {
-            Text(json, Modifier.padding(YCommonUiTokens.CardPaddingV.dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+            Text(json, Modifier.padding(yCommonCardPaddingV().dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
         } else {
-            Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardGap.dp)) {
+            Column(Modifier.fillMaxWidth().padding(yCommonCardGap().dp)) {
                 rows.forEach { (path, label, depth) ->
                     val key = label.toString()
                     val container = key.startsWith("▾ ") || key.startsWith("▸ ")
@@ -571,14 +578,14 @@ fun YHostedJsonTreeView(json: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun YHostedEvidenceView(items: List<YHostedEvidenceItem>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         items.groupBy { it.group }.forEach { (group, entries) ->
             if (group.isNotBlank()) Text(group, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             entries.forEach { item ->
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingV.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
                         Box(Modifier.fillMaxWidth().height(3.dp).background(hostedToneColor(item.tone)))
-                        Text(item.title, Modifier.padding(top = YCommonUiTokens.CompactCardGap.dp), style = MaterialTheme.typography.titleSmall, color = hostedToneColor(item.tone))
+                        Text(item.title, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.titleSmall, color = hostedToneColor(item.tone))
                         if (item.detail.isNotBlank()) Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -589,10 +596,10 @@ fun YHostedEvidenceView(items: List<YHostedEvidenceItem>, modifier: Modifier = M
 
 @Composable
 fun YHostedDiffView(items: List<YHostedDiffItem>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         items.forEach { item ->
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingV.dp)) {
+                Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
                     Text(item.title, style = MaterialTheme.typography.titleSmall)
                     if (item.changed) {
                         Text("- ${item.before}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -608,7 +615,7 @@ fun YHostedDiffView(items: List<YHostedDiffItem>, modifier: Modifier = Modifier)
 
 @Composable
 fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modifier = Modifier, onRefresh: (() -> Unit)? = null) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(YCommonUiTokens.CardGap.dp), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(yCommonCardGap().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val all = groups.flatMap { it.items }
             Text("${stringResource(UiR.string.yc_hosted_permissions)} ${all.count { it.granted }}/${all.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -620,7 +627,7 @@ fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modi
                 Column(Modifier.fillMaxWidth()) {
                     group.items.forEachIndexed { index, item ->
                         if (index > 0) HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingV.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.title, style = MaterialTheme.typography.titleSmall)
                                 if (item.description.isNotBlank()) Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -637,10 +644,10 @@ fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modi
 
 @Composable
 fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
-    val calendar = remember { java.util.Calendar.getInstance().apply { timeInMillis = if (initialMillis > 0) initialMillis else System.currentTimeMillis() } }
-    var year by remember { mutableStateOf(calendar.get(java.util.Calendar.YEAR).toString()) }
-    var month by remember { mutableStateOf((calendar.get(java.util.Calendar.MONTH) + 1).toString()) }
-    var day by remember { mutableStateOf(calendar.get(java.util.Calendar.DAY_OF_MONTH).toString()) }
+    val calendar = remember(initialMillis) { java.util.Calendar.getInstance().apply { timeInMillis = if (initialMillis > 0) initialMillis else System.currentTimeMillis() } }
+    var year by remember(initialMillis) { mutableStateOf(calendar.get(java.util.Calendar.YEAR).toString()) }
+    var month by remember(initialMillis) { mutableStateOf((calendar.get(java.util.Calendar.MONTH) + 1).toString()) }
+    var day by remember(initialMillis) { mutableStateOf(calendar.get(java.util.Calendar.DAY_OF_MONTH).toString()) }
     val y = year.toIntOrNull()
     val m = month.toIntOrNull()
     val d = day.toIntOrNull()
@@ -650,11 +657,11 @@ fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDis
         onDismissRequest = onDismiss,
         title = { Text(stringResource(UiR.string.yc_hosted_pick_date)) },
         text = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.ControlGap.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)) {
                 OutlinedTextField(
                     value = year,
                     onValueChange = { year = it.filter { c -> c.isDigit() }.take(4) },
-                    label = { Text("YYYY") },
+                    label = { Text(stringResource(UiR.string.yc_date_year)) },
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -663,7 +670,7 @@ fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDis
                 OutlinedTextField(
                     value = month,
                     onValueChange = { month = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("MM") },
+                    label = { Text(stringResource(UiR.string.yc_date_month)) },
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -672,7 +679,7 @@ fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDis
                 OutlinedTextField(
                     value = day,
                     onValueChange = { day = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("DD") },
+                    label = { Text(stringResource(UiR.string.yc_date_day)) },
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -695,8 +702,8 @@ fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDis
 
 @Composable
 fun YHostedTimePickerDialog(initialMinutes: Int = -1, onPicked: (Int, Int) -> Unit, onDismiss: () -> Unit) {
-    var hour by remember { mutableStateOf((if (initialMinutes >= 0) initialMinutes / 60 else 0).toString()) }
-    var minute by remember { mutableStateOf((if (initialMinutes >= 0) initialMinutes % 60 else 0).toString()) }
+    var hour by remember(initialMinutes) { mutableStateOf((if (initialMinutes >= 0) initialMinutes / 60 else 0).toString()) }
+    var minute by remember(initialMinutes) { mutableStateOf((if (initialMinutes >= 0) initialMinutes % 60 else 0).toString()) }
     val h = hour.toIntOrNull()
     val m = minute.toIntOrNull()
     val valid = h != null && m != null && h in 0..23 && m in 0..59
@@ -704,11 +711,11 @@ fun YHostedTimePickerDialog(initialMinutes: Int = -1, onPicked: (Int, Int) -> Un
         onDismissRequest = onDismiss,
         title = { Text(stringResource(UiR.string.yc_hosted_pick_time)) },
         text = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.ControlGap.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)) {
                 OutlinedTextField(
                     value = hour,
                     onValueChange = { hour = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("HH") },
+                    label = { Text(stringResource(UiR.string.yc_time_hour)) },
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -717,7 +724,7 @@ fun YHostedTimePickerDialog(initialMinutes: Int = -1, onPicked: (Int, Int) -> Un
                 OutlinedTextField(
                     value = minute,
                     onValueChange = { minute = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text("MM") },
+                    label = { Text(stringResource(UiR.string.yc_time_minute)) },
                     singleLine = true,
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -740,15 +747,15 @@ fun YHostedColorPickerDialog(initialColor: Int, onPicked: (Int) -> Unit, onDismi
         title = { Text(stringResource(UiR.string.yc_hosted_color)) },
         text = {
             Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                     palette.take(4).forEach { color ->
-                        Box(Modifier.width(YCommonUiTokens.ChipHeight.dp).height(YCommonUiTokens.ChipHeight.dp).background(Color(color)).clickable { onPicked(color) })
+                        Box(Modifier.width(yCommonChipHeight().dp).height(yCommonChipHeight().dp).background(Color(color)).clickable { onPicked(color) })
                     }
                 }
-                Spacer(Modifier.height(YCommonUiTokens.CardGap.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)) {
+                Spacer(Modifier.height(yCommonCardGap().dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                     palette.drop(4).forEach { color ->
-                        Box(Modifier.width(YCommonUiTokens.ChipHeight.dp).height(YCommonUiTokens.ChipHeight.dp).background(Color(color)).clickable { onPicked(color) })
+                        Box(Modifier.width(yCommonChipHeight().dp).height(yCommonChipHeight().dp).background(Color(color)).clickable { onPicked(color) })
                     }
                 }
             }
@@ -769,7 +776,7 @@ fun YHostedKeyCaptureDialog(onCaptured: (Int, String) -> Unit, onDismiss: () -> 
                 } else true
             }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(UiR.string.yc_hosted_key_capture), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(YCommonUiTokens.CardGap.dp))
+                Spacer(Modifier.height(yCommonCardGap().dp))
                 TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
             }
         }
@@ -794,12 +801,12 @@ fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, Stri
                 if (schema.note.isNotBlank()) Text(schema.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 schema.fields.forEach { field ->
                     if (field.type == YHostedFieldType.SECTION) {
-                        Text(field.label, Modifier.padding(top = YCommonUiTokens.CardGap.dp), style = MaterialTheme.typography.labelLarge)
+                        Text(field.label, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.labelLarge)
                         return@forEach
                     }
                     val visible = field.visibleWhenField.isBlank() || values[field.visibleWhenField] == field.visibleWhenValue
                     if (!visible) return@forEach
-                    Column(Modifier.fillMaxWidth().padding(vertical = YCommonUiTokens.LabelGap.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp)) {
                         when (field.type) {
                             YHostedFieldType.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(field.label, Modifier.weight(1f))
@@ -807,7 +814,7 @@ fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, Stri
                             }
                             YHostedFieldType.CHOICE -> {
                                 Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
                                     field.options.forEach { option ->
                                         FilterChip(selected = values[field.id] == option, onClick = { values[field.id] = option }, label = { Text(option) })
                                     }
@@ -816,7 +823,7 @@ fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, Stri
                             YHostedFieldType.MULTI_CHOICE -> {
                                 Text(field.label, style = MaterialTheme.typography.labelMedium)
                                 val selected = values[field.id].orEmpty().split(",").filter { it.isNotBlank() }.toSet()
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
                                     field.options.forEach { option ->
                                         FilterChip(selected = option in selected, onClick = {
                                             val next = if (option in selected) selected - option else selected + option
@@ -917,9 +924,9 @@ fun YHostedCodeEditor(title: String, initial: String, onSave: (String) -> Unit, 
     var text by remember { mutableStateOf(initial) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(520.dp)) {
-            Column(Modifier.padding(YCommonUiTokens.PagePadding.dp)) {
+            Column(Modifier.padding(yCommonPagePadding().dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(value = text, onValueChange = { if (!readOnly) text = it }, readOnly = readOnly, modifier = Modifier.weight(1f).fillMaxWidth().padding(top = YCommonUiTokens.CardGap.dp))
+                OutlinedTextField(value = text, onValueChange = { if (!readOnly) text = it }, readOnly = readOnly, modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonCardGap().dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
                     if (!readOnly) TextButton(onClick = { onSave(text) }) { Text(stringResource(UiR.string.yc_hosted_save)) }
@@ -950,13 +957,13 @@ fun YHostedFileExplorer(
         entries.filter { query.isBlank() || it.name.contains(query, true) || it.path.contains(query, true) }
     }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardGap.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(yCommonCardGap().dp), verticalAlignment = Alignment.CenterVertically) {
             Text(path, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             TextButton(onClick = onRefresh) { Text(stringResource(UiR.string.yc_hosted_refresh)) }
         }
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.ControlGap.dp), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
         if (onCreateFolder != null || onUpload != null || (onDelete != null && selected.isNotEmpty()) || (onRename != null && selected.size == 1)) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = YCommonUiTokens.ControlGap.dp), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
                 if (onCreateFolder != null) TextButton(onClick = onCreateFolder) { Text(stringResource(UiR.string.yc_hosted_new_folder)) }
                 if (onUpload != null) TextButton(onClick = onUpload) { Text(stringResource(UiR.string.yc_hosted_upload)) }
                 if (onRename != null && selected.size == 1) {
@@ -973,10 +980,10 @@ fun YHostedFileExplorer(
                 Row(Modifier.fillMaxWidth().combinedClickable(
                     onClick = { if (entry.directory) onNavigate(entry) else onOpen(entry) },
                     onLongClick = { selected = if (entry.id in selected) selected - entry.id else selected + entry.id }
-                ).padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp), verticalAlignment = Alignment.CenterVertically) {
+                ).padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = entry.id in selected, onCheckedChange = { checked -> selected = if (checked) selected + entry.id else selected - entry.id })
-                    YIcon(if (entry.directory) "folder" else "file", Modifier.size(YCommonUiTokens.IconSize.dp))
-                    Column(Modifier.weight(1f).padding(start = YCommonUiTokens.CardPaddingV.dp)) {
+                    YIcon(if (entry.directory) "folder" else "file", Modifier.size(yCommonIconSize().dp))
+                    Column(Modifier.weight(1f).padding(start = yCommonCardPaddingV().dp)) {
                         Text(entry.name, style = MaterialTheme.typography.titleSmall)
                         Text(if (entry.directory) stringResource(UiR.string.yc_hosted_folder) else "${entry.bytes.coerceAtLeast(0)} B", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -1001,23 +1008,23 @@ fun YHostedDownloadCenter(
 ) {
     Column(modifier.fillMaxWidth()) {
         if (onClearFinished != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.ControlGap.dp), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onClearFinished) { Text(stringResource(UiR.string.yc_hosted_clear)) }
             }
         }
         if (items.isEmpty()) {
-            Text(stringResource(UiR.string.yc_hosted_empty), Modifier.fillMaxWidth().padding(YCommonUiTokens.TouchTarget.dp / 2), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(UiR.string.yc_hosted_empty), Modifier.fillMaxWidth().padding(yCommonTouchTarget().dp / 2), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(YCommonUiTokens.CardGap.dp), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+            LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(yCommonCardGap().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                 items(items, key = { it.id }) { item ->
                     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingV.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                                 if (item.state.isNotBlank()) Text(item.state, color = hostedToneColor(item.tone), style = MaterialTheme.typography.labelSmall)
                             }
                             if (item.subtitle.isNotBlank()) Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (item.progress in 0..100) LinearProgressIndicator(progress = { item.progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = YCommonUiTokens.LabelGap.dp))
+                            if (item.progress in 0..100) LinearProgressIndicator(progress = { item.progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = yCommonLabelGap().dp))
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
                                 if (item.failed) TextButton(onClick = { onRetry(item) }) { Text(stringResource(UiR.string.yc_hosted_retry)) }
                                 if (item.paused) TextButton(onClick = { onResume(item) }) { Text(stringResource(UiR.string.yc_hosted_resume)) } else if (!item.finished && !item.failed) TextButton(onClick = { onPause(item) }) { Text(stringResource(UiR.string.yc_hosted_pause)) }
@@ -1035,7 +1042,7 @@ fun YHostedDownloadCenter(
 
 @Composable
 fun YHostedDiagnosticCenter(metrics: List<YHostedMetric>, series: List<YHostedChartSeries>, logs: List<YHostedLogEntry>, modifier: Modifier = Modifier, onExport: (() -> Unit)? = null, evidence: List<YHostedEvidenceItem> = emptyList()) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(YCommonUiTokens.CardGap.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(yCommonCardGap().dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(UiR.string.yc_hosted_diagnostics), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (onExport != null) TextButton(onClick = onExport) { Text(stringResource(UiR.string.yc_hosted_export)) }
@@ -1049,13 +1056,13 @@ fun YHostedDiagnosticCenter(metrics: List<YHostedMetric>, series: List<YHostedCh
 
 @Composable
 fun YHostedBackupWizard(steps: List<YHostedBackupStep>, current: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit = {}, onBack: () -> Unit = {}, onNext: () -> Unit = {}, onFinish: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingH.dp), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
+    Column(modifier.fillMaxWidth().padding(yCommonCardPaddingH().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         Text(steps.getOrNull(current)?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
         Text(steps.getOrNull(current)?.summary.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         steps.forEachIndexed { index, step ->
             Surface(shape = MaterialTheme.shapes.medium, color = if (index == current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().clickable(enabled = step.enabled) { onSelect(index) }) {
-                Row(Modifier.padding(YCommonUiTokens.CardPaddingV.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${index + 1}", Modifier.padding(end = YCommonUiTokens.ControlGap.dp))
+                Row(Modifier.padding(yCommonCardPaddingV().dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}", Modifier.padding(end = yCommonControlGap().dp))
                     Column(Modifier.weight(1f)) {
                         Text(step.title, style = MaterialTheme.typography.titleSmall)
                         if (step.summary.isNotBlank()) Text(step.summary, style = MaterialTheme.typography.bodySmall)
@@ -1073,8 +1080,8 @@ fun YHostedBackupWizard(steps: List<YHostedBackupStep>, current: Int, modifier: 
 
 @Composable
 fun YHostedUpdateCenter(currentVersion: String, update: YHostedUpdateInfo?, modifier: Modifier = Modifier, progress: Int = -1, status: String = "", onCheck: () -> Unit = {}, onDownload: () -> Unit = {}, onInstall: () -> Unit = {}, onCancel: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingH.dp), verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CompactCardGap.dp)) {
-        Text("YCommon $currentVersion", style = MaterialTheme.typography.titleMedium)
+    Column(modifier.fillMaxWidth().padding(yCommonCardPaddingH().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+        Text(stringResource(UiR.string.yc_update_current_version, currentVersion), style = MaterialTheme.typography.titleMedium)
         if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
         if (update != null) {
             Text("${update.version} ${update.publishedAt}", style = MaterialTheme.typography.labelLarge)
@@ -1102,7 +1109,7 @@ fun YHostedAppPickerDialog(apps: List<YHostedAppEntry>, selected: Set<String>, o
                 OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
                 Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
                     apps.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }.forEach { app ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = YCommonUiTokens.LabelGap.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(app.label, style = MaterialTheme.typography.titleSmall)
                                 Text(app.packageName, style = MaterialTheme.typography.bodySmall)
@@ -1130,7 +1137,7 @@ fun YHostedSearchableMultiPicker(options: List<YHostedPickerOption>, selected: S
                 OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
                 Column(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
                     options.filter { query.isBlank() || it.label.contains(query, true) || it.id.contains(query, true) }.forEach { option ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = YCommonUiTokens.LabelGap.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(option.label, Modifier.weight(1f))
                             Checkbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
                         }
@@ -1193,8 +1200,8 @@ fun YHostedResultPanel(title: String, message: String, details: String = "", onD
         text = {
             Column {
                 Text(message, style = MaterialTheme.typography.bodyMedium)
-                if (details.isNotBlank()) Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().padding(top = YCommonUiTokens.CardGap.dp)) {
-                    Text(details, Modifier.padding(YCommonUiTokens.CardPaddingV.dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                if (details.isNotBlank()) Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().padding(top = yCommonCardGap().dp)) {
+                    Text(details, Modifier.padding(yCommonCardPaddingV().dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                 }
             }
         },
@@ -1205,13 +1212,30 @@ fun YHostedResultPanel(title: String, message: String, details: String = "", onD
     )
 }
 
-/** Compose floating panel with a draggable header within its parent bounds. */
+/** Compose floating panel with a draggable header within the dialog bounds. */
 @Composable
 fun YHostedDraggablePanel(title: String, onDismiss: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large, tonalElevation = 6.dp) {
-            Column(Modifier.padding(YCommonUiTokens.CardPaddingV.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp,
+            modifier = Modifier.graphicsLayer {
+                translationX = offset.x
+                translationY = offset.y
+            }
+        ) {
+            Column(Modifier.padding(yCommonCardPaddingV().dp)) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .pointerInput(Unit) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                offset += drag
+                            }
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_close)) }
                 }

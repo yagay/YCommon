@@ -1,4 +1,4 @@
-# YCommon 1.0.0-rc.17
+# YCommon 1.0.0-rc.18
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
@@ -6,9 +6,11 @@
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
 
-## Compose 单一 UI 栈（rc.17）
+## Compose 单一 UI 栈（rc.17 起，rc.18 对等完善）
 
-YCommon 已移除原生 View UI，统一由 `common-compose` 提供主题、token、尺寸/间距、图标、图片加载和通用组件；`common-ui` 只保留与 View 无关的共享模型、外观偏好、图标路径、图片缓存、目录/设置逻辑及导出/通知工具。`common-web` 的浏览器界面也改为 Compose + `YWebViewHost` 平台桥接。旧接入方（YPlugs、YPlugins、Xhongguo 等）继续使用各自旧 pin，待 YCommon 稳定后再按 Compose 重新接入。
+YCommon 已移除原生 View UI，统一由 `common-compose` 提供主题、token、尺寸/间距、图标、图片加载和通用组件；`common-ui` 只保留与 View 无关的共享模型、外观偏好、图标路径、图片缓存、目录/设置逻辑、更新/入口控制器及导出/通知工具。`common-web` 的浏览器界面也改为 Compose + `YWebViewHost` 平台桥接。旧接入方（YPlugs、YPlugins、Xhongguo 等）继续使用各自旧 pin，待 YCommon 稳定后再按 Compose 重新接入。
+
+rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日志页/导出、模块更新校验与安装器、可拖动设置面板、模块通知入口、完整外观尺寸/字号/密度编辑、设置目录与设置页、Compose 原语/手风琴/调色板编辑/路由栈，以及 `YHostedPageSpec` 声明式插件页和受管页/能力协议 Compose 渲染。详细组件见 [Compose UI 组件层](docs/HOSTED-UI.md) 与 [受管页面](docs/MANAGED_PAGES.md)。
 
 ## SDK 模块
 
@@ -33,7 +35,7 @@ YCommon 已移除原生 View UI，统一由 `common-compose` 提供主题、toke
 [1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.17')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.18')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }
@@ -49,7 +51,7 @@ Requires JDK 17, Android SDK API 37, Gradle wrapper. minSdk 29.
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc17
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc18
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
     # On clean committed source:

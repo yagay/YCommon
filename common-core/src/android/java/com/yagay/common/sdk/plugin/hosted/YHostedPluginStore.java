@@ -4,7 +4,6 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
-import android.view.View;
 import com.yagay.common.sdk.YCommon;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
 import com.yagay.hook.StartupRecovery;
@@ -16,6 +15,7 @@ import java.nio.file.*;
 import java.security.PublicKey;
 import java.security.cert.CertificateFactory;
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Host-private store. Install never activates untrusted code. No target process or arbitrary path IPC. */
 public final class YHostedPluginStore {
@@ -45,6 +45,12 @@ public final class YHostedPluginStore {
     private final Map<File,CachedDescriptor> descriptorCache=new HashMap<>();
     private final Set<String> uncertain=new HashSet<>();
     private final Map<String,String> failures=new HashMap<>();
+    /** Called after install/start/stop/grant/uninstall/rollback state changes; keep callbacks fast. */
+    public interface Listener { void onChanged(); }
+    private final CopyOnWriteArrayList<Listener> listeners=new CopyOnWriteArrayList<>();
+    public void addListener(Listener listener){ if(listener!=null) listeners.addIfAbsent(listener); }
+    public void removeListener(Listener listener){ if(listener!=null) listeners.remove(listener); }
+    private void notifyChanged(){ for(Listener listener:listeners) listener.onChanged(); }
     public YHostedPluginStore(Context context,YCommon sdk) { this(context,sdk,null); }
     /** Version-aware constructor for current hosted consumers. Version is pinned at host build time. */
     public YHostedPluginStore(Context context,YCommon sdk,String sdkVersion) {
@@ -179,7 +185,7 @@ public final class YHostedPluginStore {
             Files.move(staged.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
             descriptorCache.remove(target);
             failures.remove(next.id());common.log(4,"hosted.installed "+next.id(),null);return next;
-        }finally{staged.delete();}
+        }finally{staged.delete();notifyChanged();}
     }
     private static String grantKey(String id) { return "grant:" + id; }
 
@@ -194,16 +200,20 @@ public final class YHostedPluginStore {
             throw new IOException("capability not declared");
         var grants = new HashSet<>(grantedCapabilities(id));
         if (!(granted ? grants.add(capability) : grants.remove(capability))) return;
-        if (!prefs.edit().putStringSet(grantKey(id), grants).commit())
-            throw new IOException("capability state not saved");
-        Running active = running.get(id);
-        if (active != null) {
-            active.access().update(grants);
-            if (!"target_process".equals(capability)) {
-                stop(id);
-                if (current.capabilities().stream().noneMatch(c -> c.required() && !grants.contains(c.id())))
-                    startInternal(id, false);
+        try {
+            if (!prefs.edit().putStringSet(grantKey(id), grants).commit())
+                throw new IOException("capability state not saved");
+            Running active = running.get(id);
+            if (active != null) {
+                active.access().update(grants);
+                if (!"target_process".equals(capability)) {
+                    stop(id);
+                    if (current.capabilities().stream().noneMatch(c -> c.required() && !grants.contains(c.id())))
+                        startInternal(id, false);
+                }
             }
+        } finally {
+            notifyChanged();
         }
     }
 
@@ -215,7 +225,9 @@ public final class YHostedPluginStore {
             throw new IOException("capability state not saved");
     }
 
-    public synchronized void start(String id) throws Exception { startInternal(id,true); }
+    public synchronized void start(String id) throws Exception {
+        try { startInternal(id,true); } finally { notifyChanged(); }
+    }
     private void startInternal(String id,boolean manual) throws Exception {
         if(running.containsKey(id))return;
         if(uncertain.contains(id))throw new IOException("restart required");
@@ -273,44 +285,60 @@ public final class YHostedPluginStore {
         }
     }
     public synchronized void stop(String id) throws Exception {
-        if(uncertain.contains(id))throw new IOException("restart required");
-        if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
-        Running o=running.remove(id);
-        activeTargetDex.remove(id);
-        if(o!=null)try{o.access().close();o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
-            uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
+        try {
+            if(uncertain.contains(id))throw new IOException("restart required");
+            if(!prefs.edit().putBoolean(id,false).commit())throw new IOException("activation state not saved");
+            Running o=running.remove(id);
+            activeTargetDex.remove(id);
+            if(o!=null)try{o.access().close();o.lifetime().close();o.resources().close();o.dex().delete();}catch(Exception|LinkageError e){
+                uncertain.add(id);common.log(6,"hosted.release_uncertain "+id,null);throw new IOException("restart required",e);
+            }
+        } finally {
+            notifyChanged();
         }
     }
     public synchronized void uninstall(String id) throws Exception {
-        stop(id);
-        File file=archive(id);
-        descriptorCache.remove(file);
-        Files.deleteIfExists(file.toPath());
-        Files.deleteIfExists(backup(id).toPath());
-        Files.deleteIfExists(new File(root,id+".startup").toPath());
-        if (!prefs.edit().remove(id).remove(grantKey(id)).commit())
-            throw new IOException("plugin state not removed");
-        failures.remove(id);
+        try {
+            stop(id);
+            File file=archive(id);
+            descriptorCache.remove(file);
+            Files.deleteIfExists(file.toPath());
+            Files.deleteIfExists(backup(id).toPath());
+            Files.deleteIfExists(new File(root,id+".startup").toPath());
+            if (!prefs.edit().remove(id).remove(grantKey(id)).commit())
+                throw new IOException("plugin state not removed");
+            failures.remove(id);
+        } finally {
+            notifyChanged();
+        }
     }
     /** Restore only previously enabled, verified packages, on the same serialized worker as install. */
     public synchronized void restoreEnabled(){
-        for(State state:list())if(prefs.getBoolean(state.descriptor().id(),false)){
-            String id=state.descriptor().id();
-            try{startInternal(id,false);}
-            catch(Exception|LinkageError failed){common.log(5,"hosted.restore_failed "+id,null);}
+        try {
+            for(State state:list())if(prefs.getBoolean(state.descriptor().id(),false)){
+                String id=state.descriptor().id();
+                try{startInternal(id,false);}
+                catch(Exception|LinkageError failed){common.log(5,"hosted.restore_failed "+id,null);}
+            }
+        } finally {
+            notifyChanged();
         }
     }
     /** Explicit downgrade to the last verified installed package. Leaves it disabled for review. */
     public synchronized Descriptor rollback(String id)throws Exception{
-        File previous=backup(id);
-        Descriptor old=descriptor(previous);
-        if(!id.equals(old.id()))throw new IOException("rollback identity mismatch");
-        stop(id);
-        File target=archive(id);
-        retainCompatibleGrants(descriptor(target),old);
-        Files.move(previous.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-        descriptorCache.remove(target);
-        failures.remove(id);common.log(4,"hosted.rollback "+id,null);return old;
+        try {
+            File previous=backup(id);
+            Descriptor old=descriptor(previous);
+            if(!id.equals(old.id()))throw new IOException("rollback identity mismatch");
+            stop(id);
+            File target=archive(id);
+            retainCompatibleGrants(descriptor(target),old);
+            Files.move(previous.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            descriptorCache.remove(target);
+            failures.remove(id);common.log(4,"hosted.rollback "+id,null);return old;
+        } finally {
+            notifyChanged();
+        }
     }
     public synchronized Map<String,List<YHostedHookRule>> hookRules(){
         Map<String,List<YHostedHookRule>> out=new TreeMap<>();
@@ -336,10 +364,15 @@ public final class YHostedPluginStore {
         }
         return Collections.unmodifiableList(out);
     }
-    /** Call on UI main thread; caller must dispose the view before stop/update. */
-    public synchronized View createPage(String id, Context themedContext) {
+    /** Return the active plugin for a Compose page host; null when not active. Call on the UI thread. */
+    public synchronized YHostedPlugin plugin(String id) {
         Running r=running.get(id);
-        if(r==null)throw new IllegalStateException("plugin not active");
-        return Objects.requireNonNull(r.plugin().createPage(themedContext));
+        return r==null?null:r.plugin();
+    }
+
+    /** Return the capability-scoped access handle for the active plugin generation. */
+    public synchronized YHostedPluginAccess access(String id) {
+        Running r=running.get(id);
+        return r==null?null:r.access();
     }
 }

@@ -72,6 +72,13 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedBundleTest.java
 java -ea -cp "$OUT/core" YHostedBundleTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedTargetsTest.java
 java -ea -cp "$OUT/core" YHostedTargetsTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedPageSpecTest.java
+java -ea -cp "$OUT/core" YHostedPageSpecTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YManagedPageTest.java tests/YCapabilityProtocolTest.java tests/YCapabilityGrantPolicyTest.java tests/YCapabilityRoutePlanTest.java
+java -ea -cp "$OUT/core" YManagedPageTest
+java -ea -cp "$OUT/core" YCapabilityProtocolTest
+java -ea -cp "$OUT/core" YCapabilityGrantPolicyTest
+java -ea -cp "$OUT/core" YCapabilityRoutePlanTest
 javac --release 17 -d "$OUT/core" \
     common-core/src/android/java/com/yagay/common/sdk/plugin/hosted/YHostedPluginAccess.java tests/YHostedPluginAccessTest.java
 java -ea -cp "$OUT/core" com.yagay.common.sdk.plugin.hosted.YHostedPluginAccessTest
@@ -113,5 +120,5 @@ java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YHostedConfigGenerationTest
 
 # Gradle Android unit tests cover hosted UI models, transfer queue and WebView config.
 if [ "${YCOMMON_SKIP_GRADLE_TESTS:-0}" != "1" ] && command -v gradle >/dev/null 2>&1; then
-    gradle -p common-build :ui:testDebugUnitTest :services:testDebugUnitTest :web:testDebugUnitTest --no-daemon --console=plain
+    gradle -p common-build :ui:testDebugUnitTest :compose:testDebugUnitTest :services:testDebugUnitTest :web:testDebugUnitTest --no-daemon --console=plain
 fi

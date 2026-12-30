@@ -7,7 +7,10 @@ compose = root / "common-compose/src/main/kotlin/com/yagay/common/compose"
 pages = (compose / "YCommonPages.kt").read_text(encoding="utf-8")
 assert "WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS" in pages
 assert "WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS" in pages
-assert "setSystemBarsAppearance(if (appearance.dark) 0 else mask, mask)" in pages
+assert "setSystemBarsAppearance(if (dark) 0 else mask, mask)" in pages
+assert "SYSTEM_UI_FLAG_LIGHT_STATUS_BAR" in pages
+assert "SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR" in pages
+assert "fun YCommonSystemBarsEffect(" in pages
 assert "WindowInsets.safeDrawing" in pages
 assert "YCommonAppTheme" in pages
 

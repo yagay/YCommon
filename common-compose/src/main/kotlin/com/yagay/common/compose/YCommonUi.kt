@@ -34,38 +34,61 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.yagay.common.YAppearancePreferences
 import com.yagay.common.YCommonAppearance
-import com.yagay.common.YCommonUiTokens
 import com.yagay.common.core.R
 import com.yagay.common.sdk.locale.YLocalePolicy
 import java.util.Locale
 
+/** Shared Material theme host; both public theme entry points resolve to this implementation. */
+@Composable
+internal fun YCommonThemeHost(resolved: YCommonAppearance, content: @Composable () -> Unit) {
+    val colors = remember(resolved) { resolved.toYCommonColorScheme() }
+    val typography = remember(resolved) { resolved.scaledTypography() }
+    val shapes = remember(resolved) { resolved.toYCommonShapes() }
+    YCommonSystemBarsEffect(resolved.dark)
+    CompositionLocalProvider(
+        LocalYCommonAppearance provides resolved,
+        LocalYCommonMetrics provides resolved.metrics()
+    ) {
+        MaterialTheme(colorScheme = colors, typography = typography, shapes = shapes, content = content)
+    }
+}
+
 /** These components own no app navigation, persisted settings or business state. */
 @Composable
-fun YCommonTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val appearance = remember(context, dark) { YCommonAppearance.from(context, null, dark) }
-    CompositionLocalProvider(LocalYCommonAppearance provides appearance) {
-        MaterialTheme(
-            colorScheme = appearance.toYCommonColorScheme(),
-            typography = YCommonTypography,
-            shapes = YCommonShapes,
-            content = content
-        )
+fun YCommonTheme(
+    dark: Boolean? = null,
+    appearance: YCommonAppearance? = null,
+    content: @Composable () -> Unit
+) {
+    if (appearance != null) {
+        YCommonThemeHost(appearance, content)
+        return
     }
+    if (dark == null) {
+        YCommonAppTheme(content = content)
+        return
+    }
+    val context = LocalContext.current
+    val resolved = remember(context, dark) {
+        YCommonAppearance.from(context, YAppearancePreferences.preferences(context), dark)
+    }
+    YCommonThemeHost(resolved, content)
 }
 
 @Composable
 fun YSettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val metrics = yCommonMetrics()
     Column(modifier.fillMaxWidth()) {
         Text(
             title,
             color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(
-                start = YCommonUiTokens.LabelGap.dp,
-                top = YCommonUiTokens.SectionGap.dp,
-                bottom = YCommonUiTokens.LabelGap.dp
+                start = metrics.cardPaddingH.dp,
+                top = metrics.cardGap.dp,
+                bottom = yCommonLabelGap().dp
             )
         )
         content()
@@ -77,8 +100,9 @@ fun YSettingSwitch(
     title: String, checked: Boolean, onChange: (Boolean) -> Unit,
     description: String? = null, enabled: Boolean = true, modifier: Modifier = Modifier
 ) {
+    val metrics = yCommonMetrics()
     ListItem(
-        modifier = modifier.fillMaxWidth().heightIn(min = YCommonUiTokens.RowHeight.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = metrics.rowHeight.dp),
         headlineContent = { Text(title) },
         supportingContent = if (description != null) ({ Text(description) }) else null,
         trailingContent = { Switch(checked = checked, onCheckedChange = onChange, enabled = enabled) },
@@ -91,8 +115,9 @@ fun YSettingAction(
     title: String, onClick: () -> Unit, description: String? = null,
     enabled: Boolean = true, modifier: Modifier = Modifier
 ) {
+    val metrics = yCommonMetrics()
     ListItem(
-        modifier = modifier.fillMaxWidth().heightIn(min = YCommonUiTokens.RowHeight.dp)
+        modifier = modifier.fillMaxWidth().heightIn(min = metrics.rowHeight.dp)
             .clickable(enabled = enabled, onClick = onClick),
         headlineContent = { Text(title) },
         supportingContent = if (description != null) ({ Text(description) }) else null,
@@ -143,9 +168,10 @@ fun YCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val metrics = yCommonMetrics()
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(YCommonUiTokens.CardRadius.dp),
+        shape = RoundedCornerShape(metrics.cardRadius.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         content = content
     )
@@ -159,8 +185,9 @@ fun YDashboardHero(
     statusText: String,
     modifier: Modifier = Modifier
 ) {
+    val metrics = yCommonMetrics()
     YCard(modifier = modifier) {
-        Column(Modifier.fillMaxWidth().padding(YCommonUiTokens.CardPaddingH.dp)) {
+        Column(Modifier.fillMaxWidth().padding(metrics.cardPaddingH.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 subtitle,
@@ -170,13 +197,13 @@ fun YDashboardHero(
             Surface(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.padding(top = YCommonUiTokens.ControlGap.dp)
+                modifier = Modifier.padding(top = yCommonControlGap().dp)
             ) {
                 Text(
                     statusText,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = YCommonUiTokens.CardGap.dp, vertical = YCommonUiTokens.LabelGap.dp)
+                    modifier = Modifier.padding(horizontal = metrics.cardGap.dp, vertical = yCommonLabelGap().dp)
                 )
             }
         }
@@ -189,13 +216,14 @@ fun YPageSummary(
     text: String,
     modifier: Modifier = Modifier
 ) {
+    val metrics = yCommonMetrics()
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
         modifier = modifier.fillMaxWidth().padding(
-            horizontal = YCommonUiTokens.PagePadding.dp,
-            vertical = YCommonUiTokens.CardGap.dp
+            horizontal = metrics.pagePadding.dp,
+            vertical = metrics.cardGap.dp
         )
     )
 }

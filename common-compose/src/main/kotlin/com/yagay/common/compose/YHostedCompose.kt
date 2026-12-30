@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.yagay.common.YCommonUiTokens
 import com.yagay.common.hosted.YHostedKeyValue
 import com.yagay.common.hosted.YHostedListItem
 import com.yagay.common.hosted.YHostedMetric
@@ -46,17 +45,17 @@ internal fun hostedToneColor(tone: YHostedTone): Color {
 @Composable
 fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifier, columns: Int = 2) {
     val cols = columns.coerceIn(1, 4)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
         metrics.chunked(cols).forEach { chunk ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.CardGap.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                 chunk.forEach { metric ->
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(YCommonUiTokens.ControlRadius.dp),
+                        shape = RoundedCornerShape(yCommonControlRadius().dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         tonalElevation = 0.dp
                     ) {
-                        Column(Modifier.padding(YCommonUiTokens.CardPaddingV.dp)) {
+                        Column(Modifier.padding(yCommonCardPaddingV().dp)) {
                             Text(
                                 metric.label,
                                 style = MaterialTheme.typography.labelSmall,
@@ -86,7 +85,7 @@ fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifie
 @Composable
 fun YHostedKeyValueRow(item: YHostedKeyValue, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.RowVertical.dp),
+        modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -113,7 +112,7 @@ fun YHostedBanner(
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Row(
-            Modifier.padding(horizontal = YCommonUiTokens.CardPaddingH.dp, vertical = YCommonUiTokens.CardPaddingV.dp),
+            Modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonCardPaddingV().dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -136,21 +135,21 @@ fun YHostedEmptyState(
     onAction: (() -> Unit)? = null
 ) {
     Column(
-        modifier.fillMaxWidth().padding(YCommonUiTokens.TouchTarget.dp / 2),
+        modifier.fillMaxWidth().padding(yCommonTouchTarget().dp / 2),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         YIcon("info")
-        Text(title, Modifier.padding(top = YCommonUiTokens.CardGap.dp), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.titleMedium)
         if (summary.isNotBlank()) {
             Text(
                 summary,
-                Modifier.padding(top = YCommonUiTokens.LabelGap.dp),
+                Modifier.padding(top = yCommonLabelGap().dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction, modifier = Modifier.padding(top = YCommonUiTokens.CardGap.dp)) { Text(actionLabel) }
+            TextButton(onClick = onAction, modifier = Modifier.padding(top = yCommonCardGap().dp)) { Text(actionLabel) }
         }
     }
 }
@@ -159,7 +158,7 @@ fun YHostedEmptyState(
 fun YHostedSegmented(labels: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(YCommonUiTokens.LabelGap.dp)
+        horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
     ) {
         labels.forEachIndexed { index, label ->
             FilterChip(selected = index == selected, onClick = { onSelect(index) }, label = { Text(label, maxLines = 1) })
@@ -177,7 +176,7 @@ fun YHostedLogView(text: String, modifier: Modifier = Modifier) {
         SelectionContainer {
             Text(
                 text,
-                modifier = Modifier.padding(YCommonUiTokens.CardPaddingV.dp).horizontalScroll(rememberScrollState()),
+                modifier = Modifier.padding(yCommonCardPaddingV().dp).horizontalScroll(rememberScrollState()),
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

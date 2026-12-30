@@ -81,6 +81,18 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC18 Compose parity completion
+
+The 1.0.0-rc.18 candidate restores the reusable capabilities that were removed with the
+native View UI as Compose components and View-free controllers: diagnostic log screen/export
+hand-off, verified module updater and update screen, draggable settings panel with preference
+policy, module notification/launcher entry controller, full appearance metrics (font scale,
+three density levels and layout dimensions), settings catalog/screen, Compose primitives,
+palette editor and a route navigator stack. It also adds the declarative `YHostedPageSpec`
+plugin page contract, `YHostedPluginCompose`, managed page/capability protocols and
+`plugin.launcherIcons` manifest generation. The reviewed baseline is
+`common-build/abi-v1-rc18`; earlier baselines remain as history.
+
 PersistentTaskCoordinator now reserves its canonical private journal through a
 cooperative OS lock and in-process ownership check. Do not delete the .owner file
 while any coordinator is active. Mixed versions not using this lock must not write
