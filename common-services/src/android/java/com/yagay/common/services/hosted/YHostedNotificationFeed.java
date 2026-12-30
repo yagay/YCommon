@@ -14,7 +14,9 @@ import java.util.function.Consumer;
  * Platform-redacted/secret notifications are never reconstructed. */
 public final class YHostedNotificationFeed implements AutoCloseable {
     public record Entry(String packageName,String keyDigest,long postedAt,long observedAt,String event,
-                        String category,String channel,boolean ongoing,boolean redacted,String title,String text){}
+                        String category,String channel,boolean ongoing,boolean redacted,String title,String text,
+                        boolean clearable,boolean groupSummary,boolean bubble,boolean fullscreen,
+                        int flags,int visibility,int number,String groupDigest){}
     private record Subscription(Set<String> packages,boolean allApps,boolean content,Consumer<Entry> consumer){}
     private final Map<Long,Subscription> subscriptions=new LinkedHashMap<>();
     private long sequence;
@@ -42,6 +44,14 @@ public final class YHostedNotificationFeed implements AutoCloseable {
         synchronized(this){if(closed||subscriptions.isEmpty())return;copy=new ArrayList<>(subscriptions.values());}
         var n=sbn.getNotification();
         String key=YHostedTargetPayload.sha256(sbn.getKey().getBytes(StandardCharsets.UTF_8));
+        String groupDigest=sbn.getGroupKey()==null?"":YHostedTargetPayload.sha256(sbn.getGroupKey().getBytes(StandardCharsets.UTF_8));
+        boolean groupSummary=false;
+        try{groupSummary=n.extras!=null&&n.extras.getBoolean("android.isGroupSummary",false);}catch(RuntimeException|LinkageError ignored){}
+        boolean bubble=false;
+        try{bubble=n.getBubbleMetadata()!=null;}catch(RuntimeException|LinkageError ignored){}
+        boolean fullscreen=n.fullScreenIntent!=null;
+        boolean clearable=sbn.isClearable();
+        int flags=n.flags,visibility=n.visibility,number=n.number;
         for(var sub:copy){
             if(!sub.allApps()&&!sub.packages().contains(pkg))continue;
             boolean redacted=!sub.content()||n.visibility==Notification.VISIBILITY_SECRET||!"posted".equals(event);
@@ -58,7 +68,8 @@ public final class YHostedNotificationFeed implements AutoCloseable {
                 }catch(RuntimeException|LinkageError bad){redacted=true;title="";body="";}
             }
             try{sub.consumer().accept(new Entry(pkg,key,sbn.getPostTime(),System.currentTimeMillis(),event,
-                limit(n.category,128),limit(n.getChannelId(),256),sbn.isOngoing(),redacted,title,body));}
+                limit(n.category,128),limit(n.getChannelId(),256),sbn.isOngoing(),redacted,title,body,
+                clearable,groupSummary,bubble,fullscreen,flags,visibility,number,groupDigest));}
             catch(RuntimeException|LinkageError ignored){}
         }
     }

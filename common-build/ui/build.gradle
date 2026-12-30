@@ -11,6 +11,9 @@ android {
             kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-ui/src/main/kotlin').absolutePath)
             res.srcDir(new File(rootProject.ycommonRepoDir, 'common-ui/src/main/res'))
         }
+        test {
+            kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-ui/src/test/kotlin').absolutePath)
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -19,4 +22,5 @@ android {
 }
 dependencies {
     implementation 'com.google.android.material:material:1.12.0'
+    testImplementation 'junit:junit:4.13.2'
 }

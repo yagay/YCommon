@@ -31,3 +31,6 @@ CommonSettingsEditors supplies themed single-choice dialogs, percentage sliders 
 
 ## Settings page primitives
 CommonSettingsPage shares scrolling content, grouped favorite selection, and confirmation dialogs. BindingRefresh guards nested binding updates. The caller still owns routes, settings eligibility, persistence and feature state.
+
+## Hosted page framework
+`com.yagay.common.hosted.YHostedUi` is the hosted plugin page toolkit: scaffold, lazy pager, segmented filters, switch/action/value/slider/choice rows, rich list, state host, banners, metric grid, sparkline, log view, progress row, dialogs, multi-field forms and an in-view navigator. It reuses UiTheme/CommonUiComponents and keeps persistence, permissions and business rules in the plugin. See `docs/HOSTED-UI.md`. The legacy `YHostedViews` class is a thin alias.

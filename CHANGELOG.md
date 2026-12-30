@@ -41,6 +41,9 @@
 
 # Unreleased
 
+- 新增 hosted 页面组件层 `com.yagay.common.hosted.YHostedUi`：页面 scaffold、懒加载 pager、分段筛选、设置/操作/值/滑块/选择行、富列表、状态宿主与 banner、指标卡、sparkline、日志视图、进度行、确认/输入/单选/多选/搜索选择/多字段表单对话框、页面栈 navigator 与语义色。`YHostedViews` 保留为薄别名。
+- 新增 Compose 对等组件（指标网格、键值行、banner、空状态、分段、日志视图、富列表），复用 hosted 模型与语义色。
+- 扩展 hosted 通知 feed 元数据：clearable、groupSummary、bubble、fullscreen、flags、visibility、number 和 groupDigest（不泄露通知正文或原始 key）。
 - 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。
 
 # 1.0.0-rc.4 — full hosted SDK integration

@@ -25,7 +25,7 @@
 ## 新项目接入
 
 使用 CI 生成的 Maven distribution；推荐 [完整 SDK 接入指南](docs/FULL-SDK.md)、
-[1.x 架构与验证](docs/SDK-V1.md)。无需安装 YSuite。
+[1.x 架构与验证](docs/SDK-V1.md)、[Hosted UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
         implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.14')

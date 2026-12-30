@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 tests/check_domain.py
+python3 tests/check-hosted-ui.py
 python3 tests/check-android-runtime.py
 python3 tests/check-abi-guard.py
 python3 tests/check-consumer-tracking.py
