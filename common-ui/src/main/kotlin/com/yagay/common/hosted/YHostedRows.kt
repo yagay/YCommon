@@ -6,8 +6,8 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
-import com.yagay.xhongguo.ui.CommonUiComponents
-import com.yagay.xhongguo.ui.UiTheme
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.UiTheme
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 
@@ -86,7 +86,7 @@ open class YHostedActionRow internal constructor(
     private lateinit var summaryView: TextView
     private lateinit var valueView: TextView
     private val iconView: View?
-    private val arrowView: View?
+    private val arrowView: View = components.arrow("chevron-right")
     private var clickAction: Runnable? = onClick
 
     init {
@@ -114,12 +114,10 @@ open class YHostedActionRow internal constructor(
             visibility = if (value.isBlank()) View.GONE else View.VISIBLE
         }
         addView(valueView, LayoutParams(-2, -2))
-        if (onClick != null) {
-            arrowView = components.arrow("chevron-right")
-            addView(arrowView, LayoutParams(t.dp(20), t.dp(20)).apply { marginStart = t.dp(6) })
-            isFocusable = true
-            setOnClickListener { clickAction?.run() }
-        } else arrowView = null
+        addView(arrowView, LayoutParams(t.dp(20), t.dp(20)).apply { marginStart = t.dp(6) })
+        arrowView.visibility = if (onClick != null) View.VISIBLE else View.GONE
+        isFocusable = true
+        setOnClickListener { if (isEnabled) clickAction?.run() }
         setRowEnabled(enabled)
     }
 
@@ -135,10 +133,8 @@ open class YHostedActionRow internal constructor(
     }
     fun setClickAction(action: Runnable?) {
         clickAction = action
+        arrowView.visibility = if (action != null) View.VISIBLE else View.GONE
         isClickable = isEnabled && action != null
-        if (action != null && arrowView == null) {
-            // Existing rows are immutable in structure; callers that need a chevron should create with onClick.
-        }
     }
     private fun toneColor(tone: YHostedTone): Int = when (tone) {
         YHostedTone.NEUTRAL -> t.secondary

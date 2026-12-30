@@ -10,8 +10,8 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import com.yagay.common.sdk.window.YSafeActivity
 import com.yagay.common.sdk.window.YWindowInsets
-import com.yagay.xhongguo.ui.CommonUiComponents
-import com.yagay.xhongguo.ui.UiTheme
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.UiTheme
 
 class SafeSmokeActivity : YSafeActivity() {
     override fun onCreate(state: Bundle?) {

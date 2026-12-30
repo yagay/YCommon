@@ -14,13 +14,14 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.yagay.common.YAppearancePreferences
-import com.yagay.xhongguo.ui.CommonSearchField
-import com.yagay.xhongguo.ui.CommonSettingsEditors
-import com.yagay.xhongguo.ui.CommonUiComponents
-import com.yagay.xhongguo.ui.UiDialogs
-import com.yagay.xhongguo.ui.UiIcon
-import com.yagay.xhongguo.ui.UiTheme
-import com.yagay.xhongguo.ui.showStyled
+import com.yagay.common.ui.CommonSearchField
+import com.yagay.common.ui.R
+import com.yagay.common.ui.CommonSettingsEditors
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.UiDialogs
+import com.yagay.common.ui.UiIcon
+import com.yagay.common.ui.UiTheme
+import com.yagay.common.ui.showStyled
 import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.IntConsumer
@@ -38,6 +39,7 @@ open class YHostedUi(val context: Context) {
     internal val components = CommonUiComponents(theme)
 
     private fun dp(value: Int): Int = theme.dp(value)
+    internal fun hostedString(id: Int): String = context.getString(id)
 
     fun toneColor(tone: YHostedTone): Int = when (tone) {
         YHostedTone.NEUTRAL -> theme.secondary
@@ -67,15 +69,15 @@ open class YHostedUi(val context: Context) {
     fun card(parent: LinearLayout): LinearLayout = object : LinearLayout(theme.context) {
         override fun onViewAdded(child: View) {
             super.onViewAdded(child)
-            if (child is com.yagay.xhongguo.ui.CommonPageSummary) child.setHostedCard(true)
+            if (child is com.yagay.common.ui.CommonPageSummary) child.setHostedCard(true)
             val lp = child.layoutParams as? LinearLayout.LayoutParams ?: return
             if (childCount > 1 && lp.topMargin == 0) {
-                lp.topMargin = theme.dp(if (child is com.yagay.xhongguo.ui.CommonPageSummary) 4 else 8)
+                lp.topMargin = theme.dp(if (child is com.yagay.common.ui.CommonPageSummary) 4 else 8)
             }
         }
         override fun onViewRemoved(child: View) {
             super.onViewRemoved(child)
-            if (child is com.yagay.xhongguo.ui.CommonPageSummary) child.setHostedCard(false)
+            if (child is com.yagay.common.ui.CommonPageSummary) child.setHostedCard(false)
         }
     }.apply {
         orientation = LinearLayout.VERTICAL
@@ -108,7 +110,7 @@ open class YHostedUi(val context: Context) {
             setPadding(dp(theme.pagePadding), 0, dp(theme.pagePadding), 0)
         }
         if (back != null) {
-            bar.addView(components.iconButton("chevron-right", "返回") { back.run() }.apply { rotation = 180f },
+            bar.addView(components.iconButton("chevron-right", hostedString(R.string.yc_hosted_back)) { back.run() }.apply { rotation = 180f },
                 LinearLayout.LayoutParams(dp(theme.metrics.touchTarget), dp(theme.metrics.touchTarget)).apply { marginEnd = dp(4) })
         }
         val titles = theme.column().apply {
@@ -307,7 +309,7 @@ open class YHostedUi(val context: Context) {
         messageView("info", title, summary, actionLabel, action, YHostedTone.NEUTRAL)
 
     @JvmOverloads
-    fun errorView(title: String, summary: String = "", retryLabel: String = "重试", retry: Runnable? = null): LinearLayout =
+    fun errorView(title: String, summary: String = "", retryLabel: String = hostedString(R.string.yc_hosted_retry), retry: Runnable? = null): LinearLayout =
         messageView("warning", title, summary, retryLabel, retry, YHostedTone.DANGER)
 
     private fun messageView(icon: String, title: String, summary: String, actionLabel: String?, action: Runnable?, tone: YHostedTone): LinearLayout =
@@ -395,7 +397,7 @@ open class YHostedUi(val context: Context) {
             .setNegativeButton(android.R.string.cancel, null)
 
     fun confirm(title: String, message: String, onConfirm: Runnable): AlertDialog =
-        confirm(title, message, "确定", "取消", false, onConfirm)
+        confirm(title, message, hostedString(R.string.yc_hosted_confirm), hostedString(R.string.yc_hosted_cancel), false, onConfirm)
 
     fun confirm(title: String, message: String, confirmLabel: String, cancelLabel: String, danger: Boolean, onConfirm: Runnable): AlertDialog {
         val dialog = AlertDialog.Builder(theme.dialogContext()).setTitle(title).setMessage(message)
@@ -407,7 +409,7 @@ open class YHostedUi(val context: Context) {
     }
 
     fun prompt(title: String, initial: String, hint: String, onSave: Consumer<String>): AlertDialog =
-        promptValidated(title, initial, hint, false, null, "保存", "取消", onSave)
+        promptValidated(title, initial, hint, false, null, hostedString(R.string.yc_hosted_save), hostedString(R.string.yc_hosted_cancel), onSave)
 
     fun promptValidated(
         title: String,
@@ -454,13 +456,13 @@ open class YHostedUi(val context: Context) {
                     onSelect.accept(index)
                 }
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(hostedString(R.string.yc_hosted_cancel), null)
             .showStyled(theme)
         return dialog
     }
 
     fun multiChoose(title: String, labels: List<String>, selected: Set<Int>, onDone: Consumer<Set<Int>>): AlertDialog =
-        multiChoose(title, labels, selected, "确定", onDone)
+        multiChoose(title, labels, selected, hostedString(R.string.yc_hosted_confirm), onDone)
 
     fun multiChoose(title: String, labels: List<String>, selected: Set<Int>, confirmLabel: String, onDone: Consumer<Set<Int>>): AlertDialog {
         val draft = selected.filter { it in labels.indices }.toMutableSet()
@@ -476,13 +478,13 @@ open class YHostedUi(val context: Context) {
         }
         return AlertDialog.Builder(theme.dialogContext()).setTitle(title)
             .setView(UiDialogs.scrollable(theme, body))
-            .setNegativeButton("取消", null)
+            .setNegativeButton(hostedString(R.string.yc_hosted_cancel), null)
             .setPositiveButton(confirmLabel) { _, _ -> onDone.accept(draft.toSet()) }
             .showStyled(theme)
     }
 
     fun searchChoose(title: String, labels: List<String>, onSelect: IntConsumer): AlertDialog =
-        searchChoose(title, labels, "搜索", onSelect)
+        searchChoose(title, labels, hostedString(R.string.yc_hosted_search), onSelect)
 
     fun searchChoose(title: String, labels: List<String>, hint: String, onSelect: IntConsumer): AlertDialog {
         val body = theme.column().apply { setPadding(dp(12), dp(8), dp(12), dp(8)) }
@@ -509,7 +511,7 @@ open class YHostedUi(val context: Context) {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         val dialog = AlertDialog.Builder(theme.dialogContext()).setTitle(title)
-            .setView(body).setNegativeButton("取消", null).create()
+            .setView(body).setNegativeButton(hostedString(R.string.yc_hosted_cancel), null).create()
         list.setOnItemClickListener { _, _, position, _ ->
             if (position in filtered.indices) {
                 val index = filtered[position]

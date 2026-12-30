@@ -2,7 +2,7 @@ package com.yagay.common
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.yagay.xhongguo.ui.UiTheme
+import com.yagay.common.ui.UiTheme
 
 /** One persisted appearance owner for native and Compose pages in the same host. */
 object YAppearancePreferences {

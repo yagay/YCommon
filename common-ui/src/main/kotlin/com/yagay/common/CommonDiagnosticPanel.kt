@@ -7,8 +7,8 @@ import android.net.Uri
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.*
-import com.yagay.xhongguo.ui.UiTheme
-import com.yagay.xhongguo.ui.UiDialogs
+import com.yagay.common.ui.UiTheme
+import com.yagay.common.ui.UiDialogs
 import java.util.concurrent.Executors
 import java.util.function.BooleanSupplier
 import java.util.function.Supplier

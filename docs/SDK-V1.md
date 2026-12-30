@@ -53,9 +53,21 @@ is reviewed. No other business app or YSuite dependency is needed.
 The checked-in common-build/abi-v1-rc1 baseline comes from RC1 CI artifact 17909612340
 (run 51941208522, commit 12a8659961a636c426cf755c760929cad1a0807d).
 ZIP SHA-256: a85f399b6fdbc67659b6bacee7740ee8f2501deb438132a7811f05e8cee945ec.
-474 classes, 3747 JVM declarations and 71 resource symbols. CI now checks subsequent
-candidates against this initial 1.x baseline, not 0.x. This is not a complete Kotlin
-metadata/native behavior guarantee and does not freeze a verified stable release.
+474 classes, 3747 JVM declarations and 71 resource symbols. CI compared subsequent
+candidates against this initial 1.x baseline until the intentional rc15 namespace
+cleanup (see the RC15 section below); it is kept as history, not 0.x. This is not a
+complete Kotlin metadata/native behavior guarantee and does not freeze a verified
+stable release.
+
+## RC15 pre-stable namespace cleanup
+
+The 1.0.0-rc.15 candidate moves generic UI, hook and media primitives out of the
+legacy `com.yagay.xhongguo.*` packages into `com.yagay.common.ui`,
+`com.yagay.common.hook` and `com.yagay.common.media`. This is an intentional
+pre-1.0 breaking namespace cleanup with no compatibility aliases. The reviewed
+baseline is now `common-build/abi-v1-rc15`; `common-build/abi-v1-rc1` remains
+in the tree as the historical RC1 baseline. CI compares subsequent candidates
+against the rc15 baseline.
 
 PersistentTaskCoordinator now reserves its canonical private journal through a
 cooperative OS lock and in-process ownership check. Do not delete the .owner file

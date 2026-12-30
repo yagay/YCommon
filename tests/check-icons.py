@@ -1,7 +1,7 @@
 from pathlib import Path
 import re,xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]/'common-ui/src/main'
-src=root/'kotlin/com/yagay/xhongguo/ui'
+src=root/'kotlin/com/yagay/common/ui'
 glyphs=dict(re.findall(r'^\s*"([\w-]+)" to "([^"]+)"', (src/'CommonIcons.kt').read_text(),re.M))
 assert len(glyphs)>=50
 assert len(set(glyphs.values()))==len(glyphs)

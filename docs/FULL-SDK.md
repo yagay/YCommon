@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.14')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.15')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.14'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.15'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.14"
+    version = "1.0.0-rc.15"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -48,6 +48,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc15
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 

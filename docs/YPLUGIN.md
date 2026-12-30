@@ -1,6 +1,6 @@
 # YPlugin v1 — independent APKs
 
-YCommon SDK 0.5 adds a discovery and optional status contract to existing core. It is not a dynamic code loader. YSuite is an independent manager, not required for module startup; LSPosed entry, scope, classloader, native libraries, data and runtime remain in each plugin APK.
+YCommon 1.x retains the YPlugin v1 discovery and optional status contract in existing core. It is not a dynamic code loader. YSuite is an independent manager, not required for module startup; LSPosed entry, scope, classloader, native libraries, data and runtime remain in each plugin APK.
 
 Declare a single exported entry Activity with action `com.yagay.ycommon.PLUGIN_ENTRY`, DEFAULT category, activity metadata `com.yagay.ycommon.PLUGIN_ID` (stable lowercase ID) and integer `com.yagay.ycommon.PLUGIN_PROTOCOL=1`. Existing launcher remains unchanged. The host declares the intent in package visibility queries and exact package names for legacy plugins. Unknown registered APKs must share the host signer to be discovered. Legacy catalog entries are launchable but not reported as protocol participants. Package identity—not a self-declared id—is the registry key. Never load a foreign APK's classes.
 

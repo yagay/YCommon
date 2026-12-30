@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static contract for the hosted UI component layer (no Android runtime needed)."""
 from pathlib import Path
+import re
 
 root = Path(__file__).resolve().parent.parent
 ui = root / "common-ui/src/main/kotlin/com/yagay/common/hosted"
@@ -39,8 +40,37 @@ for symbol in ("interface YHostedBackHandler", "fun push(", "fun pop(", "fun onB
 for symbol in ("fun hexDump(", "fun humanBytes(", "fun humanDuration(", "class YHostedListItem", "object YHostedFormat"):
     assert symbol in (ui / "YHostedModels.kt").read_text(encoding="utf-8"), f"YHostedModels missing {symbol}"
 assert "class YHostedViews" in (root / "common-ui/src/main/kotlin/com/yagay/common/YHostedViews.kt").read_text(encoding="utf-8")
-assert (root / "docs/HOSTED-UI.md").is_file()
-compose = (root / "common-compose/src/main/kotlin/com/yagay/common/compose/YHostedCompose.kt").read_text(encoding="utf-8")
-for symbol in ("YHostedMetricGrid", "YHostedKeyValueRow", "YHostedBanner", "YHostedEmptyState", "YHostedSegmented", "YHostedLogView", "YHostedRichList"):
+
+# Hosted UI must use the shared 10-language resource catalogs rather than hard-coded Chinese copy.
+res = root / "common-ui/src/main/res"
+hosted_strings = res / "values/ycommon_hosted_strings.xml"
+assert hosted_strings.is_file(), "missing hosted UI default strings"
+keys = set(re.findall(r'<string name="(yc_hosted_[a-z_]+)">', hosted_strings.read_text(encoding="utf-8")))
+required_keys = {
+    "yc_hosted_back", "yc_hosted_retry", "yc_hosted_confirm", "yc_hosted_cancel",
+    "yc_hosted_save", "yc_hosted_search", "yc_hosted_empty", "yc_hosted_no_data", "yc_hosted_trend",
+}
+assert required_keys <= keys, f"missing hosted string keys: {sorted(required_keys - keys)}"
+for locale in ("b+zh+Hans", "b+zh+Hant", "ja", "ko", "de", "fr", "es", "pt", "ru"):
+    path = res / f"values-{locale}/ycommon_hosted_strings.xml"
+    assert path.is_file(), f"missing hosted locale {locale}"
+    locale_keys = set(re.findall(r'<string name="(yc_hosted_[a-z_]+)">', path.read_text(encoding="utf-8")))
+    assert locale_keys == keys, f"{path}: key mismatch"
+for path in ui.glob("*.kt"):
+    assert not re.search(r'[\u4e00-\u9fff]', path.read_text(encoding="utf-8")), f"hard-coded Chinese text in {path.name}"
+
+compose_dir = root / "common-compose/src/main/kotlin/com/yagay/common/compose"
+compose = "\n".join(p.read_text(encoding="utf-8") for p in sorted(compose_dir.glob("YHostedCompose*.kt")))
+for symbol in (
+    "YHostedMetricGrid", "YHostedKeyValueRow", "YHostedBanner", "YHostedEmptyState",
+    "YHostedSegmented", "YHostedLogView", "YHostedRichList",
+    "YHostedScaffold", "YHostedPager", "YHostedSwitchRow", "YHostedActionRow",
+    "YHostedValueRow", "YHostedSliderRow", "YHostedChoiceRow", "YHostedChoiceDialog",
+    "YHostedMultiChoiceDialog", "YHostedStateHost", "YHostedLoadingState",
+    "YHostedErrorState", "YHostedSparkline", "YHostedProgressRow",
+    "YHostedConfirmDialog", "YHostedPromptDialog", "YHostedFormDialog",
+):
     assert f"fun {symbol}(" in compose, f"Compose parity missing {symbol}"
+
+assert (root / "docs/HOSTED-UI.md").is_file()
 print("Hosted UI component contract passed")

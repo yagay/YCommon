@@ -1,3 +1,5 @@
+> Historical 0.x integration document. For new integration use [YCommon 1.x](SDK-V1.md) and [current SDK guide](FULL-SDK.md).
+
 # YCommon 0.10 声明式接入和维护
 
 构建插件 **com.yagay.ycommon.android** 与 SDK 版本一一对应，发布到同一离线 Maven 仓库。

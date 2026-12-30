@@ -87,9 +87,20 @@ list.setOnItemLongClick { position -> delete(items[position]); true }
 
 `YHostedTone` 提供 `NEUTRAL / ACCENT / SUCCESS / WARNING / DANGER / INFO`。`ui.toneColor(tone)`、`ui.statusPill(text, tone)` 以及行/徽标/提示/指标组件统一使用同一语义色。
 
-## Compose 对等组件
+## 本地化
 
-`common-compose` 提供对应的 `YHostedMetricGrid`、`YHostedKeyValueRow`、`YHostedBanner`、`YHostedEmptyState`、`YHostedSegmented`、`YHostedLogView`、`YHostedRichList`，复用 `com.yagay.common.hosted` 的模型和 `YHostedTone`。
+`common-ui` 提供 10 个语言目录的 `yc_hosted_*` 字符串资源（默认英文，含简繁中文、日、韩、德、法、西、葡、俄），用于返回、重试、确认、取消、保存、搜索、空状态、无数据和趋势图的无障碍描述。调用方可以传入自己的文案覆盖默认值；Compose 组件使用同一套资源。
+
+## Compose 组件
+
+`common-compose` 提供与 native hosted 页面配套的 Compose 组件，复用 `com.yagay.common.hosted` 的模型、`YHostedTone` 和 `common-ui` 的 `yc_hosted_*` 资源：
+
+- 页面与状态：`YHostedScaffold`、`YHostedPager`、`YHostedStateHost`、`YHostedLoadingState`、`YHostedErrorState`、`YHostedEmptyState`、`YHostedBanner`。
+- 行与选择：`YHostedSwitchRow`、`YHostedActionRow`、`YHostedValueRow`、`YHostedKeyValueRow`、`YHostedSliderRow`、`YHostedChoiceRow`、`YHostedChoiceDialog`、`YHostedMultiChoiceDialog`。
+- 数据展示：`YHostedMetricGrid`、`YHostedSparkline`、`YHostedLogView`、`YHostedProgressRow`、`YHostedSegmented`、`YHostedRichList`。
+- 对话框与表单：`YHostedConfirmDialog`、`YHostedPromptDialog`、`YHostedFormDialog`。
+
+Compose 侧不持有页面栈；导航与返回键由宿主的 Compose 导航或 `BackHandler` 负责，页面内部可用 `YHostedScaffold(onBack = ...)`。
 
 ## 设计约束
 

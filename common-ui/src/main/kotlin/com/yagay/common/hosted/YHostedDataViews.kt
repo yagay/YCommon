@@ -10,10 +10,11 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import com.yagay.common.ui.R
 import java.util.Locale
 
 /** Lightweight line/area sparkline with an optional max value. */
-class YHostedSparkline internal constructor(ui: YHostedUi, private val maxOverride: Float?) : View(ui.theme.context) {
+class YHostedSparkline internal constructor(private val ui: YHostedUi, private val maxOverride: Float?) : View(ui.theme.context) {
     private val t = ui.theme
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = t.accent; style = Paint.Style.STROKE; strokeWidth = t.dp(2).toFloat(); strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
@@ -33,7 +34,7 @@ class YHostedSparkline internal constructor(ui: YHostedUi, private val maxOverri
 
     fun setValues(values: List<Float>) {
         this.values = values.takeLast(128)
-        contentDescription = if (this.values.isEmpty()) "无数据" else "趋势图"
+        contentDescription = if (this.values.isEmpty()) ui.hostedString(R.string.yc_hosted_no_data) else ui.hostedString(R.string.yc_hosted_trend)
         invalidate()
     }
 
@@ -133,6 +134,8 @@ class YHostedProgressRow internal constructor(
     private val valueView: TextView
     private val bar: ProgressBar
     private var maxValue = max.coerceAtLeast(1)
+    private var currentValue = 0
+    private var percentVisible = showPercent
 
     init {
         orientation = VERTICAL
@@ -152,12 +155,13 @@ class YHostedProgressRow internal constructor(
         setProgress(value, showPercent)
     }
 
-    fun setProgress(value: Int, showPercent: Boolean = true) {
-        val clamped = value.coerceIn(0, maxValue)
-        bar.progress = clamped
+    fun setProgress(value: Int, showPercent: Boolean = percentVisible) {
+        percentVisible = showPercent
+        currentValue = value.coerceIn(0, maxValue)
+        bar.progress = currentValue
         valueView.visibility = if (showPercent) VISIBLE else GONE
-        if (showPercent) valueView.text = String.format(Locale.US, "%d%%", (clamped * 100L / maxValue).toInt())
+        if (showPercent) valueView.text = String.format(Locale.US, "%d%%", (currentValue * 100L / maxValue).toInt())
     }
     fun setTitle(value: String) { titleView.text = value }
-    fun setMax(max: Int) { maxValue = max.coerceAtLeast(1); bar.max = maxValue }
+    fun setMax(max: Int) { maxValue = max.coerceAtLeast(1); bar.max = maxValue; setProgress(currentValue) }
 }

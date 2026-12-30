@@ -1,4 +1,14 @@
-# 1.0.0-rc.14
+# 1.0.0-rc.15
+
+- 新增 hosted 页面组件层 `com.yagay.common.hosted.YHostedUi`：页面 scaffold、懒加载 pager、分段筛选、设置/操作/值/滑块/选择行、富列表、状态宿主与 banner、指标卡、sparkline、日志视图、进度行、确认/输入/单选/多选/搜索选择/多字段表单对话框、页面栈 navigator 与语义色。`YHostedViews` 保留为薄别名。
+- Compose 对等组件扩展：新增 scaffold、pager、switch/action/value/slider/choice 行、stateHost、sparkline、progressRow、choice/multiChoice、confirm/prompt/form 对话框，复用 hosted 模型与语义色。
+- Hosted UI 默认文案迁移到 `common-ui` 的 10 语言 `yc_hosted_*` 资源；修复 `YHostedActionRow.setClickAction` 未绑定监听和 `YHostedProgressRow.setMax` 不刷新进度显示的问题。
+- 通用 UI/hook/media 源文件从 `com.yagay.xhongguo.*` 迁移到 `com.yagay.common.ui` / `com.yagay.common.hook` / `com.yagay.common.media`；新增 reviewed `common-build/abi-v1-rc15` 基线，保留 rc1 基线作为历史。
+- 新增 hosted UI Android instrumentation smoke（API 29/35 模拟器与真机可运行），并让 CI 运行 `:ui:testDebugUnitTest`；测试脚本兼容 Windows classpath 分隔符与 UTF-8。
+- 扩展 hosted 通知 feed 元数据：clearable、groupSummary、bubble、fullscreen、flags、visibility、number 和 groupDigest（不泄露通知正文或原始 key）。
+- 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。
+
+## 1.0.0-rc.14
 
 - Add bounded, revisioned target profiles for native hosted settings.
 - Share the streaming HTTP transport for hosted download engines.
@@ -38,13 +48,6 @@
 ## 1.0.0-rc.5
 
 - Hosted plugin minimum SDK compatibility, verified previous-generation rollback, and bounded interrupted-start recovery.
-
-# Unreleased
-
-- 新增 hosted 页面组件层 `com.yagay.common.hosted.YHostedUi`：页面 scaffold、懒加载 pager、分段筛选、设置/操作/值/滑块/选择行、富列表、状态宿主与 banner、指标卡、sparkline、日志视图、进度行、确认/输入/单选/多选/搜索选择/多字段表单对话框、页面栈 navigator 与语义色。`YHostedViews` 保留为薄别名。
-- 新增 Compose 对等组件（指标网格、键值行、banner、空状态、分段、日志视图、富列表），复用 hosted 模型与语义色。
-- 扩展 hosted 通知 feed 元数据：clearable、groupSummary、bubble、fullscreen、flags、visibility、number 和 groupDigest（不泄露通知正文或原始 key）。
-- 公共卡片的直接说明文字与操作行对齐，仅顶部第一条说明增加 6 dp；保留页面级说明、字号、行距、底部留白和自定义内边距。
 
 # 1.0.0-rc.4 — full hosted SDK integration
 

@@ -5,7 +5,8 @@ import android.text.InputType
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
-import com.yagay.xhongguo.ui.UiDialogs
+import com.yagay.common.ui.R
+import com.yagay.common.ui.UiDialogs
 import java.util.LinkedHashMap
 import java.util.function.Consumer
 import java.util.function.Function
@@ -42,13 +43,13 @@ class YHostedFormDialog(private val ui: YHostedUi, private val title: String) {
     ): YHostedFormDialog = addField(YHostedFormField(key, label, initial, hint, multiline, numeric, secret))
 
     fun show(onSave: Consumer<Map<String, String>>): AlertDialog =
-        show(null, "保存", "取消", onSave)
+        show(null, ui.hostedString(R.string.yc_hosted_save), ui.hostedString(R.string.yc_hosted_cancel), onSave)
 
     @JvmOverloads
     fun show(
         validator: Function<Map<String, String>, String?>?,
-        saveLabel: String = "保存",
-        cancelLabel: String = "取消",
+        saveLabel: String = ui.hostedString(R.string.yc_hosted_save),
+        cancelLabel: String = ui.hostedString(R.string.yc_hosted_cancel),
         onSave: Consumer<Map<String, String>>
     ): AlertDialog {
         val t = ui.theme

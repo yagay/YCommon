@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
-p=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/xhongguo/ui'
+p=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/common/ui'
 cards=(p/'CommonDashboardCards.kt').read_text()
 host=(p/'CommonCatalogHost.kt').read_text()
 pages=(p/'CommonDashboardPages.kt').read_text()

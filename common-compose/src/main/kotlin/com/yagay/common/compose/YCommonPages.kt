@@ -23,9 +23,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import com.yagay.common.YAppearancePreferences
-import com.yagay.xhongguo.ui.CommonIcons
-import com.yagay.xhongguo.ui.UiTheme
-import com.yagay.xhongguo.ui.UiPalette
+import com.yagay.common.ui.CommonIcons
+import com.yagay.common.ui.UiTheme
+import com.yagay.common.ui.UiPalette
 import com.yagay.common.core.R
 
 private val LocalNativeTheme = compositionLocalOf<UiTheme?> { null }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static common window ownership contract; not an Android screenshot test."""
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/xhongguo/ui'
+root=Path(__file__).resolve().parents[1]/'common-ui/src/main/kotlin/com/yagay/common/ui'
 bars=(root/'CommonSystemBars.kt').read_text()
 host=(root/'CommonCatalogHost.kt').read_text()
 assert 'CommonSystemBars.bind(activity.window,shell,theme.page,theme.dark,nav,SharedNavigation.backgroundColor(theme))' in host

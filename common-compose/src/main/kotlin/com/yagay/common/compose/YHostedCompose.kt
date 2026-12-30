@@ -27,7 +27,7 @@ import com.yagay.common.hosted.YHostedMetric
 import com.yagay.common.hosted.YHostedTone
 
 @Composable
-private fun hostedToneColor(tone: YHostedTone): Color = when (tone) {
+internal fun hostedToneColor(tone: YHostedTone): Color = when (tone) {
     YHostedTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
     YHostedTone.ACCENT, YHostedTone.INFO, YHostedTone.SUCCESS -> MaterialTheme.colorScheme.primary
     YHostedTone.WARNING -> MaterialTheme.colorScheme.tertiary

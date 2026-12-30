@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="yc_hosted_back">뒤로</string>
+    <string name="yc_hosted_retry">재시도</string>
+    <string name="yc_hosted_confirm">확인</string>
+    <string name="yc_hosted_cancel">취소</string>
+    <string name="yc_hosted_save">저장</string>
+    <string name="yc_hosted_search">검색</string>
+    <string name="yc_hosted_empty">콘텐츠 없음</string>
+    <string name="yc_hosted_no_data">데이터 없음</string>
+    <string name="yc_hosted_trend">추세 그래프</string>
+</resources>

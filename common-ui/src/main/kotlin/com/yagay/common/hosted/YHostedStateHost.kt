@@ -6,7 +6,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.yagay.xhongguo.ui.CommonUiComponents
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.R
 
 /** Toggleable content/loading/empty/error surface. */
 class YHostedStateHost internal constructor(private val ui: YHostedUi) : FrameLayout(ui.theme.context) {
@@ -60,7 +61,7 @@ class YHostedStateHost internal constructor(private val ui: YHostedUi) : FrameLa
         showState { body -> fillMessage(body, "info", title, summary, actionLabel, action, YHostedTone.NEUTRAL) }
     }
 
-    fun showError(title: String, summary: String = "", retryLabel: String = "重试", retry: Runnable? = null) {
+    fun showError(title: String, summary: String = "", retryLabel: String = ui.hostedString(R.string.yc_hosted_retry), retry: Runnable? = null) {
         showState { body -> fillMessage(body, "warning", title, summary, retryLabel, retry, YHostedTone.DANGER) }
     }
 

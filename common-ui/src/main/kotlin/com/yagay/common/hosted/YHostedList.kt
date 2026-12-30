@@ -9,8 +9,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
-import com.yagay.xhongguo.ui.CommonIcons
-import com.yagay.xhongguo.ui.CommonUiComponents
+import com.yagay.common.ui.CommonIcons
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.R
 import java.util.function.IntConsumer
 import java.util.function.IntPredicate
 
@@ -57,7 +58,7 @@ class YHostedList internal constructor(private val ui: YHostedUi) : FrameLayout(
 
     fun setItems(items: List<YHostedListItem>) {
         this.items = items.toList()
-        emptyView.text = emptyText.ifBlank { if (this.items.isEmpty()) "暂无内容" else "" }
+        emptyView.text = emptyText.ifBlank { if (this.items.isEmpty()) ui.hostedString(R.string.yc_hosted_empty) else "" }
         emptyView.visibility = if (this.items.isEmpty()) View.VISIBLE else View.GONE
         listView.visibility = if (this.items.isEmpty()) View.GONE else View.VISIBLE
         (listView.adapter as BaseAdapter).notifyDataSetChanged()

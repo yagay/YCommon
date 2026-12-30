@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="yc_hosted_back">返回</string>
+    <string name="yc_hosted_retry">重试</string>
+    <string name="yc_hosted_confirm">确定</string>
+    <string name="yc_hosted_cancel">取消</string>
+    <string name="yc_hosted_save">保存</string>
+    <string name="yc_hosted_search">搜索</string>
+    <string name="yc_hosted_empty">暂无内容</string>
+    <string name="yc_hosted_no_data">无数据</string>
+    <string name="yc_hosted_trend">趋势图</string>
+</resources>

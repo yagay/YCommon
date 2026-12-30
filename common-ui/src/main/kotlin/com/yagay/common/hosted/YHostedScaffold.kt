@@ -6,7 +6,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.yagay.xhongguo.ui.CommonUiComponents
+import com.yagay.common.ui.CommonUiComponents
+import com.yagay.common.ui.R
 
 /**
  * Standard hosted page frame: toolbar, optional banner, busy indicator and a weighted body.
@@ -37,7 +38,7 @@ class YHostedScaffold internal constructor(
             setPadding(t.dp(t.metrics.pagePadding), 0, t.dp(t.metrics.pagePadding), 0)
         }
         if (back != null) {
-            bar.addView(components.iconButton("chevron-right", "返回") { back.run() }.apply { rotation = 180f },
+            bar.addView(components.iconButton("chevron-right", ui.hostedString(R.string.yc_hosted_back)) { back.run() }.apply { rotation = 180f },
                 LayoutParams(t.dp(t.metrics.touchTarget), t.dp(t.metrics.touchTarget)).apply { marginEnd = t.dp(4) })
         }
         val titles = t.column().apply {

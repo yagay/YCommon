@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="yc_hosted_back">戻る</string>
+    <string name="yc_hosted_retry">再試行</string>
+    <string name="yc_hosted_confirm">確認</string>
+    <string name="yc_hosted_cancel">キャンセル</string>
+    <string name="yc_hosted_save">保存</string>
+    <string name="yc_hosted_search">検索</string>
+    <string name="yc_hosted_empty">コンテンツがありません</string>
+    <string name="yc_hosted_no_data">データなし</string>
+    <string name="yc_hosted_trend">推移グラフ</string>
+</resources>

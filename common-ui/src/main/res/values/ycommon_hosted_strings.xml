@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="yc_hosted_back">Back</string>
+    <string name="yc_hosted_retry">Retry</string>
+    <string name="yc_hosted_confirm">Confirm</string>
+    <string name="yc_hosted_cancel">Cancel</string>
+    <string name="yc_hosted_save">Save</string>
+    <string name="yc_hosted_search">Search</string>
+    <string name="yc_hosted_empty">No content</string>
+    <string name="yc_hosted_no_data">No data</string>
+    <string name="yc_hosted_trend">Trend chart</string>
+</resources>
