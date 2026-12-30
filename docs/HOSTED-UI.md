@@ -108,3 +108,25 @@ Compose 侧不持有页面栈；导航与返回键由宿主的 Compose 导航或
 - 不添加系统栏 padding；宿主负责 insets。
 - 组件只负责展示、输入和交互状态；校验、持久化、权限与业务策略仍由插件负责。
 - 行和列表通过回调报告变化，避免在组件内部隐式写配置。
+
+## Hosted UI 2.0
+
+`YHostedUi` 现在提供面向完整产品页面的第二层组件，全部复用同一主题、语义色与 10 语言 `yc_hosted_*` 资源：
+
+- 导航与布局：`tabStrip`、`navigationShell`（窄屏底部栏/宽屏 Rail 自适应）、`splitLayout`（列表-详情双栏折叠）、`pageStack`（保留页面状态的页面栈）、`drawer`。
+- 浮层：`sheet`、`actionSheet`、`anchorMenu`、`floatingPanel`、`resultPanel`、`draggablePanel`。
+- 列表与网格：`richGrid`（多列媒体卡片、选择模式、全选/反选/批量栏、拖拽排序、滑动操作、加载更多）、`searchBar`（搜索 + 筛选 Chip + 排序）、`selectionBar`、`sectionedList`、`accordionList`。
+- 图片：`imageView`、`YImageLoader`（内存/磁盘缓存、占位、淡入）、`YAppIconLoader`、`previewImage`（缩放预览）、`cropView`（裁剪选区）。
+- 选择器与表单：`datePicker`、`timePicker`、`dateRangePicker`、`colorPicker`、`captureKey`、`appPicker`、`componentPicker`、`multiPicker`、`schemaForm`、`codeEditor`。
+- 数据与诊断：`lineChart`、`barChart`、`gauge`、`logcatView`、`jsonTree`、`evidenceView`、`diffView`、`permissionCenter`。
+- 产品模板：`fileExplorer`、`downloadCenter`、`diagnosticCenter`、`backupWizard`、`updateCenter`、`credentialsEditor`；WebView 浏览器 chrome 见 `common-web` 的 `YWebChromeView` / `YHostedBrowserChrome`。
+
+Compose 对等组件位于 `common-compose` 的 `YHostedComposeV2.kt` 与 `YCommonComposeParity.kt`，覆盖同样的导航、弹层、网格、图表、选择器、表单、权限中心和产品模板，以及 `CommonCatalogHost` / `CommonDetailDialogs` / `CommonSettingsEditors` / `CommonAppearance` / `CommonModuleUpdater` / `CommonDiagnosticPanel` / `Backup` 的 Compose 入口。
+
+
+## rc.16 优化说明
+
+- 10 个语言目录的 `yc_hosted_*` 资源新增 24 个通用文案（文件夹、Logcat、服务器/凭据字段、校验提示、全部/清除、日期/时间/颜色/应用选择、检查/安装/恢复等），原生与 Compose 组件统一复用。
+- 原生组件修复：logcat 单次过滤、JSON 树真实折叠、证据项按 tone 着色、差异视图仅显示变更、下载中心单行更新、BottomSheet 高度通过 `BottomSheetBehavior` 控制、按键捕获改用 `dispatchKeyEvent`；`YImageLoader` 增加 128MB 磁盘配额/30 天淘汰、同 URL 去重和按 View 尺寸采样。
+- Compose 对等组件：富网格改用 `LazyVerticalGrid` 并支持长按回调；JSON 树递归折叠；文件浏览器增加搜索、多选和重命名/删除/新建/上传回调；schema 表单支持 DATE/TIME/COLOR；图表显示 labels；logcat 用 `remember` 缓存过滤结果；诊断中心可附加证据列表。
+- WebView 标签页与 Profile 清理语义见 `docs/FULL-SDK.md` 的「rc.16 安全默认值与宿主责任」。

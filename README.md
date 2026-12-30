@@ -1,4 +1,4 @@
-# YCommon 1.0.0-rc.15
+# YCommon 1.0.0-rc.16
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
@@ -15,7 +15,8 @@
 | common-hook | Hook 共享分派、验证、修复、YDexEngine、YLogEngine | core |
 | common-hook-modern | LSPosed API 102 类型化适配 | hook |
 | common-dexkit | DexKit 2.3 类型化适配 | hook |
-| common-services | 权限协调、任务、网络、备份、缓存 | core |
+| common-services | 权限协调、任务、网络、备份、缓存、文件/下载/设备/无障碍/Shizuku/OAuth/WebDAV | core |
+| common-web | WebView 宿主、标签/浏览器 chrome、JS 桥、下载监听、Profile | core、ui、services |
 | common-media | 播放状态与媒体通用逻辑 | core |
 | common-androidx | AndroidX DataStore、WorkManager、Room 适配 | core |
 | common-compose | Compose Material 3 UI | core + ui |
@@ -28,7 +29,7 @@
 [1.x 架构与验证](docs/SDK-V1.md)、[Hosted UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.15')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.16')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-hook 等
     }
@@ -44,7 +45,7 @@ Requires JDK 17, Android SDK API 37, Gradle wrapper. minSdk 29.
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc15
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc16
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
     # On clean committed source:

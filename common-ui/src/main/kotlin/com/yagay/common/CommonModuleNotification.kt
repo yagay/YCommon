@@ -31,7 +31,7 @@ object CommonModuleNotification {
             val builder=Notification.Builder(context,channel).setSmallIcon(icon).setContentTitle(title).setContentText(text)
                 .setContentIntent(content).setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOngoing(true).setCategory(Notification.CATEGORY_STATUS)
-            actions.forEach{builder.addAction(Notification.Action.Builder(it.icon,it.title,it.intent).build())}
+            actions.forEach{builder.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context,it.icon),it.title,it.intent).build())}
             manager.notify(id,builder.build());Result.POSTED
         }catch(_:SecurityException){Result.PERMISSION_REQUIRED}catch(_:Exception){Result.FAILED}
     }

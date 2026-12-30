@@ -11,6 +11,10 @@ required = {
     "YHostedList.kt", "YHostedStateHost.kt", "YHostedDataViews.kt",
     "YHostedPager.kt", "YHostedSegmented.kt", "YHostedScaffold.kt",
     "YHostedNavigator.kt", "YHostedFormDialog.kt",
+    "YHostedNavigation.kt", "YHostedSheets.kt", "YHostedRichGrid.kt",
+    "YHostedImages.kt", "YHostedPickers.kt", "YHostedCharts.kt",
+    "YHostedPermissionCenter.kt", "YHostedTemplates.kt", "YHostedControls.kt",
+    "YHostedV2Models.kt",
 }
 missing = required - files
 assert not missing, f"missing hosted UI files: {sorted(missing)}"
@@ -24,6 +28,15 @@ for symbol in (
     "fun banner(", "fun metricGrid(", "fun sparkline(", "fun logView(", "fun progressRow(",
     "fun confirm(", "fun prompt(", "fun promptValidated(", "fun choose(", "fun multiChoose(",
     "fun searchChoose(", "fun form(", "fun toast(",
+    "fun tabStrip(", "fun navigationShell(", "fun splitLayout(", "fun pageStack(", "fun drawer(",
+    "fun sheet(", "fun actionSheet(", "fun anchorMenu(", "fun floatingPanel(", "fun resultPanel(", "fun draggablePanel(",
+    "fun richGrid(", "fun searchBar(", "fun selectionBar(", "fun sectionedList(", "fun accordionList(",
+    "fun lineChart(", "fun barChart(", "fun gauge(", "fun logcatView(", "fun jsonTree(", "fun evidenceView(", "fun diffView(",
+    "fun imageView(", "fun previewImage(", "fun cropView(",
+    "fun permissionCenter(", "fun fileExplorer(", "fun downloadCenter(", "fun diagnosticCenter(",
+    "fun backupWizard(", "fun updateCenter(", "fun credentialsEditor(",
+    "fun datePicker(", "fun timePicker(", "fun dateRangePicker(", "fun colorPicker(", "fun captureKey(",
+    "fun appPicker(", "fun multiPicker(", "fun componentPicker(", "fun schemaForm(", "fun codeEditor(",
 ):
     assert symbol in ui_source, f"YHostedUi missing {symbol}"
 
@@ -72,5 +85,32 @@ for symbol in (
 ):
     assert f"fun {symbol}(" in compose, f"Compose parity missing {symbol}"
 
+compose_v2 = "\n".join(p.read_text(encoding="utf-8") for p in sorted(compose_dir.glob("YHostedComposeV2.kt")))
+for symbol in (
+    "YHostedNavigationShell", "YHostedSplitLayout", "YHostedActionSheet", "YHostedBottomSheet",
+    "YHostedRichGrid", "YHostedSelectionBar", "YHostedSearchBar", "YHostedLineChart",
+    "YHostedBarChart", "YHostedGauge", "YHostedLogcatView", "YHostedJsonTreeView",
+    "YHostedEvidenceView", "YHostedDiffView", "YHostedPermissionCenter",
+    "YHostedDatePickerDialog", "YHostedTimePickerDialog", "YHostedColorPickerDialog",
+    "YHostedKeyCaptureDialog", "YHostedSchemaFormDialog", "YHostedCodeEditor",
+    "YHostedFileExplorer", "YHostedDownloadCenter", "YHostedDiagnosticCenter",
+    "YHostedBackupWizard", "YHostedUpdateCenter", "YHostedAppPickerDialog",
+    "YHostedSearchableMultiPicker", "YHostedPageStack", "YHostedDrawer",
+    "YHostedResultPanel", "YHostedDraggablePanel",
+):
+    assert f"fun {symbol}(" in compose_v2, f"Compose V2 parity missing {symbol}"
+
+compose_parity = (compose_dir / "YCommonComposeParity.kt").read_text(encoding="utf-8")
+for symbol in (
+    "YCommonCatalogHost", "YCommonDetailDialog", "YCommonDetailConfirmDialog",
+    "YCommonDetailChooseDialog", "YCommonDetailOrderDialog", "YCommonSettingsTextDialog",
+    "YCommonSettingsChoiceDialog", "YCommonSettingsPercentDialog", "YCommonAppearancePanel",
+    "YCommonModuleUpdaterPanel", "YCommonDiagnosticPanelContent", "YCommonBackupPanel",
+):
+    assert f"fun {symbol}(" in compose_parity, f"Common Compose parity missing {symbol}"
+
+assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebViewHost.kt").is_file()
+assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebBrowserView.kt").is_file()
+assert (root / "common-web/src/main/kotlin/com/yagay/common/web/YWebViewCompose.kt").is_file()
 assert (root / "docs/HOSTED-UI.md").is_file()
 print("Hosted UI component contract passed")

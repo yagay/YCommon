@@ -529,4 +529,199 @@ open class YHostedUi(val context: Context) {
     }
 
     fun form(title: String): YHostedFormDialog = YHostedFormDialog(this, title)
+
+    // ---------------------------------------------------------------------
+    // Hosted UI 2.0: navigation, sheets, rich content, pickers and templates
+    // ---------------------------------------------------------------------
+
+    @JvmOverloads
+    fun tabStrip(items: List<YHostedNavItem>, selectedId: String? = null, onSelect: Consumer<YHostedNavItem>? = null): YHostedTabStrip =
+        YHostedTabStrip(this, items, selectedId, onSelect)
+
+    @JvmOverloads
+    fun navigationShell(items: List<YHostedNavItem>, selectedId: String? = null, onSelect: Consumer<YHostedNavItem>? = null): YHostedNavigationShell =
+        YHostedNavigationShell(this, items, selectedId, onSelect)
+
+    @JvmOverloads
+    fun splitLayout(list: View? = null, detail: View? = null, breakpointDp: Int = 720): YHostedSplitLayout =
+        YHostedSplitLayout(this, list, detail, breakpointDp)
+
+    fun pageStack(): YHostedPageStack = YHostedPageStack(this)
+
+    @JvmOverloads
+    fun drawer(widthDp: Int = 300): YHostedDrawer = YHostedDrawer(this, widthDp)
+
+    @JvmOverloads
+    fun sheet(title: String, content: View? = null, actions: List<YHostedAction> = emptyList()): YHostedSheet =
+        YHostedSheet(this, title, content, actions)
+
+    @JvmOverloads
+    fun actionSheet(title: String, items: List<YHostedAction>, onCancel: Runnable? = null): YHostedActionSheet =
+        YHostedActionSheet(this, title, items, onCancel)
+
+    fun anchorMenu(anchor: View, title: String, items: List<YHostedAction>): YHostedAnchorMenu =
+        YHostedAnchorMenu(this, anchor, title, items)
+
+    @JvmOverloads
+    fun floatingPanel(title: String, content: View? = null, actions: List<YHostedAction> = emptyList(), fullScreen: Boolean = false): YHostedFloatingPanel =
+        YHostedFloatingPanel(this, title, content, actions, fullScreen)
+
+    @JvmOverloads
+    fun resultPanel(title: String, message: String, details: String = "", actions: List<YHostedAction> = emptyList()): YHostedResultPanel =
+        YHostedResultPanel(this, title, message, details, actions)
+
+    fun draggablePanel(title: String, content: View? = null): YHostedDraggablePanel = YHostedDraggablePanel(this, title, content)
+
+    @JvmOverloads
+    fun richGrid(columns: Int = 2): YHostedRichGrid = YHostedRichGrid(this, columns)
+
+    @JvmOverloads
+    fun searchBar(
+        hint: String = hostedString(R.string.yc_hosted_search),
+        onQuery: Consumer<String>? = null,
+        onFilter: Consumer<String>? = null,
+        onSort: Consumer<String>? = null
+    ): YHostedSearchBar = YHostedSearchBar(this, hint, onQuery, onFilter, onSort)
+
+    fun selectionBar(): YHostedSelectionBar = YHostedSelectionBar(this)
+
+    @JvmOverloads
+    fun sectionedList(
+        sections: List<YHostedAccordionSection> = emptyList(),
+        onItemClick: java.util.function.BiConsumer<Int, Int>? = null
+    ): YHostedSectionedList = YHostedSectionedList(this, sections, onItemClick)
+
+    @JvmOverloads
+    fun accordionList(
+        sections: List<YHostedAccordionSection> = emptyList(),
+        onItemClick: Consumer<Int>? = null,
+        onSectionToggle: Consumer<String>? = null
+    ): YHostedAccordionList = YHostedAccordionList(this, sections, onItemClick, onSectionToggle)
+
+    @JvmOverloads
+    fun lineChart(series: List<YHostedChartSeries> = emptyList(), labels: List<String> = emptyList(), maxValue: Float? = null): YHostedLineChart =
+        YHostedLineChart(this, maxValue).apply { setSeries(series); setLabels(labels) }
+
+    @JvmOverloads
+    fun barChart(values: List<Float> = emptyList(), labels: List<String> = emptyList(), maxValue: Float? = null): YHostedBarChart =
+        YHostedBarChart(this, maxValue).apply { setValues(values); setLabels(labels) }
+
+    @JvmOverloads
+    fun gauge(value: Float, max: Float = 100f, label: String = "", unit: String = ""): YHostedGaugeView =
+        YHostedGaugeView(this, max).apply { setValue(value, label, unit) }
+
+    @JvmOverloads
+    fun logcatView(maxEntries: Int = 1000): YHostedLogcatView = YHostedLogcatView(this, maxEntries)
+
+    @JvmOverloads
+    fun jsonTree(json: String = ""): YHostedJsonTreeView = YHostedJsonTreeView(this, json)
+
+    @JvmOverloads
+    fun evidenceView(items: List<YHostedEvidenceItem> = emptyList()): YHostedEvidenceView = YHostedEvidenceView(this, items)
+
+    @JvmOverloads
+    fun diffView(items: List<YHostedDiffItem> = emptyList()): YHostedDiffView = YHostedDiffView(this, items)
+
+    @JvmOverloads
+    fun imageView(url: String = "", aspectWidth: Float = 0f, aspectHeight: Float = 0f): YHostedImageView =
+        YHostedImageView(theme.context, aspectWidth, aspectHeight).apply { if (url.isNotBlank()) setImageUrl(url) }
+
+    @JvmOverloads
+    fun previewImage(title: String, bitmap: android.graphics.Bitmap? = null, url: String? = null): YHostedImagePreview =
+        YHostedImagePreview(this, title, bitmap, url)
+
+    @JvmOverloads
+    fun cropView(bitmap: android.graphics.Bitmap? = null): YHostedCropView = YHostedCropView(theme.context).apply { setBitmap(bitmap) }
+
+    @JvmOverloads
+    fun permissionCenter(groups: List<YHostedPermissionGroup> = emptyList(), onRefresh: Runnable? = null): YHostedPermissionCenter =
+        YHostedPermissionCenter(this, groups, onRefresh)
+
+    @JvmOverloads
+    fun fileExplorer(listener: YHostedFileExplorerListener? = null): YHostedFileExplorer = YHostedFileExplorer(this, listener)
+
+    @JvmOverloads
+    fun downloadCenter(listener: YHostedDownloadCenterListener? = null): YHostedDownloadCenter = YHostedDownloadCenter(this, listener)
+
+    @JvmOverloads
+    fun diagnosticCenter(onExport: Runnable? = null): YHostedDiagnosticCenter = YHostedDiagnosticCenter(this, onExport)
+
+    @JvmOverloads
+    fun backupWizard(listener: YHostedBackupWizardListener? = null): YHostedBackupWizard = YHostedBackupWizard(this, listener)
+
+    @JvmOverloads
+    fun updateCenter(listener: YHostedUpdateCenterListener? = null): YHostedUpdateCenter = YHostedUpdateCenter(this, listener)
+
+    @JvmOverloads
+    fun credentialsEditor(listener: YHostedCredentialsListener? = null): YHostedCredentialsEditor = YHostedCredentialsEditor(this, listener)
+
+    @JvmOverloads
+    fun datePicker(initialMillis: Long = 0L, onPicked: Consumer<Long>): YHostedDatePickerDialog =
+        YHostedDatePickerDialog(this, initialMillis, onPicked)
+
+    @JvmOverloads
+    fun timePicker(initialMinutes: Int = -1, onPicked: java.util.function.BiConsumer<Int, Int>): YHostedTimePickerDialog =
+        YHostedTimePickerDialog(this, initialMinutes, onPicked)
+
+    fun dateRangePicker(initialStart: Long, initialEnd: Long, onPicked: java.util.function.BiConsumer<Long, Long>): YHostedDateRangePicker =
+        YHostedDateRangePicker(this, initialStart, initialEnd, onPicked)
+
+    @JvmOverloads
+    fun colorPicker(initialColor: Int = android.graphics.Color.BLACK, onPicked: Consumer<Int>): YHostedColorPickerDialog =
+        YHostedColorPickerDialog(this, initialColor, onPicked)
+
+    fun captureKey(onCaptured: java.util.function.BiConsumer<Int, String>, onCancel: Runnable? = null): YHostedKeyCaptureDialog =
+        YHostedKeyCaptureDialog(this, onCaptured, onCancel)
+
+    @JvmOverloads
+    fun multiPicker(
+        title: String,
+        options: List<YHostedPickerOption>,
+        selected: Set<String> = emptySet(),
+        single: Boolean = false,
+        onApply: Consumer<Set<String>>
+    ): YHostedMultiPickerDialog = YHostedMultiPickerDialog(this, title, options, selected, single, onApply)
+
+    @JvmOverloads
+    fun appPicker(
+        title: String,
+        protectedPackages: Set<String> = emptySet(),
+        selectedPackages: Set<String> = emptySet(),
+        includeSystem: Boolean = false,
+        onApply: Consumer<List<YHostedAppEntry>>
+    ): YHostedAppPickerDialog = YHostedAppPickerDialog(this, title, protectedPackages, selectedPackages, includeSystem, onApply)
+
+    @JvmOverloads
+    fun componentPicker(
+        title: String,
+        packageName: String,
+        protectedComponents: Set<String> = emptySet(),
+        selected: Set<String> = emptySet(),
+        onApply: Consumer<Set<String>>
+    ): YHostedMultiPickerDialog {
+        val options = ArrayList<YHostedPickerOption>()
+        try {
+            val pm = theme.context.packageManager
+            val info = pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_ACTIVITIES)
+            info.activities?.forEach { activity ->
+                val name = activity.name
+                val label = activity.nonLocalizedLabel?.toString()?.takeIf { it.isNotBlank() }
+                    ?: try { activity.loadLabel(pm).toString() } catch (_: RuntimeException) { name }
+                options.add(YHostedPickerOption(name, label, packageName, group = packageName, locked = name in protectedComponents))
+            }
+        } catch (_: RuntimeException) {}
+        return YHostedMultiPickerDialog(this, title, options, selected, false, onApply)
+    }
+
+    @JvmOverloads
+    fun schemaForm(
+        schema: YHostedFormSchema,
+        initial: Map<String, String> = emptyMap(),
+        onSave: Consumer<Map<String, String>>,
+        onTest: Consumer<Map<String, String>>? = null
+    ): YHostedSchemaFormDialog = YHostedSchemaFormDialog(this, schema, initial, onSave, onTest)
+
+    @JvmOverloads
+    fun codeEditor(title: String, initial: String = "", onSave: Consumer<String>, readOnly: Boolean = false): YHostedCodeEditorDialog =
+        YHostedCodeEditorDialog(this, title, initial, onSave, readOnly)
 }

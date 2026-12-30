@@ -201,6 +201,7 @@ class UiTheme(val context: Context, prefs: SharedPreferences?, modeOverride:Int?
         background = outlinedClick(surface,controlOutline,controlRadius); isFocusable = true; setOnClickListener { onClick() }
     }
     /** Safe on API 37: never ask a PhoneWindow for its controller before attachment. */
+    @Suppress("DEPRECATION")
     fun window(window: Window) {
         if (Build.VERSION.SDK_INT < 35) runCatching {
             window.statusBarColor = page

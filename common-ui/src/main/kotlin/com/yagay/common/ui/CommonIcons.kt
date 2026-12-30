@@ -117,7 +117,7 @@ object CommonIcons {
         override fun onStateChange(state:IntArray):Boolean{applyTint();return true}
         override fun setAlpha(alpha:Int){paint.alpha=alpha;invalidateSelf()}
         override fun setColorFilter(filter:ColorFilter?){explicitFilter=filter;applyTint()}
-        @Suppress("DEPRECATION")
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         override fun getOpacity():Int=PixelFormat.TRANSLUCENT
         override fun getIntrinsicWidth():Int=24
         override fun getIntrinsicHeight():Int=24

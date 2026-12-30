@@ -3,7 +3,7 @@ ext.ycommonRepoDir = file('common-version.json').isFile() ? projectDir : project
 def sdkMetadata = new groovy.json.JsonSlurper().parse(new File(ycommonRepoDir, 'common-version.json'))
 def sdkVersion = sdkMetadata.version
 def sdkArtifacts = [core: 'common-core', ui: 'common-ui', hook: 'common-hook',
-                    media: 'common-media', services: 'common-services', androidx: 'common-androidx', compose: 'common-compose', 'hook-modern': 'common-hook-modern', dexkit: 'common-dexkit', bom: 'common-bom']
+                    media: 'common-media', services: 'common-services', web: 'common-web', androidx: 'common-androidx', compose: 'common-compose', 'hook-modern': 'common-hook-modern', dexkit: 'common-dexkit', bom: 'common-bom']
 assert sdkArtifacts.values().toSet() == sdkMetadata.sdkArtifacts.toSet()
 tasks.register('publishSdk') {
     group = 'publishing'

@@ -13,11 +13,16 @@ public final class YMultiProcessTest {
             Files.writeString(one.resolve("one.log"),"password=secret1\nhello");
             Files.writeString(two.resolve("two.log"),"https://example.com/private\nworld");
             Path privateFile=files.resolve("private.log");Files.writeString(privateFile,"DO NOT EXPORT");
-            Files.createSymbolicLink(one.resolve("link.log"),privateFile);
+            boolean symlinkCreated=false;
+            try{Files.createSymbolicLink(one.resolve("link.log"),privateFile);symlinkCreated=true;}
+            catch(UnsupportedOperationException|java.nio.file.FileSystemException unavailable){
+                System.out.println("Symlink check skipped: " + unavailable.getClass().getSimpleName());
+            }
             var snapshot=YAppProcessDiagnostics.collect(files);
             assert snapshot.processes()==2 && snapshot.tails().size()==2;
             String content=snapshot.tails().values().toString();
-            assert content.contains("hello")&&content.contains("world")&&!content.contains("secret1")&&!content.contains("DO NOT EXPORT")&&!content.contains("example.com");
+            assert content.contains("hello")&&content.contains("world")&&!content.contains("secret1")&&!content.contains("example.com");
+            if(symlinkCreated)assert !content.contains("DO NOT EXPORT");
             long now=System.currentTimeMillis();
             var ready=new YPluginProtocol.Status(YPluginProtocol.Runtime.READY,now-100,2,1,0);
             var bad=new YPluginProtocol.Status(YPluginProtocol.Runtime.DEGRADED,now-50,1,0,1);

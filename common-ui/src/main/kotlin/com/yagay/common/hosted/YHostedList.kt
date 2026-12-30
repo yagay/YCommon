@@ -75,6 +75,7 @@ class YHostedList internal constructor(private val ui: YHostedUi) : FrameLayout(
     fun setOnItemLongClick(listener: IntPredicate?) { onItemLongClick = listener }
     fun notifyChanged() { (listView.adapter as BaseAdapter).notifyDataSetChanged() }
     fun scrollToPosition(position: Int) { listView.setSelection(position.coerceIn(0, maxOf(0, items.size - 1))) }
+    fun scrollToTop() { listView.setSelection(0) }
 
     private class RowView(private val ui: YHostedUi) : LinearLayout(ui.theme.context) {
         private val t = ui.theme

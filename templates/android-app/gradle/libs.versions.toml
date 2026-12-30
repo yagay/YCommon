@@ -1,6 +1,6 @@
 [versions]
 agp = "9.2.1"
-ycommon = "1.0.0-rc.15"
+ycommon = "1.0.0-rc.16"
 
 [libraries]
 ycommon-bom = { module = "com.yagay.ycommon:common-bom", version.ref = "ycommon" }
@@ -11,6 +11,7 @@ ycommon-modernHook = { module = "com.yagay.ycommon:common-hook-modern" }
 ycommon-dexkit = { module = "com.yagay.ycommon:common-dexkit" }
 ycommon-services = { module = "com.yagay.ycommon:common-services" }
 ycommon-media = { module = "com.yagay.ycommon:common-media" }
+ycommon-web = { module = "com.yagay.ycommon:common-web" }
 
 ycommon-androidx = { module = "com.yagay.ycommon:common-androidx" }
 ycommon-compose = { module = "com.yagay.ycommon:common-compose" }

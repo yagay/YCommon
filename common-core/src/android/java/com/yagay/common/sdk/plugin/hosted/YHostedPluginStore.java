@@ -22,7 +22,9 @@ public final class YHostedPluginStore {
     public static final int API=2;
     private static final Set<String> CAPABILITIES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "target_process", "notification_listener", "documents", "background_work",
-            "overlay", "root", "shizuku", "internet")));
+            "overlay", "root", "shizuku", "internet", "clipboard", "accessibility",
+            "media_projection", "post_notifications", "package_query", "install_packages",
+            "network_state")));
     public record Capability(String id, String purpose, boolean required) {}
     public record Descriptor(String id,String name,long versionCode,String version,String entry,int minAndroid,
                              List<Capability> capabilities, int pluginApi) {
@@ -100,7 +102,7 @@ public final class YHostedPluginStore {
         var seen = new HashSet<String>();
         if (api==API) {
             var declared = j.getJSONArray("capabilities");
-            if (declared.length() > 16) throw new IOException("capability limit");
+            if (declared.length() > 24) throw new IOException("capability limit");
             for (int i = 0; i < declared.length(); i++) {
                 var item = declared.getJSONObject(i);
                 String capability = item.getString("id");
@@ -197,7 +199,7 @@ public final class YHostedPluginStore {
         Running active = running.get(id);
         if (active != null) {
             active.access().update(grants);
-            if (!"target_process".equals(capability) && (!granted || "notification_listener".equals(capability))) {
+            if (!"target_process".equals(capability)) {
                 stop(id);
                 if (current.capabilities().stream().noneMatch(c -> c.required() && !grants.contains(c.id())))
                     startInternal(id, false);

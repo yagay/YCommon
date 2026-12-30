@@ -82,6 +82,9 @@ object YHostedFormat {
         else String.format(Locale.US, "%.1f %s", current, units[index])
     }
 
+    @JvmStatic fun humanDate(millis: Long): String =
+        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(millis))
+
     @JvmStatic fun humanDuration(millis: Long): String {
         var seconds = (millis.coerceAtLeast(0L) / 1000L)
         val days = seconds / 86400L

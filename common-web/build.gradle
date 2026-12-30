@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+android {
+    namespace 'com.yagay.common.web'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    buildFeatures { compose true }
+    sourceSets {
+        test {
+            kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-web/src/test/kotlin').absolutePath)
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    api project(':core')
+    api project(':ui')
+    api project(':services')
+    api platform('androidx.compose:compose-bom:2026.08.00')
+    api 'androidx.compose.material3:material3'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.ui:ui'
+    testImplementation 'junit:junit:4.13.2'
+}

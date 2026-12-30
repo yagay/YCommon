@@ -19,8 +19,10 @@ import java.util.*;
 /** Stable, published process-local host services. All operations run under the host UID.
  * These are trusted plugin APIs, not a sandbox; no permission is requested automatically. */
 public interface YHostedServices {
-    record PermissionState(String root,PrivilegeCoordinator.State shizuku,boolean accessibility,
-                           boolean overlay,boolean notifications,boolean internet){}
+    record PermissionState(String root,PrivilegeCoordinator.State shizuku,boolean accessibility,boolean accessibilityConnected,
+                           boolean overlay,boolean notifications,boolean notificationListener,boolean internet,
+                           boolean clipboard,boolean mediaProjection,boolean postNotifications,boolean packageQuery,
+                           boolean installPackages,boolean networkState){}
     PermissionState permissions();
     default boolean notificationListenerAuthorized(){return false;}
     default YHostedDocumentBroker documents(){throw new UnsupportedOperationException("document broker unavailable");}
@@ -59,6 +61,17 @@ public interface YHostedServices {
     }
 
     default boolean capabilityGranted(String capability) { return false; }
+    default YHostedFileService files(YHostedDocumentTree tree) { return new YHostedFileService(tree); }
+    default YHostedTransferQueue transfers() { throw new UnsupportedOperationException("transfer queue unavailable"); }
+    default YHostedDeviceService device() { return device(capability -> true); }
+    default YHostedDeviceService device(java.util.function.Predicate<String> gate) { throw new UnsupportedOperationException("device services unavailable"); }
+    default YHostedAccessibilityBridge accessibility() { return new YHostedAccessibilityBridge(capability -> true); }
+    default YHostedShizuku.Result runShizuku(String command, int timeoutMillis, int maxBytes) {
+        throw new SecurityException("Shizuku execution denied");
+    }
+    default YHostedWebDav webdav(okhttp3.OkHttpClient client, YHostedWebDav.Credentials credentials) {
+        return new YHostedWebDav(client == null ? new okhttp3.OkHttpClient() : client, credentials);
+    }
 
     static YHostedServices forPlugin(YCommon common, YHostedPluginAccess access) {
         return new Scoped(common.services().require(YHostedServices.class), access);
@@ -78,10 +91,19 @@ public interface YHostedServices {
         public PermissionState permissions() {
             var state = host.permissions();
             return new PermissionState(access.granted("root") ? state.root() : "denied",
-                access.granted("shizuku") ? state.shizuku() : PrivilegeCoordinator.State.DENIED, false,
+                access.granted("shizuku") ? state.shizuku() : PrivilegeCoordinator.State.DENIED,
+                access.granted("accessibility") && state.accessibility(),
+                access.granted("accessibility") && state.accessibilityConnected(),
                 access.granted("overlay") && state.overlay(),
-                access.granted("notification_listener") && state.notifications(),
-                access.granted("internet") && state.internet());
+                access.granted("post_notifications") && state.notifications(),
+                access.granted("notification_listener") && state.notificationListener(),
+                access.granted("internet") && state.internet(),
+                access.granted("clipboard") && state.clipboard(),
+                access.granted("media_projection") && state.mediaProjection(),
+                access.granted("post_notifications") && state.postNotifications(),
+                access.granted("package_query") && state.packageQuery(),
+                access.granted("install_packages") && state.installPackages(),
+                access.granted("network_state") && state.networkState());
         }
 
         public boolean notificationListenerAuthorized() {
@@ -168,7 +190,42 @@ public interface YHostedServices {
             return host.overlay(width,height);
         }
         public PrivilegeCoordinator privilege() { throw new SecurityException("Use an authorized host operation"); }
-        public YEventBus events() { return host.events(); }
+        public YEventBus events() {
+            if (!access.granted("notification_listener") && !access.granted("accessibility"))
+                throw new SecurityException("Plugin event access denied");
+            return host.events();
+        }
+        public YHostedFileService files(YHostedDocumentTree tree) { access.require("documents"); return host.files(tree); }
+        private YHostedTransferQueue pluginTransfers;
+        public synchronized YHostedTransferQueue transfers() {
+            requireInternet();
+            if (pluginTransfers == null) {
+                java.util.function.BooleanSupplier gate = () -> access.granted("internet");
+                File journal = host instanceof Implementation impl ? impl.transferJournal(access.pluginId()) : null;
+                okhttp3.OkHttpClient gated = host.streamingHttp().newBuilder().addInterceptor(chain -> {
+                    if (!gate.getAsBoolean()) throw new IOException("Plugin Internet access denied");
+                    return chain.proceed(chain.request());
+                }).build();
+                pluginTransfers = new YHostedTransferQueue(gated, gate, journal);
+                access.own(pluginTransfers);
+            }
+            return pluginTransfers;
+        }
+        public YHostedDeviceService device() { return host.device(capability -> access.granted(capability)); }
+        public YHostedDeviceService device(java.util.function.Predicate<String> gate) {
+            return host.device(capability -> access.granted(capability) && gate.test(capability));
+        }
+        public YHostedAccessibilityBridge accessibility() {
+            return new YHostedAccessibilityBridge(capability -> access.granted(capability));
+        }
+        public YHostedShizuku.Result runShizuku(String command, int timeoutMillis, int maxBytes) {
+            if (!access.granted("shizuku")) throw new SecurityException("Plugin Shizuku access denied");
+            return host.runShizuku(command, timeoutMillis, maxBytes);
+        }
+        public YHostedWebDav webdav(okhttp3.OkHttpClient client, YHostedWebDav.Credentials credentials) {
+            requireInternet();
+            return host.webdav(client, credentials);
+        }
     }
 
     static YCommon.Module module(Context context){
@@ -179,6 +236,7 @@ public interface YHostedServices {
                 var services=new Implementation(app);
                 AutoCloseable registered=runtime.services().publish(id(),YHostedServices.class,services);
                 return ()->{try{registered.close();}finally{
+                    services.transferQueue.close();
                     services.events.close();services.notificationFeed.close();services.documents.close();
                     services.streamingHttp.dispatcher().executorService().shutdown();
                     services.streamingHttp.connectionPool().evictAll();
@@ -194,15 +252,27 @@ public interface YHostedServices {
         private final PrivilegeCoordinator privileges=new PrivilegeCoordinator();
         private final YEventBus events=new YEventBus(256);
         private final YHostedNotificationFeed notificationFeed=new YHostedNotificationFeed();
+        private final YHostedTransferQueue transferQueue;
         private volatile String root="unknown";
         private record CacheSlot(long bytes,int entries,YScopedDiskCache cache){}
         private final Map<String,CacheSlot> caches=new HashMap<>();
-        Implementation(Context app){this.app=Objects.requireNonNull(app);this.documents=new YHostedDocumentBroker(app);}
+        Implementation(Context app){
+            this.app=Objects.requireNonNull(app);
+            this.documents=new YHostedDocumentBroker(app);
+            this.transferQueue=new YHostedTransferQueue(streamingHttp, () -> true, new File(app.getFilesDir(), "ycommon-transfer-queue.tsv"));
+        }
+        File transferJournal(String pluginId) {
+            return new File(app.getFilesDir(), "hosted-transfers-" + pluginId + ".tsv");
+        }
         public PermissionState permissions(){
+            boolean post=Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS");
+            boolean install=Build.VERSION.SDK_INT<26||app.getPackageManager().canRequestPackageInstalls();
             return new PermissionState(root,YAndroidPrivilegeAdapters.shizuku(app.getClassLoader()),
-                YAndroidPrivilegeAdapters.ownAccessibilityEnabled(app),Settings.canDrawOverlays(app),
-                Build.VERSION.SDK_INT<33||YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.POST_NOTIFICATIONS"),
-                YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"));
+                YAndroidPrivilegeAdapters.ownAccessibilityEnabled(app),
+                YHostedAccessibilityService.current()!=null && YHostedAccessibilityService.current().nodeAccessEnabled(),
+                Settings.canDrawOverlays(app),post,notificationListenerAuthorized(),
+                YAndroidPrivilegeAdapters.androidPermission(app,"android.permission.INTERNET"),
+                true,true,post,true,install,true);
         }
         public YHostedDocumentBroker documents(){return documents;}
         public YHostedNotificationFeed notificationFeed(){return notificationFeed;}
@@ -228,6 +298,8 @@ public interface YHostedServices {
                 case "overlay": return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+app.getPackageName()));
                 case "accessibility": return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
                 case "notification_listener": return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                case "post_notifications": return new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,app.getPackageName());
+                case "install_packages": return new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+app.getPackageName()));
                 case "app": return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.getPackageName()));
                 default:throw new IllegalArgumentException("unknown settings capability");
             }
@@ -248,5 +320,17 @@ public interface YHostedServices {
         public YOverlayController overlay(int width,int height){return new YOverlayController(app,width,height);}
         public PrivilegeCoordinator privilege(){return privileges;}
         public YEventBus events(){return events;}
+        public YHostedFileService files(YHostedDocumentTree tree){return new YHostedFileService(tree);}
+        public YHostedTransferQueue transfers(){return transferQueue;}
+        public YHostedDeviceService device(java.util.function.Predicate<String> gate){return new YHostedDeviceService(app,gate);}
+        public YHostedAccessibilityBridge accessibility(){return new YHostedAccessibilityBridge(capability->true);}
+        public YHostedShizuku.Result runShizuku(String command,int timeoutMillis,int maxBytes){
+            if(YAndroidPrivilegeAdapters.shizuku(app.getClassLoader())!=PrivilegeCoordinator.State.AVAILABLE)
+                throw new SecurityException("Shizuku not authorized");
+            return YHostedShizuku.exec(app.getClassLoader(),command,timeoutMillis,maxBytes);
+        }
+        public YHostedWebDav webdav(okhttp3.OkHttpClient client,YHostedWebDav.Credentials credentials){
+            return new YHostedWebDav(client==null?streamingHttp:client,credentials);
+        }
     }
 }

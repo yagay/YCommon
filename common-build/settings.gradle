@@ -22,7 +22,8 @@ include ':compat-smoke'
 
 // Lean source/legacy builds do not even resolve optional compiler plugins.
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
-    include ':bom', ':androidx', ':compose', ':hook-modern', ':dexkit'
+    include ':bom', ':androidx', ':compose', ':web', ':hook-modern', ':dexkit'
+    project(':web').projectDir = file('../common-web')
     project(':dexkit').projectDir = file('../common-dexkit')
     project(':hook-modern').projectDir = file('../common-hook-modern')
     project(':androidx').projectDir = file('../common-androidx')

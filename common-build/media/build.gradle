@@ -6,6 +6,7 @@ android {
     sourceSets {
         main {
             java.srcDir(new File(rootProject.ycommonRepoDir, 'common-media/src/main/java'))
+            java.srcDir(new File(rootProject.ycommonRepoDir, 'common-media/src/android/java'))
             kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-media/src/main/kotlin').absolutePath)
         }
     }

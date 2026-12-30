@@ -10,9 +10,9 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.15')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.16')
       implementation 'com.yagay.ycommon:common-core'
-      // 按需添加 common-services / common-ui / common-media 等。
+      // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
 
 LSPosed 应用可额外选择 common-hook、common-hook-modern、common-dexkit；
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.15'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.16'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.15"
+    version = "1.0.0-rc.16"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -48,7 +48,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc15
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc16
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 
@@ -56,7 +56,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
 
 ### Hosted-full contract
 Use `profile = "hosted-full"` for YPlugs and the YPlugins compile-only SDK.
-The profile includes all nine Android SDK modules and shared AndroidX, Compose,
+The profile includes all ten Android SDK modules including common-web and shared AndroidX, Compose,
 coroutines and Shizuku dependencies. Disabling any module is a build error.
 `ycommonExportHostedClasspath` exports the resolved runtime JARs with SHA-256,
 module names and version. Payload compilers must use them as classpath, never
@@ -72,3 +72,68 @@ The previous signed package is retained for explicit rollback. The host may
 restore enabled plugins on a worker; repeated interrupted startup attempts
 put the affected plugin in manual recovery. An interrupted start is evidence,
 not proof of a crash; this does not detect arbitrary failures after startup.
+
+
+## Hosted services 2.0
+
+`YHostedServices` remains the single capability-gated entry point for hosted plugins. New
+APIs are exposed through the same scoped instance returned by `YHostedServices.forPlugin`:
+
+- Files/SAF: `YHostedDocumentTree` adds read/write/create/copy/move/stat; `files(tree)`
+  returns `YHostedFileService` with SHA-256, hex/text preview, recursive search, ZIP
+  list/extract/create and tree-local trash (`moveToTrash`, `restore`, `emptyTrash`).
+- Transfers: `transfers()` returns `YHostedTransferQueue` with Range resume, pause/resume,
+  cancel/retry, progress listeners and `YHostedFileService.downloadTo(...)` for SAF targets.
+- Device: `device()` exposes app catalog/icons/launch intents, process list/kill background,
+  clipboard read/write, network snapshot (transport/IP/DNS/SSID best effort), notification
+  progress publishing, APK install intent/permission state. Each call is gated by
+  `package_query`, `clipboard`, `network_state`, `post_notifications` or `install_packages`.
+- Accessibility: `accessibility()` returns `YHostedAccessibilityBridge` with node snapshots,
+  text/view-id search, click/setText/scroll actions, tap/swipe gestures and API 30+ screenshot.
+  Node access requires the `accessibility` capability and a connected `YHostedAccessibilityService`.
+- Privilege: `runShizuku(command, timeout, maxBytes)` runs only when Shizuku is installed and
+  authorized; `runRoot`/`stopPackage` remain explicit root operations.
+- Web/remote: `YHostedOAuth` provides PKCE, authorization URL, code exchange, refresh and device
+  flow; `webdav(client, credentials)` returns `YHostedWebDav` (PROPFIND list, GET/PUT/MKCOL/
+  DELETE/MOVE/COPY) and is gated by `internet`.
+- Media: `common-media` adds `YHostedMediaTools` (decode/scale/crop/rotate/compress, MediaProjection
+  one-shot capture, OCR engine registry and model download/checksum/delete helpers).
+
+New hosted capabilities: `clipboard`, `accessibility`, `media_projection`, `post_notifications`,
+`package_query`, `install_packages`, `network_state`. Hosts must declare the accessibility
+service and request the corresponding Android runtime permissions explicitly; no permission is
+requested automatically. `common-web` is an optional module for WebView hosts (multi-tab
+`YWebBrowserView`, `YWebChromeView` / `YHostedBrowserChrome`, JS bridge, user scripts, profiles,
+download listener and Compose `YWebView` / `YWebBrowserScreen`).
+
+
+## rc.16 安全默认值与宿主责任
+
+### Capability 矩阵
+
+| Capability | 门控行为 | 宿主/插件注意 |
+| --- | --- | --- |
+| `documents` | `openTree` / `requestTree` / `files` 需要授权；SAF 仅允许用户持久授权的 tree | 文件操作在宿主 UID 执行；新增/删除/回收站仍需用户确认 |
+| `internet` | `http`、`streamingHttp`、`webdav`、`transfers` 以及每个传输队列的 gate | 撤销后运行中的传输会中断，新请求被拒绝 |
+| `notification_listener` / `accessibility` | `events()` 至少需要二者之一；通知订阅需 `notification_listener` | 事件只含包名/类型等元数据，不含通知正文 |
+| `accessibility` | 节点/动作/手势/截图还需宿主显式开启节点访问 | 宿主 manifest 需声明 `com.yagay.common.hosted.ACCESSIBILITY_NODE_ACCESS=true`；如需事件发布再声明 `com.yagay.common.hosted.ACCESSIBILITY_EVENTS=true`；服务 XML 需 `canTakeScreenshot` |
+| `media_projection` | `YHostedMediaTools.captureScreen` 使用宿主授权结果 | Android 14+ 必须由宿主先启动 `mediaProjection` 类型前台服务，使用带 `Runnable startForegroundService` 的重载；回调自动注册/注销 |
+| `clipboard` | `readClipboard` / `writeClipboard` | Android 10+ 后台读取受系统限制 |
+| `package_query` / `install_packages` | 应用/进程/图标、安装 Intent | 进程列表与 `killBackgroundProcess` 在现代 Android 通常只覆盖自身/受限；SSID 需定位权限；更广能力需 Shizuku/Root 扩展 |
+| `network_state` | `network()` 优先使用 `NetworkCapabilities.getTransportInfo()` | 无定位权限时 SSID 为空 |
+| `post_notifications` | 通知进度发布与设置页 | Android 13+ 需运行时通知权限 |
+| `overlay` / `root` / `shizuku` / `background_work` / `target_process` | 对应宿主操作 | 能力授予/撤销会重启插件，避免缓存旧权限；`target_process` 不触发重启 |
+
+### WebView 安全默认值
+
+- `YWebViewConfig.mixedContent` 默认 `MIXED_CONTENT_NEVER_ALLOW`；`allowFileAccess=false`；`javaBridge=false`（仅在 `javaBridge && javaScript` 时注入 `bridgeName`，默认 `YCommonBridge`）。
+- 非 `http/https/about` 链接不会自动 `ACTION_VIEW`；仅当 `YWebViewListener.onExternalScheme(url)` 返回 true 表示宿主已自行处理，其余一律拦截。`file` 仅在允许文件访问时由 WebView 内部处理。
+- `incognito` / `clearDataOnClose` 会在关闭标签时清理缓存、Cookie、WebStorage 和表单数据；也可调用 `YWebViewHost.clearBrowsingData()` 或 `YWebProfileStore.clearData(context)`。
+- Android WebView 在同一进程共享 Cookie/WebStorage，因此 named profile 是偏好预设而非强隔离；需要强隔离时宿主应使用独立进程。
+- `YWebChromeView` 提供标签切换/关闭条，`searchUrlTemplate` 可配置地址栏搜索模板（含 `%s`）。
+
+### 传输队列与文件
+
+- `YHostedTransferQueue` 支持取消活动 `Call`/`ResponseBody` 以中断阻塞读，`onFinished` 回调用于清理临时文件；可选 TSV journal 在宿主 files 目录恢复任务（运行中恢复为 QUEUED）。
+- 插件作用域的 `transfers()` 拥有独立队列并持续检查 `internet` 能力；撤销能力会停止/重启插件并关闭队列。
+- `createZip` 直接写入 SAF 文档流，不再整包缓存在内存；`openWrite(append=true)` 对不支持 `wa` 的 provider 回退为读取旧内容后写回。

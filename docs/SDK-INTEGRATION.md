@@ -12,7 +12,8 @@
 | common-core | SDK 入口、进程日志、配置快照、资源生命周期、故障隔离、启动恢复基础组件 | 无其他 YCommon |
 | common-ui | 现有 UI、主题、公共设置及组件 | 无其他 YCommon |
 | common-hook | Hook 注册、DexEngine、YLogEngine、动态修复与诊断 | core |
-| common-services | 权限协调、任务、请求、备份、缓存 | core |
+| common-services | 权限协调、任务、请求、备份、缓存、文件/下载/设备/无障碍/Shizuku/OAuth/WebDAV | core |
+| common-web | WebView 宿主、浏览器 chrome、标签、JS 桥、下载监听 | core、ui、services |
 | common-media | 播放状态、媒体身份、进度和会话协调 | core |
 | common-bom | 版本对齐（不包含代码） | 约束以上五个 |
 

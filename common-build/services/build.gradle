@@ -9,6 +9,9 @@ android {
             res.srcDir(new File(rootProject.ycommonRepoDir, 'common-services/src/main/res'))
             java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-services/src/main/java'), new File(rootProject.ycommonRepoDir, 'common-services/src/android/java')]
         }
+        test {
+            java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-services/src/test/java')]
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -18,4 +21,5 @@ android {
 dependencies {
     api project(':core')
     api 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
 }

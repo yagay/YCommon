@@ -110,3 +110,8 @@ java -ea -cp "$CP" YFinalHardeningTest
 
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedConfigGenerationTest.java
 java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YHostedConfigGenerationTest
+
+# Gradle Android unit tests cover hosted UI models, transfer queue and WebView config.
+if [ "${YCOMMON_SKIP_GRADLE_TESTS:-0}" != "1" ] && command -v gradle >/dev/null 2>&1; then
+    gradle -p common-build :ui:testDebugUnitTest :services:testDebugUnitTest :web:testDebugUnitTest --no-daemon --console=plain
+fi

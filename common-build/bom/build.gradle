@@ -8,6 +8,7 @@ dependencies {
         api project(':dexkit')
         api project(':media')
         api project(':services')
+        api project(':web')
         api project(':androidx')
         api project(':compose')
     }

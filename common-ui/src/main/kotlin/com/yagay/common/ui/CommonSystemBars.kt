@@ -35,6 +35,7 @@ object CommonSystemBars {
     @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean){
         bind(window,root,page,dark,null,page)
     }
+    @Suppress("DEPRECATION")
     @JvmStatic fun bind(window:Window,root:View,page:Int,dark:Boolean,navigation:View?,navigationColor:Int){
         unbind(root)
         val background=NavigationBackdrop(page,navigationColor,navigation)
@@ -101,7 +102,7 @@ object CommonSystemBars {
         }
         override fun setAlpha(alpha:Int){opacity=alpha.coerceIn(0,255);invalidateSelf()}
         override fun setColorFilter(filter:ColorFilter?){paint.colorFilter=filter;invalidateSelf()}
-        @Suppress("DEPRECATION")
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
         override fun getOpacity():Int=if(opacity==255)PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
     }
     @Suppress("DEPRECATION")

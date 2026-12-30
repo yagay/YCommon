@@ -24,6 +24,7 @@ for artifact in artifacts:
         assert deps(pom, "m:dependencyManagement/m:dependencies/m:dependency") == set(artifacts) - {artifact}
         continue
     expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services", "common-androidx", "common-compose"} else set()
+    if artifact == "common-web": expected = {"common-core", "common-ui", "common-services"}
     if artifact in {"common-hook-modern", "common-dexkit"}: expected = {"common-hook"}
     if artifact == "common-compose": expected.add("common-ui")
     assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
@@ -46,6 +47,8 @@ for name, owner in {
     "com/yagay/common/sdk/concurrent/YTaskScope.class": "common-core",
     "com/yagay/common/sdk/diagnostic/YDiagnosticArchive.class": "common-core",
     "com/yagay/common/services/YHttpClient.class": "common-services",
+    "com/yagay/common/web/YWebViewHost.class": "common-web",
+    "com/yagay/common/web/YWebBrowserView.class": "common-web",
     "com/yagay/common/services/YAndroidSecretBox.class": "common-services",
     "com/yagay/common/androidx/YDataStoreConfig.class": "common-androidx",
     "com/yagay/common/androidx/YWorkScheduler.class": "common-androidx",

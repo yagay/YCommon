@@ -3,6 +3,7 @@ package com.yagay.common
 /** Main-thread transaction coordination. Host owns validation, writing and lifecycle policy.
  * A queued batch is detached before dispatch. Completion is accepted once per batch. */
 class CommonSettingsTransactions {
+    @kotlin.ConsistentCopyVisibility
     data class Batch internal constructor(val id:Long,val values:Map<String,Any>,val callbacks:List<Runnable>,val resultCallbacks:List<java.util.function.Consumer<Boolean>> = emptyList())
     private val pending=LinkedHashMap<String,Any>()
     private val callbacks=ArrayList<Runnable>()
