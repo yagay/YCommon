@@ -38,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +48,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -146,11 +148,11 @@ fun YHostedNavigationShell(
                         }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxSize()) { content(selectedId) }
+                Box(Modifier.weight(1f).fillMaxSize()) { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { content(selectedId) } }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxWidth()) { content(selectedId) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { content(selectedId) } }
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         items.forEach { item ->
@@ -1110,7 +1112,9 @@ fun YHostedFormSchemaPreview(schema: YHostedFormSchema, modifier: Modifier = Mod
 fun YHostedPageStack(currentRoute: String, modifier: Modifier = Modifier, content: @Composable (String) -> Unit) {
     val holder = rememberSaveableStateHolder()
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        holder.SaveableStateProvider(currentRoute) { content(currentRoute) }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            holder.SaveableStateProvider(currentRoute) { content(currentRoute) }
+        }
     }
 }
 
