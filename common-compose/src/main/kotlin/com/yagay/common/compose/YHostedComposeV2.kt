@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -87,6 +86,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -128,27 +128,31 @@ val LocalYHostedPluginChrome = staticCompositionLocalOf<YHostedPluginChrome?> { 
 @Composable
 fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: Modifier = Modifier, onSelect: (YHostedNavItem) -> Unit) {
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = yCommonControlGap().dp),
-            horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
-        ) {
-            items.forEach { item ->
-                val active = item.id == selectedId
-                val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                Column(
-                    Modifier.widthIn(min = 64.dp).clickable { onSelect(item) }.padding(horizontal = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
-                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-                        style = if (active) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp) else MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = tint,
-                        maxLines = 1
-                    )
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val tabWidth = if (items.size in 1..5) (maxWidth - yCommonControlGap().dp * 2) / items.size else 72.dp
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = yCommonControlGap().dp),
+                horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
+            ) {
+                items.forEach { item ->
+                    val active = item.id == selectedId
+                    val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.width(tabWidth).clickable { onSelect(item) },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
+                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent))
+                    }
                 }
             }
         }
