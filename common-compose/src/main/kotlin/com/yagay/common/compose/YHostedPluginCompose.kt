@@ -234,18 +234,16 @@ private fun YHostedPageSpecRow(row: YHostedPageSpec.Row, onEvent: (String, Strin
             enabled = row.enabled,
             onCheckedChange = { onEvent(row.id, it.toString()) }
         )
-        YHostedPageSpec.RowType.CHECKBOX -> ListItem(
-            headlineContent = { Text(row.label) },
-            supportingContent = if (row.summary.isNotBlank()) ({ Text(row.summary) }) else null,
-            trailingContent = {
-                Checkbox(
-                    checked = row.checked,
-                    enabled = row.enabled,
-                    onCheckedChange = { onEvent(row.id, it.toString()) }
-                )
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+        YHostedPageSpec.RowType.CHECKBOX -> YCompactRow(
+            onClick = if (row.enabled) ({ onEvent(row.id, (!row.checked).toString()) }) else null,
+            enabled = row.enabled
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(row.label, style = MaterialTheme.typography.bodyMedium)
+                if (row.summary.isNotBlank()) Text(row.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            YCompactCheckbox(checked = row.checked, enabled = row.enabled)
+        }
         YHostedPageSpec.RowType.CHOICE -> {
             val selected = row.options.indexOfFirst { it.id == row.value }.coerceAtLeast(0)
             YHostedChoiceRow(

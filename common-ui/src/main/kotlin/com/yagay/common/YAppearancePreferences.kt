@@ -58,7 +58,7 @@ object YAppearancePreferences {
         preferences(context).edit()
             .putInt("ui_card_padding_h", horizontal).putInt("ui_card_padding_v", vertical).apply()
     }
-    @JvmStatic fun setRowHeight(context: Context, dp: Int) = setDimension(context, "ui_row_height", dp, 44, 80)
+    @JvmStatic fun setRowHeight(context: Context, dp: Int) = setDimension(context, "ui_row_height", dp, 32, 80)
     @JvmStatic fun setButtonHeight(context: Context, dp: Int) = setDimension(context, "ui_button_height", dp, 40, 72)
     @JvmStatic fun setIconSize(context: Context, dp: Int) = setDimension(context, "ui_icon_size", dp, 16, 36)
     @JvmStatic fun setCardRadius(context: Context, dp: Int) = setDimension(context, "ui_card_radius", dp, 0, 28)

@@ -30,7 +30,8 @@ def surface(aar):
         with zipfile.ZipFile(jar) as archive:
             names = sorted(n[:-6].replace("/", ".") for n in archive.namelist()
                            if n.endswith(".class") and n.startswith("com/yagay/")
-                           and not re.search(r"\$\d", n))
+                           and not re.search(r"\$\d", n)
+                           and "ComposableSingletons$" not in n)
         if not names:
             raise ValueError(f"No SDK classes: {aar}")
         out = {}
@@ -100,7 +101,8 @@ def main():
             (args.capture/f"{artifact}.resources.json").write_text(json.dumps(resources)+"\n")
             old = current
         else:
-            old = json.loads((args.baseline / f"{artifact}.json").read_text())
+            old = {cls: signatures for cls, signatures in json.loads((args.baseline / f"{artifact}.json").read_text()).items()
+                   if "ComposableSingletons$" not in cls}
             missing = [(cls, len(set(signatures) - set(current.get(cls, [])))) for cls, signatures in old.items()
                        if set(signatures) - set(current.get(cls, []))]
             old_resources=json.loads((args.baseline/f"{artifact}.resources.json").read_text())

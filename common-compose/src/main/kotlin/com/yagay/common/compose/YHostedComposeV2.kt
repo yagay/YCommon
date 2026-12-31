@@ -1036,7 +1036,7 @@ fun YHostedFileExplorer(
                     onClick = { if (entry.directory) onNavigate(entry) else onOpen(entry) },
                     onLongClick = { selected = if (entry.id in selected) selected - entry.id else selected + entry.id }
                 ).padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = entry.id in selected, onCheckedChange = { checked -> selected = if (checked) selected + entry.id else selected - entry.id })
+                    YCompactCheckbox(checked = entry.id in selected, onCheckedChange = { checked -> selected = if (checked) selected + entry.id else selected - entry.id })
                     YIcon(if (entry.directory) "folder" else "file", Modifier.size(yCommonIconSize().dp))
                     Column(Modifier.weight(1f).padding(start = yCommonCardPaddingV().dp)) {
                         Text(entry.name, style = MaterialTheme.typography.titleSmall)
@@ -1169,7 +1169,7 @@ fun YHostedAppPickerDialog(apps: List<YHostedAppEntry>, selected: Set<String>, o
                                 Text(app.label, style = MaterialTheme.typography.titleSmall)
                                 Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                             }
-                            Checkbox(checked = chosen[app.packageName] == true, enabled = app.packageName !in protected, onCheckedChange = { chosen[app.packageName] = it })
+                            YCompactCheckbox(checked = chosen[app.packageName] == true, enabled = app.packageName !in protected, onCheckedChange = { chosen[app.packageName] = it })
                         }
                     }
                 }
@@ -1194,7 +1194,7 @@ fun YHostedSearchableMultiPicker(options: List<YHostedPickerOption>, selected: S
                     options.filter { query.isBlank() || it.label.contains(query, true) || it.id.contains(query, true) }.forEach { option ->
                         Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(option.label, Modifier.weight(1f))
-                            Checkbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
+                            YCompactCheckbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
                         }
                     }
                 }

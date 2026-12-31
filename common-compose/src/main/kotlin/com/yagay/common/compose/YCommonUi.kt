@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -100,13 +101,13 @@ fun YSettingSwitch(
     description: String? = null, enabled: Boolean = true, modifier: Modifier = Modifier
 ) {
     val metrics = yCommonMetrics()
-    ListItem(
-        modifier = modifier.fillMaxWidth().heightIn(min = metrics.rowHeight.dp),
-        headlineContent = { Text(title) },
-        supportingContent = if (description != null) ({ Text(description) }) else null,
-        trailingContent = { YCompactSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    YCompactRow(modifier = modifier, onClick = if (enabled) ({ onChange(!checked) }) else null, enabled = enabled, minHeight = metrics.rowHeight.dp) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        YCompactSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
 }
 
 @Composable
@@ -115,13 +116,13 @@ fun YSettingAction(
     enabled: Boolean = true, modifier: Modifier = Modifier
 ) {
     val metrics = yCommonMetrics()
-    ListItem(
-        modifier = modifier.fillMaxWidth().heightIn(min = metrics.rowHeight.dp)
-            .clickable(enabled = enabled, onClick = onClick),
-        headlineContent = { Text(title) },
-        supportingContent = if (description != null) ({ Text(description) }) else null,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    YCompactRow(modifier = modifier, onClick = if (enabled) onClick else null, enabled = enabled, minHeight = metrics.rowHeight.dp) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        YIcon("chevron-right", Modifier.padding(start = yCommonLabelGap().dp).size(yCommonSmallIconSize().dp))
+    }
 }
 
 @Composable
@@ -145,12 +146,10 @@ fun YLanguagePicker(choice: String, onSelect: (String) -> Unit) {
                 YLocalePolicy.INHERIT -> stringResource(R.string.yc_inherit)
                 else -> YLocalePolicy.displayName(tag, Locale.forLanguageTag(tag))
             }
-            ListItem(
-                headlineContent = { Text(label) },
-                trailingContent = { RadioButton(selected = choice == tag, onClick = { onSelect(tag) }) },
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(tag) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+            YCompactRow(onClick = { onSelect(tag) }) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                YCompactRadio(selected = choice == tag)
+            }
         }
     }
 }

@@ -196,32 +196,33 @@ fun YStatusLine(label: String, value: String, good: Boolean? = null, icon: Strin
         false -> Color(appearance.warning)
         null -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    ListItem(
-        headlineContent = { Text(label) },
-        leadingContent = if (icon != null) ({ YIcon(icon, Modifier.size(metrics.iconSize.dp)) }) else null,
-        trailingContent = { Text(value, color = tint, style = MaterialTheme.typography.labelMedium) },
-        modifier = Modifier.heightIn(min = metrics.rowHeight.dp),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    YCompactRow(minHeight = metrics.rowHeight.dp) {
+        if (icon != null) YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(metrics.smallIconSize.dp))
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = tint, style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 @Composable
 fun YActionRow(title: String, description: String? = null, icon: String? = null, enabled: Boolean = true, onClick: () -> Unit) {
     val metrics = yCommonMetrics()
-    Box {
-        ListItem(
-            headlineContent = {
-                Text(
-                    title,
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .45f)
-                )
-            },
-            supportingContent = if (description != null) ({ Text(description) }) else null,
-            leadingContent = if (icon != null) ({ YIcon(icon, Modifier.size(metrics.iconSize.dp)) }) else null,
-            trailingContent = { YIcon("chevron-right", Modifier.size(yCommonSmallIconSize().dp)) },
-            modifier = Modifier.heightIn(min = metrics.rowHeight.dp).clickable(enabled = enabled, onClick = onClick),
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    YCompactRow(onClick = if (enabled) onClick else null, enabled = enabled, minHeight = metrics.rowHeight.dp) {
+        if (icon != null) YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(metrics.smallIconSize.dp))
+        Text(
+            title,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .45f)
         )
+        if (description != null) {
+            Text(
+                description,
+                modifier = Modifier.padding(start = yCommonLabelGap().dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        YIcon("chevron-right", Modifier.padding(start = yCommonLabelGap().dp).size(metrics.smallIconSize.dp))
     }
 }
 
@@ -286,13 +287,14 @@ fun YPluginEntry(
     onEnable: (Boolean) -> Unit, onOpen: () -> Unit, actions: @Composable ColumnScope.() -> Unit = {}
 ) {
     YSection("") {
-        ListItem(
-            headlineContent = { Text(name, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text(description) },
-            leadingContent = { YIcon("layers") },
-            trailingContent = { YCompactSwitch(checked = enabled, onCheckedChange = onEnable, enabled = interactive) },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
+        YCompactRow {
+            YIcon("layers", Modifier.padding(end = yCommonControlGap().dp).size(yCommonSmallIconSize().dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            YCompactSwitch(checked = enabled, onCheckedChange = onEnable, enabled = interactive)
+        }
         YActionRow(stringResource(R.string.yc_open), icon = "chevron-right", enabled = interactive && enabled, onClick = onOpen)
         actions()
     }
@@ -328,7 +330,7 @@ fun YAppearanceSettings(
         YAppearanceMetric("cardPaddingV", stringResource(UiR.string.yc_appearance_card_padding_v), appearance.cardPaddingV, 6..24) {
             YAppearancePreferences.setCardPadding(context, appearance.cardPaddingH, it)
         },
-        YAppearanceMetric("rowHeight", stringResource(UiR.string.yc_appearance_row_height), appearance.rowHeight, 44..80) {
+        YAppearanceMetric("rowHeight", stringResource(UiR.string.yc_appearance_row_height), appearance.rowHeight, 32..80) {
             YAppearancePreferences.setRowHeight(context, it)
         },
         YAppearanceMetric("buttonHeight", stringResource(UiR.string.yc_appearance_button_height), appearance.buttonHeight, 40..72) {
@@ -373,12 +375,10 @@ fun YAppearanceSettings(
                             YAppearancePreferences.setDensityLevel(context, index)
                             dialog = ""
                         }
-                        ListItem(
-                            headlineContent = { Text(label) },
-                            trailingContent = { RadioButton(selected = appearance.densityLevel == index, onClick = pick) },
-                            modifier = Modifier.fillMaxWidth().clickable(onClick = pick),
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                        )
+                        YCompactRow(onClick = pick) {
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            YCompactRadio(selected = appearance.densityLevel == index)
+                        }
                     }
                 }
             },
@@ -407,12 +407,10 @@ fun YAppearanceSettings(
                                 dialog = ""
                             }
                         }
-                        ListItem(
-                            headlineContent = { Text(label) },
-                            trailingContent = { RadioButton(selected = selected, onClick = pick) },
-                            modifier = Modifier.fillMaxWidth().clickable(onClick = pick),
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                        )
+                        YCompactRow(onClick = pick) {
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            YCompactRadio(selected = selected)
+                        }
                     }
                 }
             },
@@ -478,12 +476,10 @@ private data class YAppearanceMetric(
 
 @Composable
 private fun YAppearanceValueRow(title: String, value: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        trailingContent = { Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    YCompactRow(onClick = onClick) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
 }
 
 @Composable
@@ -496,12 +492,10 @@ fun YHostLanguagePicker(title: String, choice: String, onSelect: (String) -> Uni
             } else {
                 com.yagay.common.sdk.locale.YLocalePolicy.displayName(tag, java.util.Locale.forLanguageTag(tag))
             }
-            ListItem(
-                headlineContent = { Text(label) },
-                trailingContent = { RadioButton(selected = choice == tag, onClick = { onSelect(tag) }) },
-                modifier = Modifier.clickable { onSelect(tag) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+            YCompactRow(onClick = { onSelect(tag) }) {
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                YCompactRadio(selected = choice == tag)
+            }
         }
     }
 }

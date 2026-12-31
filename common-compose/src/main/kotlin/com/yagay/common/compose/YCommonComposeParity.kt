@@ -129,7 +129,7 @@ fun YCommonDetailChooseDialog(
                         Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(option.label, Modifier.weight(1f), color = if (option.locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                             if (option.locked) Text(stringResource(UiR.string.yc_hosted_locked), style = MaterialTheme.typography.labelSmall)
-                            Checkbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
+                            YCompactCheckbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
                         }
                     }
                 }

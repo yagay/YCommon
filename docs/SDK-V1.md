@@ -81,6 +81,14 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC27 Common list and selection compaction
+
+The 1.0.0-rc.27 candidate extends compact controls across Common: 18 dp
+`YCompactRadio`/`YCompactCheckbox` replace Material3 selection controls, and language,
+appearance, choice, settings, file-picker and app-picker rows use 36–40 dp compact rows.
+Default `RowHeight` drops from 56 dp to 40 dp (compact 36 dp). The reviewed baseline is
+`common-build/abi-v1-rc27`; earlier baselines remain as history.
+
 ## RC26 Hosted Compose UI fixes
 
 The 1.0.0-rc.26 candidate gives `YSummary`, metric grids, evidence cards, JSON trees,

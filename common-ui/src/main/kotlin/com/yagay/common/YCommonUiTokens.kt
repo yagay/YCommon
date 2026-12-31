@@ -16,8 +16,8 @@ object YCommonUiTokens {
     const val TouchTarget = 48
     const val ButtonHeight = 48
     const val InputHeight = 52
-    const val RowHeight = 56
-    const val CompactRowHeight = 52
+    const val RowHeight = 40
+    const val CompactRowHeight = 36
     const val RowVertical = 6
     const val CompactRowVertical = 4
     const val IconSize = 24

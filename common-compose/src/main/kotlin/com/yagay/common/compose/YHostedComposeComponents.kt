@@ -340,11 +340,8 @@ fun YHostedChoiceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { index, label ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(index) }.padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = index == selected, onClick = { onSelect(index) })
+                    YCompactRow(onClick = { onSelect(index) }, horizontalPadding = 0.dp) {
+                        YCompactRadio(selected = index == selected)
                         Text(label, Modifier.padding(start = yCommonControlGap().dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -374,18 +371,10 @@ fun YHostedMultiChoiceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { index, label ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable {
-                            draft = if (index in draft) draft - index else draft + index
-                        }.padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = index in draft,
-                            onCheckedChange = { checked ->
-                                draft = if (checked) draft + index else draft - index
-                            }
-                        )
+                    YCompactRow(onClick = {
+                        draft = if (index in draft) draft - index else draft + index
+                    }, horizontalPadding = 0.dp) {
+                        YCompactCheckbox(checked = index in draft)
                         Text(label, Modifier.padding(start = yCommonControlGap().dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }

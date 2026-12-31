@@ -1,3 +1,9 @@
+# 1.0.0-rc.27
+
+- Common 全组件紧凑化：新增 `YCompactRadio`（18 dp）与 `YCompactCheckbox`（18 dp），替换语言选择、外观设置、选择对话框、多选对话框、文件选择器、应用选择器与设置目录中的 Material3 `RadioButton`/`Checkbox`。
+- 列表行统一收紧：`YHostLanguagePicker`、`YLanguagePicker`、`YAppearanceSettings` 的密度/主题/调色板/指标行、`YActionRow`、`YStatusLine`、`YSettingSwitch`、`YSettingAction`、`YHostedRichList`、`YHostedPluginCompose` 的复选框行改为紧凑行（默认最小行高 36–40 dp），默认 `RowHeight` 从 56 dp 降为 40 dp、`CompactRowHeight` 从 52 dp 降为 36 dp，外观设置中的行高范围放宽为 32–80 dp。
+- 版本与 ABI 基线：`1.0.0-rc.27` / `common-build/abi-v1-rc27`。
+
 # 1.0.0-rc.26
 
 - 紧凑开关进一步缩小：`YCompactSwitch` 从 42×24 dp 收紧为 36×20 dp（滑块 14 dp），`YCommonUiTokens.SwitchWidth`/`SwitchHeight`/`SwitchThumb` 同步为 36/20/14。

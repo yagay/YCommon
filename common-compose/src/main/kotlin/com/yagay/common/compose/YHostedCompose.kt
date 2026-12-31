@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -191,27 +192,33 @@ fun YHostedLogView(text: String, modifier: Modifier = Modifier) {
 fun YHostedRichList(items: List<YHostedListItem>, modifier: Modifier = Modifier, onItemClick: ((Int) -> Unit)? = null) {
     Column(modifier.fillMaxWidth()) {
         items.forEachIndexed { index, item ->
-            ListItem(
-                headlineContent = {
+            YCompactRow(
+                onClick = if (onItemClick != null && item.enabled) ({ onItemClick(index) }) else null,
+                enabled = item.enabled
+            ) {
+                val icon = item.icon
+                if (!icon.isNullOrBlank()) {
+                    YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(yCommonSmallIconSize().dp))
+                }
+                Column(Modifier.weight(1f)) {
                     Text(
                         item.title,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = if (item.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                supportingContent = if (item.summary.isNotBlank()) ({ Text(item.summary) }) else null,
-                leadingContent = item.icon?.takeIf { it.isNotBlank() }?.let { icon -> { YIcon(icon) } },
-                trailingContent = {
-                    if (item.badge.isNotBlank() || item.value.isNotBlank()) {
-                        Text(
-                            item.badge.ifBlank { item.value },
-                            color = hostedToneColor(item.badgeTone),
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    if (item.summary.isNotBlank()) {
+                        Text(item.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                },
-                modifier = if (onItemClick != null) Modifier.clickable(enabled = item.enabled) { onItemClick(index) } else Modifier,
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-            )
+                }
+                if (item.badge.isNotBlank() || item.value.isNotBlank()) {
+                    Text(
+                        item.badge.ifBlank { item.value },
+                        modifier = Modifier.padding(start = yCommonControlGap().dp),
+                        color = hostedToneColor(item.badgeTone),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
         }
     }
 }

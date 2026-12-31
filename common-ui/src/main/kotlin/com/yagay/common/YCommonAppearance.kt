@@ -114,7 +114,7 @@ data class YCommonAppearance(
                 cardGap = dimension("ui_card_gap", defaultGap, 4, 24),
                 cardPaddingH = dimension("ui_card_padding_h", YCommonUiTokens.CardPaddingH, 8, 28),
                 cardPaddingV = dimension("ui_card_padding_v", defaultCardPaddingV, 6, 24),
-                rowHeight = dimension("ui_row_height", defaultRowHeight, 44, 80),
+                rowHeight = dimension("ui_row_height", defaultRowHeight, 32, 80),
                 buttonHeight = dimension("ui_button_height", YCommonUiTokens.ButtonHeight, 40, 72),
                 iconSize = dimension("ui_icon_size", YCommonUiTokens.IconSize, 16, 36),
                 cardRadius = dimension("ui_card_radius", YCommonUiTokens.CardRadius, 0, 28),

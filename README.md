@@ -1,4 +1,4 @@
-# YCommon 1.0.0-rc.26
+# YCommon 1.0.0-rc.27
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
@@ -6,9 +6,11 @@
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
 
-## Hosted Compose UI 修复（rc.26）
+## Hosted Compose UI 修复（rc.27）
 
-rc.26 修复 hosted 页面常见的布局问题：`YSummary`、指标网格、证据卡片、JSON 树、日志与差异视图在 `YSection` 卡片内拥有正确的内边距，不再贴边或被圆角裁剪；证据卡片改用紧凑状态点；紧凑开关 `YCompactSwitch` 从 42×24 dp 进一步收紧为 36×20 dp，`YHostedSwitchRow` 最小行高收紧到 36 dp 并保持整行可点击，行与选项间距明显减小。
+rc.27 将紧凑化扩展到整个 Common：语言/主题/密度/调色板/指标设置行、选择与多选对话框、文件与应用选择器、设置目录和托管列表统一改用紧凑行与 18 dp 的 `YCompactRadio`/`YCompactCheckbox`；默认列表行高降为 40 dp（紧凑 36 dp）。
+
+rc.27 修复 hosted 页面常见的布局问题：`YSummary`、指标网格、证据卡片、JSON 树、日志与差异视图在 `YSection` 卡片内拥有正确的内边距，不再贴边或被圆角裁剪；证据卡片改用紧凑状态点；紧凑开关 `YCompactSwitch` 从 42×24 dp 进一步收紧为 36×20 dp，`YHostedSwitchRow` 最小行高收紧到 36 dp 并保持整行可点击，行与选项间距明显减小。
 
 ## Hosted 目标进程 DEX 加载修复（rc.24）
 

@@ -293,7 +293,7 @@ private fun YCommonSettingRow(
     Column(Modifier.fillMaxWidth().padding(horizontal = metrics.cardPaddingH.dp, vertical = metrics.cardPaddingV.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (bulkMode) {
-                Checkbox(checked = selected, onCheckedChange = { onSelect() })
+                YCompactCheckbox(checked = selected, onCheckedChange = { onSelect() })
             }
             if (descriptor.icon.isNotBlank()) {
                 YIcon(
