@@ -90,6 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.yagay.common.hosted.YHostedAction
 import com.yagay.common.hosted.YHostedAppEntry
@@ -141,8 +142,8 @@ fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: 
                 ) {
                     Text(
                         if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
-                        modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
-                        style = if (active) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                        style = if (active) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp) else MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         color = tint,
                         maxLines = 1

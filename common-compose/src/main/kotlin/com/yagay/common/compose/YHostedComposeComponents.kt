@@ -25,6 +25,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -240,7 +241,7 @@ fun YHostedValueRow(
     summary: String = "",
     tone: YHostedTone = YHostedTone.NEUTRAL
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
@@ -295,31 +296,34 @@ fun YHostedSliderRow(
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        Slider(
-            value = value.coerceIn(start, end).toFloat(),
-            onValueChange = { raw ->
-                val offset = (raw.toInt() - start).coerceAtLeast(0)
-                val snapped = start + ((offset + safeStep / 2) / safeStep) * safeStep
-                onValueChange(snapped.coerceIn(start, end))
-            },
-            valueRange = start.toFloat()..end.toFloat(),
-            steps = steps,
-            thumb = {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-            },
-            track = { state ->
-                val fraction = state.coercedValueAsFraction.coerceIn(0f, 1f)
-                Box(
-                    Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                ) {
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 34.dp) {
+            Slider(
+                value = value.coerceIn(start, end).toFloat(),
+                onValueChange = { raw ->
+                    val offset = (raw.toInt() - start).coerceAtLeast(0)
+                    val snapped = start + ((offset + safeStep / 2) / safeStep) * safeStep
+                    onValueChange(snapped.coerceIn(start, end))
+                },
+                modifier = Modifier.fillMaxWidth().height(34.dp),
+                valueRange = start.toFloat()..end.toFloat(),
+                steps = steps,
+                thumb = {
+                    Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                },
+                track = { state ->
+                    val fraction = state.coercedValueAsFraction.coerceIn(0f, 1f)
                     Box(
-                        Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(3.dp))
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
+                        Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(2.5.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(RoundedCornerShape(2.5.dp))
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
