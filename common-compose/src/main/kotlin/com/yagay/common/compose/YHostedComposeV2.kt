@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -85,6 +86,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -124,14 +126,44 @@ val LocalYHostedPluginChrome = staticCompositionLocalOf<YHostedPluginChrome?> { 
 
 @Composable
 fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: Modifier = Modifier, onSelect: (YHostedNavItem) -> Unit) {
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-        items.forEach { item ->
-            FilterChip(selected = item.id == selectedId, onClick = { onSelect(item) }, label = {
-                Text(if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}", maxLines = 1)
-            }, leadingIcon = {
-                YIcon(item.icon, Modifier.size(yCommonSmallIconSize().dp), if (item.id == selectedId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-            })
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                .padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp),
+            horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
+        ) {
+            items.forEach { item ->
+                val active = item.id == selectedId
+                val content = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                Surface(
+                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.clickable { onSelect(item) }
+                ) {
+                    Box {
+                        Column(
+                            Modifier.widthIn(min = 88.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            YIcon(item.icon, Modifier.size(22.dp), if (active) MaterialTheme.colorScheme.primary else content)
+                            Text(
+                                if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
+                                style = if (active) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = content,
+                                maxLines = 1
+                            )
+                        }
+                        if (active) {
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.primary))
+                        }
+                    }
+                }
+            }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
