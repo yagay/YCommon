@@ -236,9 +236,9 @@ private fun YHostedPluginNavigationShell(
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonLabelGap().dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonLabelGap().dp, bottom = yCommonLabelGap().dp),
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(Modifier.fillMaxSize()) {
