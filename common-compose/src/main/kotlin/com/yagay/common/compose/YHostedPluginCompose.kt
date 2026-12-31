@@ -13,6 +13,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +60,8 @@ fun YHostedPluginPage(
     store: YHostedPluginStore,
     id: String,
     modifier: Modifier = Modifier,
-    fallback: (@Composable (String) -> Unit)? = null
+    fallback: (@Composable (String) -> Unit)? = null,
+    chrome: YHostedPluginChrome? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -83,16 +85,19 @@ fun YHostedPluginPage(
         )
         return
     }
-    when (plugin) {
-        is YHostedComposePlugin -> YHostedComposePluginHost(plugin, access, modifier, fallback, onRetry = { revision++ })
-        is YHostedPagePlugin -> YHostedPagePluginHost(plugin, context, modifier, fallback)
-        else -> {
-            val message = stringResource(UiR.string.yc_plugin_not_compose)
-            if (fallback != null) fallback(message) else YHostedErrorState(
-                title = stringResource(UiR.string.yc_plugin_unsupported),
-                summary = message,
-                modifier = modifier.fillMaxSize()
-            )
+    val activeChrome = chrome ?: YHostedPluginChrome(id, id, "")
+    CompositionLocalProvider(LocalYHostedPluginChrome provides activeChrome) {
+        when (plugin) {
+            is YHostedComposePlugin -> YHostedComposePluginHost(plugin, access, modifier, fallback, onRetry = { revision++ })
+            is YHostedPagePlugin -> YHostedPagePluginHost(plugin, context, modifier, fallback)
+            else -> {
+                val message = stringResource(UiR.string.yc_plugin_not_compose)
+                if (fallback != null) fallback(message) else YHostedErrorState(
+                    title = stringResource(UiR.string.yc_plugin_unsupported),
+                    summary = message,
+                    modifier = modifier.fillMaxSize()
+                )
+            }
         }
     }
 }

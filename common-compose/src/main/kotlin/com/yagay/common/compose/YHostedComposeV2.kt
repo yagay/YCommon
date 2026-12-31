@@ -33,7 +33,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -53,6 +55,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -114,6 +117,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
+/** Plugin identity shown by the shared plugin navigation shell. Host-level navigation never uses this. */
+data class YHostedPluginChrome(val id: String, val name: String, val category: String = "")
+
+val LocalYHostedPluginChrome = staticCompositionLocalOf<YHostedPluginChrome?> { null }
+
 @Composable
 fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: Modifier = Modifier, onSelect: (YHostedNavItem) -> Unit) {
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
@@ -135,6 +143,11 @@ fun YHostedNavigationShell(
     onSelect: (YHostedNavItem) -> Unit,
     content: @Composable (String?) -> Unit
 ) {
+    val pluginChrome = LocalYHostedPluginChrome.current
+    if (pluginChrome != null) {
+        YHostedPluginNavigationShell(items, selectedId, modifier, onSelect, pluginChrome, content)
+        return
+    }
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 720.dp
         if (wide) {
@@ -178,6 +191,70 @@ fun YHostedNavigationShell(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YHostedPluginNavigationShell(
+    items: List<YHostedNavItem>,
+    selectedId: String?,
+    modifier: Modifier = Modifier,
+    onSelect: (YHostedNavItem) -> Unit,
+    chrome: YHostedPluginChrome,
+    content: @Composable (String?) -> Unit
+) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Surface(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonLabelGap().dp),
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonLabelGap().dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)
+                        ) {
+                            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                                Text(
+                                    stringResource(UiR.string.yc_plugin_badge),
+                                    modifier = Modifier.padding(horizontal = yCommonLabelGap().dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1
+                                )
+                            }
+                            YIcon("layers", Modifier.size(yCommonSmallIconSize().dp), MaterialTheme.colorScheme.primary)
+                            Text(
+                                chrome.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (chrome.category.isNotBlank()) {
+                                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
+                                    Text(
+                                        chrome.category,
+                                        modifier = Modifier.padding(horizontal = yCommonLabelGap().dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        YHostedTabStrip(items, selectedId, onSelect = onSelect)
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content(selectedId) }
                 }
             }
         }

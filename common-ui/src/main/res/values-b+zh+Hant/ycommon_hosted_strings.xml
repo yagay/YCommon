@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">桌面圖示已恢復</string>
     <string name="yc_entry_launcher_failed">桌面圖示操作失敗</string>
     <string name="yc_entry_toggle_confirm">只修改模組總開關，保留其他功能設定。</string>
+    <string name="yc_plugin_badge">外掛</string>
     <string name="yc_plugin_unavailable">外掛不可用</string>
     <string name="yc_plugin_inactive">外掛未執行：%1$s</string>
     <string name="yc_plugin_unsupported">不支援的外掛頁面</string>

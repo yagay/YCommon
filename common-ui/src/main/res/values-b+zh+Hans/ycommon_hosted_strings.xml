@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">桌面图标已恢复</string>
     <string name="yc_entry_launcher_failed">桌面图标操作失败</string>
     <string name="yc_entry_toggle_confirm">只修改模块总开关，保留其他功能配置。</string>
+    <string name="yc_plugin_badge">插件</string>
     <string name="yc_plugin_unavailable">插件不可用</string>
     <string name="yc_plugin_inactive">插件未运行：%1$s</string>
     <string name="yc_plugin_unsupported">不支持的插件页面</string>

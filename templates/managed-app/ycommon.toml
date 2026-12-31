@@ -3,7 +3,7 @@ id = "yapp"
 profile = "minimal"
 
 [sdk]
-version = "1.0.0-rc.30"
+version = "1.0.0-rc.31"
 
 [plugin]
 generateManifest = true
