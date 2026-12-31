@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.23
+# YCommon 1.0.0-rc.24
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 目标进程 DEX 加载修复（rc.24）
+
+rc.24 修复 hosted 目标进程加载内存 DEX 时的 `ReadOnlyBufferException`：`InMemoryDexClassLoader` 对非直接缓冲区会调用 `ByteBuffer.array()`，因此改为传入可写堆缓冲区；目标进程注册与 Hook 回调恢复正常。
 
 ## Hosted 目标注册诊断（rc.23）
 

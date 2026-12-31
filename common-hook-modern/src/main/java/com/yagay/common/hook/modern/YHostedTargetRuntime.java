@@ -117,10 +117,10 @@ final class YHostedTargetRuntime {
         if(nativeDirectory!=null){
             try{
                 var constructor=InMemoryDexClassLoader.class.getConstructor(ByteBuffer[].class,String.class,ClassLoader.class);
-                loader=(ClassLoader)constructor.newInstance(new ByteBuffer[]{ByteBuffer.wrap(bytes).asReadOnlyBuffer()},nativeDirectory.getAbsolutePath(),parent);
+                loader=(ClassLoader)constructor.newInstance(new ByteBuffer[]{ByteBuffer.wrap(bytes)},nativeDirectory.getAbsolutePath(),parent);
             }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
         }
-        if(loader==null)loader=new InMemoryDexClassLoader(ByteBuffer.wrap(bytes).asReadOnlyBuffer(),parent);
+        if(loader==null)loader=new InMemoryDexClassLoader(ByteBuffer.wrap(bytes),parent);
         loaders.put(key,loader);return loader;
     }
     private static String librarySignature(Record record){

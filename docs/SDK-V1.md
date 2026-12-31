@@ -81,6 +81,14 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC24 Hosted target in-memory DEX fix
+
+The 1.0.0-rc.24 candidate passes a writable `ByteBuffer.wrap(bytes)` to
+`InMemoryDexClassLoader`; Android `DexFile.openInMemoryDexFiles` calls `array()`
+on non-direct buffers, so the previous read-only wrapper failed with
+`ReadOnlyBufferException`. The reviewed baseline is `common-build/abi-v1-rc24`;
+earlier baselines remain as history.
+
 ## RC23 Hosted target registration diagnostics
 
 The 1.0.0-rc.23 candidate includes the exception type and a bounded message in

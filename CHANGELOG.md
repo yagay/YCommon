@@ -1,3 +1,8 @@
+# 1.0.0-rc.24
+
+- Hosted 目标进程 DEX 加载修复：`YHostedTargetRuntime` 改用可写 `ByteBuffer.wrap(bytes)` 传入 `InMemoryDexClassLoader`，避免 Android `DexFile.openInMemoryDexFiles` 对只读堆缓冲区调用 `array()` 抛出 `ReadOnlyBufferException` 导致目标注册失败；同时保留带异常原因的注册失败诊断日志。
+- 版本与 ABI 基线：`1.0.0-rc.24` / `common-build/abi-v1-rc24`。
+
 # 1.0.0-rc.23
 
 - Hosted 目标注册诊断：`YHostedTargetRuntime` 注册失败日志现在包含异常类型与截断后的异常消息，用于定位目标 DEX 加载、入口实例化或 Hook 注册失败原因。
