@@ -41,6 +41,8 @@ public final class YHostedFtp {
                 SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(control, host, port, true);
                 tls.startHandshake();
                 setStreams(tls);
+                commandExpect("PBSZ 0", 200);
+                commandExpect("PROT P", 200);
             }
             String user = credentials.username() == null ? "anonymous" : credentials.username();
             String pass = credentials.password() == null ? "" : credentials.password();
@@ -100,16 +102,24 @@ public final class YHostedFtp {
                 int dataPort = Integer.parseInt(parts[4].trim()) * 256 + Integer.parseInt(parts[5].trim());
                 Socket data = new Socket();
                 data.connect(new InetSocketAddress(dataHost, dataPort), 10_000);
-                data.setSoTimeout(15_000);
-                return data;
+                return secureData(data, dataHost, dataPort);
             }
             int start = reply.indexOf("(|||"), end = reply.indexOf('|', start + 4);
             if (start < 0 || end < 0) throw new IOException("FTP EPSV parse failed");
             int dataPort = Integer.parseInt(reply.substring(start + 4, end));
             Socket data = new Socket();
             data.connect(new InetSocketAddress(host, dataPort), 10_000);
-            data.setSoTimeout(15_000);
-            return data;
+            return secureData(data, host, dataPort);
+        }
+        private Socket secureData(Socket data, String peerHost, int peerPort) throws IOException {
+            Socket result = data;
+            if (explicitTls) {
+                SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(data, peerHost, peerPort, true);
+                tls.startHandshake();
+                result = tls;
+            }
+            result.setSoTimeout(15_000);
+            return result;
         }
         @Override public void close() {
             try { command("QUIT"); } catch (Exception ignored) {}
