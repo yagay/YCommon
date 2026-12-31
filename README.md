@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.19
+# YCommon 1.0.0-rc.20
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 无障碍与作用域修复（rc.20）
+
+rc.20 修复 hosted 无障碍服务：兼容应用/服务元数据与布尔/字符串值读取，保留服务 XML 声明的事件类型，仅在启用事件发布时追加类型，避免 `eventTypes` 被清空导致节点访问被误判为未开启。`YHostedHookService` 新增显式 `requestScope(Collection<String>)`，并把 `android/system_server` 目标映射为 LSPosed 的 `system` 作用域，推荐作用域与动态请求都覆盖 system_server。
 
 ## Hosted 接口补全（rc.19）
 
@@ -39,7 +43,7 @@ rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日�
 [1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.19')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.20')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }
@@ -55,7 +59,7 @@ Requires JDK 17, Android SDK API 37, Gradle wrapper. minSdk 29.
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc18
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc19
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
     # On clean committed source:

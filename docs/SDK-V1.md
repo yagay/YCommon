@@ -81,6 +81,17 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC20 Hosted accessibility and scope fixes
+
+The 1.0.0-rc.20 candidate fixes hosted accessibility metadata handling: the service
+reads application or service metadata with Boolean/String/Number support and falls back
+to PackageManager, preserves XML-declared event types, and only adds event types when
+event publishing is enabled instead of clearing `eventTypes`. `YHostedHookService`
+maps `android` / `system_server` targets to the LSPosed `system` scope and adds an
+explicit `requestScope(Collection<String>)` overload with validation, deduplication and
+a 256-package cap. The reviewed baseline is `common-build/abi-v1-rc20`; earlier
+baselines remain as history.
+
 ## RC19 Hosted interface completion
 
 The 1.0.0-rc.19 candidate completes the hosted plugin and target SDK surface:

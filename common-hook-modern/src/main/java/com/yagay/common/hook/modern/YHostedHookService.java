@@ -26,18 +26,27 @@ public final class YHostedHookService implements XposedServiceHelper.OnServiceLi
     public boolean connected(){return service!=null;}
     @Override public synchronized void onServiceBind(XposedService s){service=s;uploaded.clear();uploadedLibraries.clear();publish();}
     @Override public synchronized void onServiceDied(XposedService s){if(service==s){service=null;uploaded.clear();uploadedLibraries.clear();}}
+    private static String scopePackage(String targetPackage,String process){
+        return "android".equals(targetPackage)&&"system_server".equals(process)?"system":targetPackage;
+    }
     public List<String> desiredPackages(){
         Set<String> out=new TreeSet<>();
-        rules.get().values().forEach(list->list.forEach(r->out.add(r.targetPackage())));
-        targets.get().forEach(p->p.targets().forEach(t->out.add(t.targetPackage())));
+        rules.get().values().forEach(list->list.forEach(r->out.add(scopePackage(r.targetPackage(),r.process()))));
+        targets.get().forEach(p->p.targets().forEach(t->out.add(scopePackage(t.targetPackage(),t.process()))));
         return Collections.unmodifiableList(new ArrayList<>(out));
     }
-    public boolean requestScope(){
+    public boolean requestScope(){return requestScope(desiredPackages());}
+    public boolean requestScope(Collection<String> packages){
         XposedService s=service;
-        List<String> packages=desiredPackages();
-        if(s==null||packages.isEmpty())return false;
+        if(s==null||packages==null)return false;
+        Set<String> requested=new TreeSet<>();
+        for(String pkg:packages){
+            if(pkg!=null&&pkg.matches("[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}"))requested.add(pkg);
+        }
+        if(requested.isEmpty()||requested.size()>256)return false;
+        List<String> scopes=new ArrayList<>(requested);
         try{
-            s.requestScope(packages,new XposedService.OnScopeEventListener(){
+            s.requestScope(scopes,new XposedService.OnScopeEventListener(){
                 @Override public void onScopeRequestApproved(List<String> approved){publish();}
                 @Override public void onScopeRequestFailed(String message){}
             });

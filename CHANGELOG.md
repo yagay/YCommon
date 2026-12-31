@@ -1,3 +1,9 @@
+# 1.0.0-rc.20
+
+- 修复 hosted 无障碍服务：`YHostedAccessibilityService` 读取 manifest 开关时兼容应用/服务元数据与 Boolean/String/Number 值，读取失败回退到 PackageManager；`onServiceConnected` 保留服务 XML 的事件类型，仅在 `ACCESSIBILITY_EVENTS=true` 时追加事件类型，不再把 `eventTypes` 清零，避免无障碍服务被误判为未启用或节点访问被拒绝。
+- LSPosed 作用域修复：`YHostedHookService.desiredPackages()` 将 `android` / `system_server` 目标映射为 LSPosed 虚拟包 `system`；新增 `requestScope(Collection<String>)` 显式作用域请求（校验、去重、最多 256 个包），`requestScope()` 保持无参兼容。
+- 测试与基线：版本与 ABI 基线升级到 `1.0.0-rc.20` / `common-build/abi-v1-rc20`。
+
 # 1.0.0-rc.19
 
 - Hosted 插件服务接口补全：`YHostedServices.Scoped` 现在委托宿主实现 `settings(capability)`、`probeRootExplicitly()`（需 `root` 能力）与 `requestShizukuExplicitly()`（需 `shizuku` 能力），并新增 `openSettings(Context, capability)` 辅助入口，插件不再需要自建系统设置 Intent 或静默失败。

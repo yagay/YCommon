@@ -1,6 +1,6 @@
 # Compose UI 组件层
 
-YCommon 1.0.0-rc.19 起使用 **Compose 单一 UI 栈**。`common-compose` 提供主题、token、尺寸/间距、图标、图片加载和全部通用页面/组件；`common-ui` 只保留与 View 无关的共享模型、外观偏好、图标路径、图片缓存、目录/设置纯逻辑、更新/入口控制器与通知/导出工具，不再包含原生 View UI。`common-web` 只保留 `YWebViewHost` 平台宿主与 Compose 浏览器界面。
+YCommon 1.0.0-rc.20 起使用 **Compose 单一 UI 栈**。`common-compose` 提供主题、token、尺寸/间距、图标、图片加载和全部通用页面/组件；`common-ui` 只保留与 View 无关的共享模型、外观偏好、图标路径、图片缓存、目录/设置纯逻辑、更新/入口控制器与通知/导出工具，不再包含原生 View UI。`common-web` 只保留 `YWebViewHost` 平台宿主与 Compose 浏览器界面。
 
 ## 主题与设计 token
 

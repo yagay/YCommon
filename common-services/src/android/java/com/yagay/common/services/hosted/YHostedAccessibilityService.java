@@ -3,6 +3,10 @@ package com.yagay.common.services.hosted;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
+import android.content.ComponentName;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.Build;
@@ -37,12 +41,29 @@ public final class YHostedAccessibilityService extends AccessibilityService {
 
     private boolean metaBoolean(String key) {
         try {
-            android.content.pm.ApplicationInfo app = getApplicationInfo();
-            android.os.Bundle meta = app == null ? null : app.metaData;
-            return meta != null && meta.getBoolean(key, false);
-        } catch (RuntimeException ignored) {
+            ApplicationInfo app = getApplicationInfo();
+            Boolean value = readMetaBoolean(app == null ? null : app.metaData, key);
+            if (value != null) return value;
+            PackageManager manager = getPackageManager();
+            app = manager.getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA);
+            value = readMetaBoolean(app == null ? null : app.metaData, key);
+            if (value != null) return value;
+            ServiceInfo service = manager.getServiceInfo(
+                    new ComponentName(this, YHostedAccessibilityService.class), PackageManager.GET_META_DATA);
+            value = readMetaBoolean(service == null ? null : service.metaData, key);
+            return value != null && value;
+        } catch (RuntimeException | PackageManager.NameNotFoundException ignored) {
             return false;
         }
+    }
+
+    private static Boolean readMetaBoolean(android.os.Bundle meta, String key) {
+        if (meta == null || !meta.containsKey(key)) return null;
+        Object value = meta.get(key);
+        if (value instanceof Boolean) return (Boolean) value;
+        if (value instanceof String) return Boolean.parseBoolean((String) value);
+        if (value instanceof Number) return ((Number) value).intValue() != 0;
+        return false;
     }
 
     @Override
@@ -59,13 +80,13 @@ public final class YHostedAccessibilityService extends AccessibilityService {
                             | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
                             | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
                 }
-                info.eventTypes = eventPublishingEnabled
-                        ? (AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                if (eventPublishingEnabled) {
+                    info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                             | AccessibilityEvent.TYPE_WINDOWS_CHANGED
                             | AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
                             | AccessibilityEvent.TYPE_VIEW_CLICKED
-                            | AccessibilityEvent.TYPE_VIEW_SCROLLED)
-                        : 0;
+                            | AccessibilityEvent.TYPE_VIEW_SCROLLED;
+                }
                 setServiceInfo(info);
             }
         } catch (RuntimeException ignored) {}
