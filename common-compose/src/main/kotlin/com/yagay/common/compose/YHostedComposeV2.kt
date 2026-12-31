@@ -142,7 +142,7 @@ fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: 
                     Text(
                         if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
                         modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
-                        style = if (active) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
+                        style = if (active) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         color = tint,
                         maxLines = 1
@@ -225,6 +225,7 @@ private fun YHostedPluginNavigationShell(
     onSelect: (YHostedNavItem) -> Unit,
     content: @Composable (String?) -> Unit
 ) {
+    val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Surface(
             modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonLabelGap().dp),
@@ -234,7 +235,28 @@ private fun YHostedPluginNavigationShell(
         ) {
             Column(Modifier.fillMaxSize()) {
                 YHostedTabStrip(items, selectedId, onSelect = onSelect)
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(
+                    Modifier.weight(1f).fillMaxWidth().pointerInput(items, selectedId) {
+                        var dragTotal = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragTotal = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                if (!change.isConsumed) {
+                                    change.consume()
+                                    dragTotal += dragAmount
+                                }
+                            },
+                            onDragEnd = {
+                                val index = items.indexOfFirst { it.id == selectedId }
+                                if (index >= 0) {
+                                    if (dragTotal <= -swipeThreshold && index < items.lastIndex) onSelect(items[index + 1])
+                                    else if (dragTotal >= swipeThreshold && index > 0) onSelect(items[index - 1])
+                                }
+                            },
+                            onDragCancel = { dragTotal = 0f }
+                        )
+                    }
+                ) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content(selectedId) }
                 }
             }
