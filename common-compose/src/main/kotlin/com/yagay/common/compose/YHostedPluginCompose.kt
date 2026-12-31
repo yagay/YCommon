@@ -239,8 +239,8 @@ private fun YHostedPageSpecRow(row: YHostedPageSpec.Row, onEvent: (String, Strin
             enabled = row.enabled
         ) {
             Column(Modifier.weight(1f)) {
-                Text(row.label, style = MaterialTheme.typography.bodyMedium)
-                if (row.summary.isNotBlank()) Text(row.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(row.label, style = MaterialTheme.typography.bodyLarge)
+                if (row.summary.isNotBlank()) Text(row.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             YCompactCheckbox(checked = row.checked, enabled = row.enabled)
         }

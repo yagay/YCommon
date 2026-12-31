@@ -198,7 +198,7 @@ fun YStatusLine(label: String, value: String, good: Boolean? = null, icon: Strin
     }
     YCompactRow(minHeight = metrics.rowHeight.dp) {
         if (icon != null) YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(metrics.smallIconSize.dp))
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(value, color = tint, style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -211,15 +211,15 @@ fun YActionRow(title: String, description: String? = null, icon: String? = null,
         Text(
             title,
             Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = .45f)
         )
         if (description != null) {
             Text(
                 description,
                 modifier = Modifier.padding(start = yCommonLabelGap().dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         YIcon("chevron-right", Modifier.padding(start = yCommonLabelGap().dp).size(metrics.smallIconSize.dp))
@@ -290,8 +290,8 @@ fun YPluginEntry(
         YCompactRow {
             YIcon("layers", Modifier.padding(end = yCommonControlGap().dp).size(yCommonSmallIconSize().dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleSmall)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             YCompactSwitch(checked = enabled, onCheckedChange = onEnable, enabled = interactive)
         }
@@ -376,7 +376,7 @@ fun YAppearanceSettings(
                             dialog = ""
                         }
                         YCompactRow(onClick = pick) {
-                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             YCompactRadio(selected = appearance.densityLevel == index)
                         }
                     }
@@ -408,7 +408,7 @@ fun YAppearanceSettings(
                             }
                         }
                         YCompactRow(onClick = pick) {
-                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                             YCompactRadio(selected = selected)
                         }
                     }
@@ -477,7 +477,7 @@ private data class YAppearanceMetric(
 @Composable
 private fun YAppearanceValueRow(title: String, value: String, onClick: () -> Unit) {
     YCompactRow(onClick = onClick) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
@@ -493,7 +493,7 @@ fun YHostLanguagePicker(title: String, choice: String, onSelect: (String) -> Uni
                 com.yagay.common.sdk.locale.YLocalePolicy.displayName(tag, java.util.Locale.forLanguageTag(tag))
             }
             YCompactRow(onClick = { onSelect(tag) }) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 YCompactRadio(selected = choice == tag)
             }
         }

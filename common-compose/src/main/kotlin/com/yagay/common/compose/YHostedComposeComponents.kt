@@ -158,11 +158,11 @@ fun YHostedSwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             if (summary.isNotBlank()) {
                 Text(
                     summary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -198,7 +198,7 @@ fun YHostedActionRow(
             YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(yCommonIconSize().dp), hostedToneColor(tone))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             if (summary.isNotBlank()) {
                 Text(
                     summary,
@@ -268,7 +268,7 @@ fun YHostedSliderRow(
     Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.bodyMedium)
+                if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (summary.isNotBlank()) {
                     Text(
                         summary,

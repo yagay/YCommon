@@ -67,7 +67,7 @@ fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifie
                             )
                             Text(
                                 metric.value,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = hostedToneColor(metric.tone)
                             )
                             if (metric.caption.isNotBlank()) {
@@ -203,11 +203,11 @@ fun YHostedRichList(items: List<YHostedListItem>, modifier: Modifier = Modifier,
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = if (item.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (item.summary.isNotBlank()) {
-                        Text(item.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (item.badge.isNotBlank() || item.value.isNotBlank()) {

@@ -81,6 +81,15 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC28 Restore original typography
+
+The 1.0.0-rc.28 candidate restores the original font sizes across Common: `bodyLarge`
+titles and `bodyMedium` descriptions return in compact list rows, metric values return to
+`titleLarge`, hosted switch/action/slider rows and permission-center titles restore their
+pre-compaction typography. Compactness now comes only from 36–40 dp row heights, 18 dp
+radio/checkbox controls and tighter padding. The reviewed baseline is
+`common-build/abi-v1-rc28`; earlier baselines remain as history.
+
 ## RC27 Common list and selection compaction
 
 The 1.0.0-rc.27 candidate extends compact controls across Common: 18 dp

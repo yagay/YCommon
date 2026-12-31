@@ -103,8 +103,8 @@ fun YSettingSwitch(
     val metrics = yCommonMetrics()
     YCompactRow(modifier = modifier, onClick = if (enabled) ({ onChange(!checked) }) else null, enabled = enabled, minHeight = metrics.rowHeight.dp) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         YCompactSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
@@ -118,8 +118,8 @@ fun YSettingAction(
     val metrics = yCommonMetrics()
     YCompactRow(modifier = modifier, onClick = if (enabled) onClick else null, enabled = enabled, minHeight = metrics.rowHeight.dp) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium)
-            if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         YIcon("chevron-right", Modifier.padding(start = yCommonLabelGap().dp).size(yCommonSmallIconSize().dp))
     }
@@ -147,7 +147,7 @@ fun YLanguagePicker(choice: String, onSelect: (String) -> Unit) {
                 else -> YLocalePolicy.displayName(tag, Locale.forLanguageTag(tag))
             }
             YCompactRow(onClick = { onSelect(tag) }) {
-                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 YCompactRadio(selected = choice == tag)
             }
         }

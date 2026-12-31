@@ -1,3 +1,8 @@
+# 1.0.0-rc.28
+
+- 恢复此前紧凑化过程中被误缩小的字体：`YHostLanguagePicker`、`YLanguagePicker`、`YAppearanceSettings` 选项与指标行、`YActionRow`、`YStatusLine`、`YSettingSwitch`、`YSettingAction`、`YHostedRichList` 与托管复选框行恢复 `bodyLarge` 标题与 `bodyMedium` 说明；`YHostedSwitchRow`、`YHostedActionRow`、`YHostedSliderRow`、`YSwitchControl` 恢复 `bodyLarge` 标题；`YHostedMetricGrid` 数值恢复 `titleLarge`；`YHostedPermissionCenter` 项标题恢复 `titleSmall`。仅保留 36–40 dp 紧凑行高、18 dp 紧凑单选/复选控件与收紧的留白。
+- 版本与 ABI 基线：`1.0.0-rc.28` / `common-build/abi-v1-rc28`。
+
 # 1.0.0-rc.27
 
 - Common 全组件紧凑化：新增 `YCompactRadio`（18 dp）与 `YCompactCheckbox`（18 dp），替换语言选择、外观设置、选择对话框、多选对话框、文件选择器、应用选择器与设置目录中的 Material3 `RadioButton`/`Checkbox`。

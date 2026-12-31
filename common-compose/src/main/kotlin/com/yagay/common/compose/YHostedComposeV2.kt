@@ -681,7 +681,7 @@ fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modi
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.bodyMedium)
+                                Text(item.title, style = MaterialTheme.typography.titleSmall)
                                 if (item.description.isNotBlank()) Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(if (item.granted) stringResource(UiR.string.yc_hosted_ok) else "!", color = if (item.granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
