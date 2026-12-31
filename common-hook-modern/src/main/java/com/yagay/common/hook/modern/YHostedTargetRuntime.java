@@ -296,7 +296,10 @@ final class YHostedTargetRuntime {
             }catch(Exception|LinkageError failure){
                 active.set(false);
                 try{scope.close();}catch(RuntimeException|LinkageError ignored){}
-                report.accept("target registration failed "+record.id()+" "+packageName);
+                String reason=failure.getClass().getSimpleName();
+                String detail=failure.getMessage();
+                if(detail!=null&&!detail.isEmpty())reason+=": "+(detail.length()>160?detail.substring(0,160):detail);
+                report.accept("target registration failed "+record.id()+" "+packageName+" "+reason);
             }finally{registering.set(false);}
         }
     }

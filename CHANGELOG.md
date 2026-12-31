@@ -1,3 +1,8 @@
+# 1.0.0-rc.23
+
+- Hosted 目标注册诊断：`YHostedTargetRuntime` 注册失败日志现在包含异常类型与截断后的异常消息，用于定位目标 DEX 加载、入口实例化或 Hook 注册失败原因。
+- 版本与 ABI 基线：`1.0.0-rc.23` / `common-build/abi-v1-rc23`。
+
 # 1.0.0-rc.22
 
 - Hosted 目标配置键修复：`YHostedTargetSpec` 的配置键允许大小写字母、数字、点、连字符与下划线（仍限制 64 个键、值不超过 1024 字符），修复 `hideClipboardOverlay`、`localOnly`、`allowMetered` 等 camelCase 目标配置导致 `YHostedHookService.publish()` 抛异常、整个规则与目标快照发布失败的问题。

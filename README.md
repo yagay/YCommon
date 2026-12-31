@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.22
+# YCommon 1.0.0-rc.23
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 目标注册诊断（rc.23）
+
+rc.23 在 `YHostedTargetRuntime` 目标注册失败时记录异常类型与截断后的消息，便于定位目标 DEX 加载、入口实例化或 Hook 注册问题；`YHostedTargetSpec` 目标配置键修复保持不变。
 
 ## Hosted 目标配置键修复（rc.22）
 

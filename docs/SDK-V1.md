@@ -81,6 +81,12 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC23 Hosted target registration diagnostics
+
+The 1.0.0-rc.23 candidate includes the exception type and a bounded message in
+`YHostedTargetRuntime` target registration failure logs. The reviewed baseline is
+`common-build/abi-v1-rc23`; earlier baselines remain as history.
+
 ## RC22 Hosted target configuration key fix
 
 The 1.0.0-rc.22 candidate allows mixed-case target configuration keys in
