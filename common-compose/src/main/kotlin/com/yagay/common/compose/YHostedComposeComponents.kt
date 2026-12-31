@@ -151,7 +151,7 @@ fun YHostedSwitchRow(
 ) {
     Row(
         modifier.fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 36.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .alpha(if (enabled) 1f else 0.55f)
             .padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),

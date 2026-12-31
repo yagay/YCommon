@@ -23,9 +23,9 @@ object YCommonUiTokens {
     const val IconSize = 24
     const val SmallIconSize = 18
     const val ChipHeight = 36
-    const val SwitchWidth = 42
-    const val SwitchHeight = 24
-    const val SwitchThumb = 18
+    const val SwitchWidth = 36
+    const val SwitchHeight = 20
+    const val SwitchThumb = 14
     const val CardRadius = 16
     const val ControlRadius = 10
     const val ChipRadius = 18

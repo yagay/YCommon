@@ -1,3 +1,9 @@
+# 1.0.0-rc.26
+
+- 紧凑开关进一步缩小：`YCompactSwitch` 从 42×24 dp 收紧为 36×20 dp（滑块 14 dp），`YCommonUiTokens.SwitchWidth`/`SwitchHeight`/`SwitchThumb` 同步为 36/20/14。
+- `YHostedSwitchRow` 最小行高从 48 dp 收紧为 36 dp，保持整行可点击，插件设置页单行开关的垂直间距明显减小；系统权限与应用权限分离后的弹窗开关同步受益。
+- 版本与 ABI 基线：`1.0.0-rc.26` / `common-build/abi-v1-rc26`。
+
 # 1.0.0-rc.25
 
 - Hosted Compose UI 修复：`YSummary`、`YHostedMetricGrid`、`YHostedEvidenceView`、`YHostedJsonTreeView`、`YHostedLogView`、`YHostedLogcatView`、`YHostedDiffView` 等块级组件补充内边距，避免在 `YSection` 卡片中贴边、被圆角裁剪或与相邻内容重叠；证据卡片移除顶部粗色条，改为紧凑状态点与更小字号。

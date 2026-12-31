@@ -34,7 +34,7 @@ fun YCompactSwitch(
     }
     Canvas(
         modifier
-            .size(width = 42.dp, height = 24.dp)
+            .size(width = 36.dp, height = 20.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .then(interactive)
     ) {

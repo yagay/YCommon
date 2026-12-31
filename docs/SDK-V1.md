@@ -81,14 +81,15 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
-## RC25 Hosted Compose UI fixes
+## RC26 Hosted Compose UI fixes
 
-The 1.0.0-rc.25 candidate gives `YSummary`, metric grids, evidence cards, JSON trees,
+The 1.0.0-rc.26 candidate gives `YSummary`, metric grids, evidence cards, JSON trees,
 logs and diff views proper card padding so hosted sections no longer clip content
 against rounded corners or overlap adjacent blocks. Evidence cards use a compact tone
-dot instead of a full-width bar. A 42×24 dp `YCompactSwitch` replaces the oversized
-Material switch in hosted rows, and row/dialog spacing is tightened. The reviewed
-baseline is `common-build/abi-v1-rc25`; earlier baselines remain as history.
+dot instead of a full-width bar. A compact 36×20 dp `YCompactSwitch` replaces the oversized
+Material switch in hosted rows, `YHostedSwitchRow` uses a 36 dp minimum row height,
+and row/dialog spacing is tightened. The reviewed baseline is `common-build/abi-v1-rc26`;
+earlier baselines remain as history.
 
 ## RC24 Hosted target in-memory DEX fix
 
