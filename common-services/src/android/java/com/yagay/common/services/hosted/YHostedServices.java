@@ -85,6 +85,16 @@ public interface YHostedServices {
     default YHostedWebDav webdav(okhttp3.OkHttpClient client, YHostedWebDav.Credentials credentials) {
         return new YHostedWebDav(client == null ? new okhttp3.OkHttpClient() : client, credentials);
     }
+    default YHostedFtp ftp(String host, int port, YHostedFtp.Credentials credentials, boolean explicitTls) {
+        return new YHostedFtp(host, port, credentials, explicitTls);
+    }
+    default YHostedSmb smb(String host, int port, YHostedSmb.Credentials credentials) {
+        return new YHostedSmb(host, port, credentials);
+    }
+    default YHostedSftp sftp(String host, int port, YHostedSftp.Credentials credentials) {
+        return new YHostedSftp(host, port, credentials);
+    }
+    default YHostedOcrEngine ocrEngine() { return null; }
 
     static YHostedServices forPlugin(YCommon common, YHostedPluginAccess access) {
         return new Scoped(common.services().require(YHostedServices.class), access);
@@ -239,6 +249,19 @@ public interface YHostedServices {
             requireInternet();
             return host.webdav(client, credentials);
         }
+        public YHostedFtp ftp(String hostName, int port, YHostedFtp.Credentials credentials, boolean explicitTls) {
+            requireInternet();
+            return host.ftp(hostName, port, credentials, explicitTls);
+        }
+        public YHostedSmb smb(String hostName, int port, YHostedSmb.Credentials credentials) {
+            requireInternet();
+            return host.smb(hostName, port, credentials);
+        }
+        public YHostedSftp sftp(String hostName, int port, YHostedSftp.Credentials credentials) {
+            requireInternet();
+            return host.sftp(hostName, port, credentials);
+        }
+        public YHostedOcrEngine ocrEngine() { return host.ocrEngine(); }
     }
 
     static YCommon.Module module(Context context){
@@ -344,6 +367,15 @@ public interface YHostedServices {
         }
         public YHostedWebDav webdav(okhttp3.OkHttpClient client,YHostedWebDav.Credentials credentials){
             return new YHostedWebDav(client==null?streamingHttp:client,credentials);
+        }
+        public YHostedFtp ftp(String hostName,int port,YHostedFtp.Credentials credentials,boolean explicitTls){
+            return new YHostedFtp(hostName,port,credentials,explicitTls);
+        }
+        public YHostedSmb smb(String hostName,int port,YHostedSmb.Credentials credentials){
+            return new YHostedSmb(hostName,port,credentials);
+        }
+        public YHostedSftp sftp(String hostName,int port,YHostedSftp.Credentials credentials){
+            return new YHostedSftp(hostName,port,credentials);
         }
     }
 }
