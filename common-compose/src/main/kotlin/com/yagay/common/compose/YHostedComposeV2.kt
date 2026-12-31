@@ -129,37 +129,25 @@ fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: 
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = yCommonControlGap().dp, vertical = yCommonLabelGap().dp),
+                .padding(horizontal = yCommonControlGap().dp),
             horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
         ) {
             items.forEach { item ->
                 val active = item.id == selectedId
-                val content = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                Surface(
-                    color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.clickable { onSelect(item) }
+                val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    Modifier.widthIn(min = 64.dp).clickable { onSelect(item) }.padding(horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box {
-                        Column(
-                            Modifier.widthIn(min = 88.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            YIcon(item.icon, Modifier.size(22.dp), if (active) MaterialTheme.colorScheme.primary else content)
-                            Text(
-                                if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
-                                style = if (active) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = content,
-                                maxLines = 1
-                            )
-                        }
-                        if (active) {
-                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(MaterialTheme.colorScheme.primary))
-                        }
-                    }
+                    Text(
+                        if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
+                        modifier = Modifier.padding(top = 14.dp, bottom = 12.dp),
+                        style = if (active) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = tint,
+                        maxLines = 1
+                    )
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent))
                 }
             }
         }
@@ -177,7 +165,7 @@ fun YHostedNavigationShell(
 ) {
     val pluginChrome = LocalYHostedPluginChrome.current
     if (pluginChrome != null) {
-        YHostedPluginNavigationShell(items, selectedId, modifier, onSelect, pluginChrome, content)
+        YHostedPluginNavigationShell(items, selectedId, modifier, onSelect, content)
         return
     }
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -235,7 +223,6 @@ private fun YHostedPluginNavigationShell(
     selectedId: String?,
     modifier: Modifier = Modifier,
     onSelect: (YHostedNavItem) -> Unit,
-    chrome: YHostedPluginChrome,
     content: @Composable (String?) -> Unit
 ) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -246,45 +233,7 @@ private fun YHostedPluginNavigationShell(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(Modifier.fillMaxSize()) {
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonLabelGap().dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)
-                        ) {
-                            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
-                                Text(
-                                    stringResource(UiR.string.yc_plugin_badge),
-                                    modifier = Modifier.padding(horizontal = yCommonLabelGap().dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    maxLines = 1
-                                )
-                            }
-                            YIcon("layers", Modifier.size(yCommonSmallIconSize().dp), MaterialTheme.colorScheme.primary)
-                            Text(
-                                chrome.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            if (chrome.category.isNotBlank()) {
-                                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                                    Text(
-                                        chrome.category,
-                                        modifier = Modifier.padding(horizontal = yCommonLabelGap().dp, vertical = 2.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        YHostedTabStrip(items, selectedId, onSelect = onSelect)
-                    }
-                }
+                YHostedTabStrip(items, selectedId, onSelect = onSelect)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content(selectedId) }
                 }
