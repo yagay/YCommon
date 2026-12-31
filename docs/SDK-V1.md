@@ -81,6 +81,17 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC22 Hosted target configuration key fix
+
+The 1.0.0-rc.22 candidate allows mixed-case target configuration keys in
+`YHostedTargetSpec` (letters, digits, dot, hyphen and underscore, still capped at
+64 keys and 1024-character values). This fixes camelCase keys such as
+`hideClipboardOverlay`, `localOnly` and `allowMetered` causing
+`YHostedHookService.publish()` to abort before publishing the LSPosed rule and
+target snapshot. Publish failures now log their reason under `YCommon.Hosted`.
+The reviewed baseline is `common-build/abi-v1-rc22`; earlier baselines remain as
+history.
+
 ## RC21 Hosted notification and UI-event enrichment
 
 The 1.0.0-rc.21 candidate enriches the hosted notification feed record with

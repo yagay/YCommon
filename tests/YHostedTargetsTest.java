@@ -11,6 +11,9 @@ public final class YHostedTargetsTest {
         config.clear();assert spec.config().containsKey("enabled");
         var system=new YHostedTargetSpec("android","system_server","com.example.plugin.Entry");
         assert system.targetPackage().equals("android");
+        var camel=new HashMap<String,String>();camel.put("hideClipboardOverlay","true");camel.put("secure.capture","true");
+        assert new YHostedTargetSpec("com.example.app","com.example.app","com.example.plugin.Entry",camel).config().get("hideClipboardOverlay").equals("true");
+        reject(()->new YHostedTargetSpec("com.example.app","com.example.app","com.example.plugin.Entry",Map.of("bad key","x")));
         reject(()->new YHostedTargetSpec("com.example.app","com.other.app","com.example.plugin.Entry"));
         reject(()->new YHostedTargetSpec("android","other","com.example.plugin.Entry"));
         reject(()->new YHostedTargetSpec("com.example.app","com.example.app","com.yagay.common.Entry"));

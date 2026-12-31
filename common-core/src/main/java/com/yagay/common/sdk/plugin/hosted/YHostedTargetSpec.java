@@ -14,9 +14,12 @@ public record YHostedTargetSpec(String targetPackage,String process,String entry
            entry.startsWith("com.yagay.common.")||entry.startsWith("android.")||entry.startsWith("java.")||entry.startsWith("io.github.libxposed."))
             throw new IllegalArgumentException("target entry");
         TreeMap<String,String> copy=new TreeMap<>(Objects.requireNonNull(config));
-        if(copy.size()>64||copy.entrySet().stream().anyMatch(e->!YPluginProtocol.validId(e.getKey())||e.getValue()==null||e.getValue().length()>1024))
+        if(copy.size()>64||copy.entrySet().stream().anyMatch(e->!validConfigKey(e.getKey())||e.getValue()==null||e.getValue().length()>1024))
             throw new IllegalArgumentException("target configuration");
         config=Collections.unmodifiableMap(copy);
+    }
+    private static boolean validConfigKey(String key){
+        return key!=null&&key.matches("[A-Za-z][A-Za-z0-9_.-]{0,63}");
     }
     public YHostedTargetSpec(String targetPackage,String process,String entry){this(targetPackage,process,entry,Collections.emptyMap());}
 }

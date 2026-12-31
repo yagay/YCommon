@@ -3,6 +3,7 @@ package com.yagay.common.hook.modern;
 import com.yagay.common.sdk.plugin.hosted.YHostedHookRule;
 import com.yagay.common.sdk.plugin.hosted.YHostedTargetPayload;
 import android.os.ParcelFileDescriptor;
+import android.util.Log;
 import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
 import java.util.*;
@@ -57,7 +58,10 @@ public final class YHostedHookService implements XposedServiceHelper.OnServiceLi
         XposedService s=service;
         if(s==null)return false;
         try{
-            if(s.getApiVersion()<102||(s.getFrameworkProperties()&XposedService.PROP_CAP_REMOTE)==0)return false;
+            if(s.getApiVersion()<102||(s.getFrameworkProperties()&XposedService.PROP_CAP_REMOTE)==0){
+                Log.w("YCommon.Hosted","publish unavailable api="+s.getApiVersion()+" caps="+s.getFrameworkProperties());
+                return false;
+            }
             JSONArray records=new JSONArray();
             for(var e:rules.get().entrySet())for(var r:e.getValue()){
                 if(records.length()>=256)return false;
@@ -130,6 +134,9 @@ public final class YHostedHookService implements XposedServiceHelper.OnServiceLi
             uploadedLibraries.clear();
             for(var entry:nextLibraries.entrySet())uploadedLibraries.put(entry.getKey(),new HashMap<>(entry.getValue()));
             return true;
-        }catch(Exception|LinkageError e){return false;}
+        }catch(Exception|LinkageError e){
+            Log.w("YCommon.Hosted","publish failed",e);
+            return false;
+        }
     }
 }

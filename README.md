@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.21
+# YCommon 1.0.0-rc.22
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 目标配置键修复（rc.22）
+
+rc.22 放宽 `YHostedTargetSpec` 目标配置键校验，允许 camelCase 等大小写键名（如 `hideClipboardOverlay`、`localOnly`、`allowMetered`），同时保留键数量、键字符集和值长度限制；修复 `YHostedHookService.publish()` 因目标配置校验异常而整体发布失败、LSPosed 远程快照为空的问题。发布失败时会在 `YCommon.Hosted` 日志中记录原因。
 
 ## Hosted 通知与界面事件增强（rc.21）
 
