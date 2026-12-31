@@ -66,9 +66,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -127,33 +129,34 @@ val LocalYHostedPluginChrome = staticCompositionLocalOf<YHostedPluginChrome?> { 
 
 @Composable
 fun YHostedTabStrip(items: List<YHostedNavItem>, selectedId: String?, modifier: Modifier = Modifier, onSelect: (YHostedNavItem) -> Unit) {
+    val activeColor = MaterialTheme.colorScheme.primary
     Column(modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val tabWidth = if (items.size in 1..5) (maxWidth - yCommonControlGap().dp * 2) / items.size else 72.dp
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = yCommonControlGap().dp),
-                horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
-            ) {
-                items.forEach { item ->
-                    val active = item.id == selectedId
-                    val tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    Column(
-                        Modifier.width(tabWidth).clickable { onSelect(item) },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
-                            modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
-                            style = MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Box(Modifier.fillMaxWidth().height(3.dp).background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent))
-                    }
-                }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { item ->
+                val active = item.id == selectedId
+                val tint = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant
+                Text(
+                    if (item.badge.isBlank()) item.title else "${item.title} ${item.badge}",
+                    modifier = Modifier
+                        .clickable { onSelect(item) }
+                        .drawBehind {
+                            if (active) {
+                                val h = 3.dp.toPx()
+                                drawRect(activeColor, topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
+                            }
+                        }
+                        .padding(horizontal = 4.dp)
+                        .padding(top = 12.dp, bottom = 10.dp),
+                    style = MaterialTheme.typography.labelLarge.copy(lineHeight = 20.sp),
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
