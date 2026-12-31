@@ -3,6 +3,7 @@ package com.yagay.common.services.hosted;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
+import android.app.Notification;
 import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -19,6 +20,8 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -92,15 +95,98 @@ public final class YHostedAccessibilityService extends AccessibilityService {
         } catch (RuntimeException ignored) {}
     }
 
+    private static final long UI_EVENT_DEDUPE_MS = 1500L;
+    private final ConcurrentHashMap<String, Long> recentUiEvents = new ConcurrentHashMap<>();
+
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (!eventPublishingEnabled || event == null || event.getPackageName() == null) return;
         String pkg = event.getPackageName().toString();
         if (!pkg.matches("[A-Za-z0-9_.-]{1,80}")) return;
+        String code = classifyUiEvent(event, pkg);
+        if (code == null) return;
+        long now = System.currentTimeMillis();
+        String key = pkg + "|" + code;
+        Long last = recentUiEvents.put(key, now);
+        if (last != null && now - last < UI_EVENT_DEDUPE_MS) return;
+        if (recentUiEvents.size() > 256) {
+            recentUiEvents.entrySet().removeIf(entry -> now - entry.getValue() > 12_000L);
+        }
         try {
             YCommonAndroid.get().services().require(YHostedServices.class).events()
-                    .publish(pkg, "accessibility", "type_" + event.getEventType());
+                    .publish(pkg, "accessibility", code);
         } catch (RuntimeException | LinkageError ignored) {}
+    }
+
+    /** Only explicit transient UI surfaces are published; ordinary clicks, scrolling and typing are ignored. */
+    private String classifyUiEvent(AccessibilityEvent event, String pkg) {
+        int type = event.getEventType();
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                && type != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                && type != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+                && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                && type != AccessibilityEvent.TYPE_ANNOUNCEMENT) return null;
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                && (event.getWindowChanges() & AccessibilityEvent.WINDOWS_CHANGE_ADDED) == 0) return null;
+        String identity = normalize(event.getClassName());
+        String text = joinedText(event);
+        if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            try {
+                if (event.getParcelableData() instanceof Notification) return null;
+            } catch (RuntimeException | LinkageError ignored) {}
+            return identity.contains("toast") || identity.contains("transientnotification") || !text.isEmpty()
+                    ? "toast" : null;
+        }
+        if (type == AccessibilityEvent.TYPE_ANNOUNCEMENT) return "other_ui";
+        if (identity.contains("snackbar") || identity.contains("basetransientbottombar")) return "snackbar";
+        if (identity.contains("toast") || identity.contains("transientnotification")) return "toast";
+        if (identity.contains("headsup") || identity.contains("heads_up")) return "heads_up";
+        if (identity.contains("bubble")) return "bubble";
+        if (identity.contains("banner")) return "banner";
+        if (identity.contains("popupwindow") || identity.contains("listpopupwindow")
+                || identity.contains("popup") || identity.contains("dropdown")
+                || identity.contains("contextmenu")) return "popup";
+        if (identity.contains("alertdialog") || identity.contains("dialog")) return "dialog";
+        if ("com.android.systemui".equals(pkg) && (identity.contains("clipboard")
+                || identity.contains("screenshot") || identity.contains("volume")
+                || identity.contains("charging") || identity.contains("powerui"))) return "system_ui";
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED && nodeAccessEnabled) {
+            try {
+                int windows = 0;
+                List<AccessibilityWindowInfo> current = getWindows();
+                if (current != null) {
+                    for (AccessibilityWindowInfo window : current) {
+                        if (window == null || window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                        AccessibilityNodeInfo root = window.getRoot();
+                        if (root != null && root.getPackageName() != null
+                                && pkg.contentEquals(root.getPackageName())) windows++;
+                    }
+                }
+                if (windows >= 2) return "popup";
+            } catch (RuntimeException | LinkageError ignored) {}
+        }
+        return null;
+    }
+
+    private static String normalize(CharSequence value) {
+        return value == null ? "" : value.toString().toLowerCase(Locale.ROOT);
+    }
+
+    private static String joinedText(AccessibilityEvent event) {
+        try {
+            List<CharSequence> values = event.getText();
+            if (values == null || values.isEmpty()) return "";
+            StringBuilder out = new StringBuilder();
+            for (CharSequence value : values) {
+                if (value == null) continue;
+                String text = value.toString().trim();
+                if (text.isEmpty()) continue;
+                if (out.length() > 0) out.append('\n');
+                out.append(text);
+                if (out.length() >= 512) break;
+            }
+            return out.toString();
+        } catch (RuntimeException | LinkageError ignored) { return ""; }
     }
 
     @Override
@@ -115,6 +201,7 @@ public final class YHostedAccessibilityService extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (current == this) current = null;
+        recentUiEvents.clear();
         super.onDestroy();
     }
 

@@ -81,6 +81,18 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC21 Hosted notification and UI-event enrichment
+
+The 1.0.0-rc.21 candidate enriches the hosted notification feed record with
+subtext, summary, action titles, silent/foreground-service/conversation flags and
+progress metadata; body text merges big text, text lines, MessagingStyle messages
+and base text while remaining redacted unless content capture is explicitly granted.
+`YHostedAccessibilityService` now publishes only bounded transient-UI tokens
+(`toast`, `dialog`, `popup`, `snackbar`, `heads_up`, `bubble`, `banner`,
+`system_ui`, `other_ui`) with per-package/type deduplication, ignoring ordinary
+clicks, scrolling and input. The reviewed baseline is `common-build/abi-v1-rc21`;
+earlier baselines remain as history.
+
 ## RC20 Hosted accessibility and scope fixes
 
 The 1.0.0-rc.20 candidate fixes hosted accessibility metadata handling: the service

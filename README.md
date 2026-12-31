@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.20
+# YCommon 1.0.0-rc.21
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 通知与界面事件增强（rc.21）
+
+rc.21 扩展 hosted 通知订阅：`YHostedNotificationFeed.Entry` 增加副标题、摘要、操作标题、静音、前台服务、会话、进度等字段，正文合并大文本、文本行与会话消息（仍受插件内容授权控制）。`YHostedAccessibilityService` 只在识别到 Toast、Snackbar、Dialog、Popup、Bubble、Banner、Heads-up 或 SystemUI 瞬态界面时发布有界事件令牌，忽略普通点击/滚动/输入，并按包名与类型去重，供 YNotify 等插件记录界面事件历史。
 
 ## Hosted 无障碍与作用域修复（rc.20）
 
@@ -43,7 +47,7 @@ rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日�
 [1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.20')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.21')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }

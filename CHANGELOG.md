@@ -1,3 +1,9 @@
+# 1.0.0-rc.21
+
+- Hosted 通知订阅增强：`YHostedNotificationFeed.Entry` 增加 `subText`、`summaryText`、`actions`、`silent`、`foregroundService`、`conversation`、`progress`、`progressMax`、`progressIndeterminate`；正文合并 `EXTRA_BIG_TEXT`、`EXTRA_TEXT_LINES`、MessagingStyle 会话消息与 `EXTRA_TEXT`，并在内容未授权或通知已移除时保持脱敏。
+- Hosted 无障碍界面事件：`YHostedAccessibilityService` 将通知状态变化（非 Notification 负载）识别为 Toast，并从窗口/内容变化识别 Snackbar、Toast、Dialog、Popup、Bubble、Banner、Heads-up 与 SystemUI 瞬态界面；仅发布有界令牌 `toast/dialog/popup/snackbar/heads_up/bubble/banner/system_ui/other_ui`，按包名+类型 1.5 秒去重，不再发布普通点击/滚动事件。
+- 测试与基线：版本与 ABI 基线升级到 `1.0.0-rc.21` / `common-build/abi-v1-rc21`。
+
 # 1.0.0-rc.20
 
 - 修复 hosted 无障碍服务：`YHostedAccessibilityService` 读取 manifest 开关时兼容应用/服务元数据与 Boolean/String/Number 值，读取失败回退到 PackageManager；`onServiceConnected` 保留服务 XML 的事件类型，仅在 `ACCESSIBILITY_EVENTS=true` 时追加事件类型，不再把 `eventTypes` 清零，避免无障碍服务被误判为未启用或节点访问被拒绝。
