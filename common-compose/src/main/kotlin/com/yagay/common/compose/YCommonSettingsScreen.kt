@@ -16,7 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -340,7 +339,7 @@ private fun YCommonSettingRow(
                 }
             }
             when (descriptor.type) {
-                YSettingType.SWITCH -> Switch(checked = checked, onCheckedChange = onToggle, enabled = enabled)
+                YSettingType.SWITCH -> YCompactSwitch(checked = checked, onCheckedChange = onToggle, enabled = enabled)
                 YSettingType.CHOICE -> {
                     val label = descriptor.choices.firstOrNull { it.id == value }?.label ?: displayValue
                     Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

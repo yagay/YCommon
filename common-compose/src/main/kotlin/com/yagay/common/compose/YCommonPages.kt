@@ -290,7 +290,7 @@ fun YPluginEntry(
             headlineContent = { Text(name, style = MaterialTheme.typography.titleMedium) },
             supportingContent = { Text(description) },
             leadingContent = { YIcon("layers") },
-            trailingContent = { Switch(checked = enabled, onCheckedChange = onEnable, enabled = interactive) },
+            trailingContent = { YCompactSwitch(checked = enabled, onCheckedChange = onEnable, enabled = interactive) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
         YActionRow(stringResource(R.string.yc_open), icon = "chevron-right", enabled = interactive && enabled, onClick = onOpen)

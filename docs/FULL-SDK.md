@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.24')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.25')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.24'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.25'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.24"
+    version = "1.0.0-rc.25"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -114,6 +114,12 @@ JS bridge, user scripts, profiles and download listener).
 - `common-web` 移除原生 `YWebBrowserView` / `YWebChromeView` / `YHostedBrowserChrome` 视图类，改为 Compose `YWebBrowserScreen` / `YHostedBrowserChrome` + `YWebBrowserState`，仅 `YWebViewHost` 通过 `AndroidView` 挂载 WebView；`common-web` 依赖 `common-compose`。
 - 移除 `YHostedUi`、`YHostedViews`、`UiTheme`、`CommonUiComponents`、`CommonCatalogHost`、`CommonModuleUpdater`、`CommonDiagnosticPanel` 等旧原生入口；`YCommonComposeParity.kt` 只保留纯 Compose 对话框/面板，日期/时间选择器改为 Compose 实现。
 - 版本与 ABI 基线升级到 `1.0.0-rc.17` / `common-build/abi-v1-rc17`；其他接入方继续使用旧 pin，待 YCommon 稳定后按 Compose 重新接入。
+
+## rc.25 Hosted Compose UI 修复
+
+- `YSummary`、`YHostedMetricGrid`、`YHostedEvidenceView`、`YHostedJsonTreeView`、`YHostedLogView`、`YHostedLogcatView`、`YHostedDiffView` 补充卡片内边距，修复在 `YSection` 中贴边、被圆角裁剪与文字重叠。
+- 新增 `YCompactSwitch`（42×24 dp），`YHostedSwitchRow` 改为紧凑行布局；`YHostedPermissionCenter` 行内边距与选择对话框选项间距收紧。
+- 版本与 ABI 基线：`1.0.0-rc.25` / `common-build/abi-v1-rc25`。
 
 ## rc.24 Hosted 目标进程 DEX 加载修复
 

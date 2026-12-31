@@ -45,7 +45,10 @@ internal fun hostedToneColor(tone: YHostedTone): Color {
 @Composable
 fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifier, columns: Int = 2) {
     val cols = columns.coerceIn(1, 4)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+    Column(
+        modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonCardPaddingV().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
+    ) {
         metrics.chunked(cols).forEach { chunk ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
                 chunk.forEach { metric ->
@@ -55,7 +58,7 @@ fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifie
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         tonalElevation = 0.dp
                     ) {
-                        Column(Modifier.padding(yCommonCardPaddingV().dp)) {
+                        Column(Modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
                             Text(
                                 metric.label,
                                 style = MaterialTheme.typography.labelSmall,
@@ -63,7 +66,7 @@ fun YHostedMetricGrid(metrics: List<YHostedMetric>, modifier: Modifier = Modifie
                             )
                             Text(
                                 metric.value,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleMedium,
                                 color = hostedToneColor(metric.tone)
                             )
                             if (metric.caption.isNotBlank()) {
@@ -169,7 +172,7 @@ fun YHostedSegmented(labels: List<String>, selected: Int, modifier: Modifier = M
 @Composable
 fun YHostedLogView(text: String, modifier: Modifier = Modifier) {
     Surface(
-        modifier.fillMaxWidth(),
+        modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp).fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {

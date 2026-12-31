@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -48,7 +49,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -494,7 +494,7 @@ fun YHostedLogcatView(entries: List<YHostedLogEntry>, modifier: Modifier = Modif
     val visible = remember(entries, minLevel, query) {
         entries.filter { it.level.ordinal >= minLevel.ordinal && (query.isBlank() || it.message.contains(query, true) || it.tag.contains(query, true)) }
     }
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
             listOf(YHostedLogLevel.VERBOSE to allLabel, YHostedLogLevel.INFO to "INFO", YHostedLogLevel.WARN to "WARN", YHostedLogLevel.ERROR to "ERROR").forEach { (level, label) ->
                 FilterChip(selected = minLevel == level, onClick = { minLevel = level }, label = { Text(label) })
@@ -556,7 +556,10 @@ fun YHostedJsonTreeView(json: String, modifier: Modifier = Modifier) {
         if (parsed is org.json.JSONObject || parsed is org.json.JSONArray) add("root", "", parsed, 0)
         out
     }
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant) {
+    Surface(
+        modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp).fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
         if (rows.isEmpty()) {
             Text(json, Modifier.padding(yCommonCardPaddingV().dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
         } else {
@@ -578,15 +581,46 @@ fun YHostedJsonTreeView(json: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun YHostedEvidenceView(items: List<YHostedEvidenceItem>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonCardPaddingV().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)
+    ) {
         items.groupBy { it.group }.forEach { (group, entries) ->
-            if (group.isNotBlank()) Text(group, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            entries.forEach { item ->
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                    Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
-                        Box(Modifier.fillMaxWidth().height(3.dp).background(hostedToneColor(item.tone)))
-                        Text(item.title, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.titleSmall, color = hostedToneColor(item.tone))
-                        if (item.detail.isNotBlank()) Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (group.isNotBlank()) {
+                Text(
+                    group,
+                    modifier = Modifier.padding(top = yCommonLabelGap().dp, bottom = yCommonLabelGap().dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+                entries.forEach { item ->
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(
+                                horizontal = yCommonCardPaddingH().dp,
+                                vertical = yCommonRowVertical().dp
+                            )
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(8.dp).background(hostedToneColor(item.tone), CircleShape))
+                                Text(
+                                    item.title,
+                                    Modifier.padding(start = yCommonControlGap().dp),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = hostedToneColor(item.tone)
+                                )
+                            }
+                            if (item.detail.isNotBlank()) {
+                                Text(
+                                    item.detail,
+                                    Modifier.padding(start = 8.dp + yCommonControlGap().dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -596,10 +630,18 @@ fun YHostedEvidenceView(items: List<YHostedEvidenceItem>, modifier: Modifier = M
 
 @Composable
 fun YHostedDiffView(items: List<YHostedDiffItem>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
+    ) {
         items.forEach { item ->
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = yCommonCardPaddingH().dp,
+                        vertical = yCommonRowVertical().dp
+                    )
+                ) {
                     Text(item.title, style = MaterialTheme.typography.titleSmall)
                     if (item.changed) {
                         Text("- ${item.before}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -615,7 +657,11 @@ fun YHostedDiffView(items: List<YHostedDiffItem>, modifier: Modifier = Modifier)
 
 @Composable
 fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modifier = Modifier, onRefresh: (() -> Unit)? = null) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(yCommonCardGap().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
+    Column(
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = yCommonPagePadding().dp, vertical = yCommonCardGap().dp),
+        verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val all = groups.flatMap { it.items }
             Text("${stringResource(UiR.string.yc_hosted_permissions)} ${all.count { it.granted }}/${all.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -627,9 +673,15 @@ fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modi
                 Column(Modifier.fillMaxWidth()) {
                     group.items.forEachIndexed { index, item ->
                         if (index > 0) HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(
+                                horizontal = yCommonCardPaddingH().dp,
+                                vertical = yCommonRowVertical().dp
+                            ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Column(Modifier.weight(1f)) {
-                                Text(item.title, style = MaterialTheme.typography.titleSmall)
+                                Text(item.title, style = MaterialTheme.typography.bodyMedium)
                                 if (item.description.isNotBlank()) Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(if (item.granted) stringResource(UiR.string.yc_hosted_ok) else "!", color = if (item.granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
@@ -810,7 +862,10 @@ fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, Stri
                         when (field.type) {
                             YHostedFieldType.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(field.label, Modifier.weight(1f))
-                                Switch(checked = values[field.id] == "true", onCheckedChange = { values[field.id] = it.toString() })
+                                YCompactSwitch(
+                                    checked = values[field.id] == "true",
+                                    onCheckedChange = { values[field.id] = it.toString() }
+                                )
                             }
                             YHostedFieldType.CHOICE -> {
                                 Text(field.label, style = MaterialTheme.typography.labelMedium)

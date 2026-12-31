@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,7 +85,12 @@ fun YSummary(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
-    Text(text, modifier, style = MaterialTheme.typography.bodySmall, color = color)
+    Text(
+        text,
+        modifier.padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = color
+    )
 }
 
 @Composable
@@ -210,16 +214,16 @@ fun YSwitchControl(
     Row(
         modifier.fillMaxWidth().heightIn(min = metrics.rowHeight.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = metrics.cardPaddingH.dp, vertical = metrics.cardPaddingV.dp),
+            .padding(horizontal = metrics.cardPaddingH.dp, vertical = metrics.rowVertical.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, style = MaterialTheme.typography.bodyLarge)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
             if (!description.isNullOrBlank()) {
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        YCompactSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -322,7 +326,7 @@ fun YHostedSectionedList(
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (section.summary.isNotBlank()) {
-                        YSummary(section.summary, Modifier.padding(horizontal = metrics.cardPaddingH.dp))
+                        YSummary(section.summary)
                     }
                     section.items.forEachIndexed { itemIndex, item ->
                         YHostedActionRow(

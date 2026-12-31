@@ -1,3 +1,9 @@
+# 1.0.0-rc.25
+
+- Hosted Compose UI 修复：`YSummary`、`YHostedMetricGrid`、`YHostedEvidenceView`、`YHostedJsonTreeView`、`YHostedLogView`、`YHostedLogcatView`、`YHostedDiffView` 等块级组件补充内边距，避免在 `YSection` 卡片中贴边、被圆角裁剪或与相邻内容重叠；证据卡片移除顶部粗色条，改为紧凑状态点与更小字号。
+- 开关与间距收紧：新增 `YCompactSwitch`（42×24 dp）替代 Material3 默认大开关；`YHostedSwitchRow` 改为紧凑行布局并保持整行可点击；`YHostedPermissionCenter` 补充行内边距；`YHostedChoiceDialog`/`YHostedMultiChoiceDialog` 选项间距收紧；`YCommonUiTokens.RowVertical` 调整为 6 dp（紧凑 4 dp），`SwitchWidth`/`SwitchHeight`/`SwitchThumb` 对齐紧凑开关。
+- 版本与 ABI 基线：`1.0.0-rc.25` / `common-build/abi-v1-rc25`。
+
 # 1.0.0-rc.24
 
 - Hosted 目标进程 DEX 加载修复：`YHostedTargetRuntime` 改用可写 `ByteBuffer.wrap(bytes)` 传入 `InMemoryDexClassLoader`，避免 Android `DexFile.openInMemoryDexFiles` 对只读堆缓冲区调用 `array()` 抛出 `ReadOnlyBufferException` 导致目标注册失败；同时保留带异常原因的注册失败诊断日志。

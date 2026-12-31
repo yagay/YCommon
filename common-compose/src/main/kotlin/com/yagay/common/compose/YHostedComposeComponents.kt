@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -21,13 +23,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -148,12 +149,31 @@ fun YHostedSwitchRow(
     summary: String = "",
     enabled: Boolean = true
 ) {
-    ListItem(
-        modifier = modifier.fillMaxWidth().clickable(enabled = enabled) { onCheckedChange(!checked) },
-        headlineContent = { Text(title) },
-        supportingContent = if (summary.isNotBlank()) ({ Text(summary) }) else null,
-        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled) }
-    )
+    Row(
+        modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .alpha(if (enabled) 1f else 0.55f)
+            .padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            if (summary.isNotBlank()) {
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        YCompactSwitch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            modifier = Modifier.padding(start = yCommonControlGap().dp)
+        )
+    }
 }
 
 @Composable
@@ -178,7 +198,7 @@ fun YHostedActionRow(
             YIcon(icon, Modifier.padding(end = yCommonControlGap().dp).size(yCommonIconSize().dp), hostedToneColor(tone))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyMedium)
             if (summary.isNotBlank()) {
                 Text(
                     summary,
@@ -248,7 +268,7 @@ fun YHostedSliderRow(
     Column(modifier.fillMaxWidth().padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.bodyMedium)
                 if (summary.isNotBlank()) {
                     Text(
                         summary,
@@ -321,11 +341,11 @@ fun YHostedChoiceDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 labels.forEachIndexed { index, label ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { onSelect(index) }.padding(vertical = yCommonCardGap().dp),
+                        Modifier.fillMaxWidth().clickable { onSelect(index) }.padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(selected = index == selected, onClick = { onSelect(index) })
-                        Text(label, Modifier.padding(start = yCommonControlGap().dp))
+                        Text(label, Modifier.padding(start = yCommonControlGap().dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -357,7 +377,7 @@ fun YHostedMultiChoiceDialog(
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             draft = if (index in draft) draft - index else draft + index
-                        }.padding(vertical = yCommonLabelGap().dp),
+                        }.padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
@@ -366,7 +386,7 @@ fun YHostedMultiChoiceDialog(
                                 draft = if (checked) draft + index else draft - index
                             }
                         )
-                        Text(label, Modifier.padding(start = yCommonControlGap().dp))
+                        Text(label, Modifier.padding(start = yCommonControlGap().dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
