@@ -30,6 +30,19 @@ public interface YHostedServices {
     boolean probeRootExplicitly();
     boolean requestShizukuExplicitly(int requestCode);
     Intent settings(String capability);
+    /** Open the host-owned system settings page for a capability; never requests a permission automatically. */
+    default boolean openSettings(Context context, String capability) {
+        if (context == null) return false;
+        try {
+            Intent intent = settings(capability);
+            if (intent == null) return false;
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return true;
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
     YConfigStore config(String owner,Map<String,?> schema)throws IOException;
     YScopedDiskCache cache(String owner,long maxBytes,int maxEntries)throws IOException;
     YHttpClient http(Collection<String> allowedHosts,int connectMillis,int readMillis,int maxBytes);
@@ -144,9 +157,9 @@ public interface YHostedServices {
             if (!"authorized".equals(permissions().root())) throw new SecurityException("Plugin root access denied");
         }
 
-        public boolean probeRootExplicitly() { return false; }
-        public boolean requestShizukuExplicitly(int code) { return false; }
-        public Intent settings(String capability) { throw new SecurityException("Open permission settings in the host"); }
+        public boolean probeRootExplicitly() { return access.granted("root") && host.probeRootExplicitly(); }
+        public boolean requestShizukuExplicitly(int code) { return access.granted("shizuku") && host.requestShizukuExplicitly(code); }
+        public Intent settings(String capability) { return host.settings(capability); }
         private YConfigStore pluginConfig;
         private Map<String,?> pluginSchema;
 

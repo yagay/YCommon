@@ -1,10 +1,14 @@
-# YCommon 1.0.0-rc.18
+# YCommon 1.0.0-rc.19
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## Hosted 接口补全（rc.19）
+
+rc.19 补全插件与目标进程接口：`YHostedServices` 在插件作用域内委托宿主打开权限设置页、探测 Root 与请求 Shizuku；`YHostedTargetContext` 提供目标 `Context`/系统服务、Hook 接收者替换与签名原生库加载；目标负载可从已签名插件的 `lib/arm64-v8a` 传输 `.so` 并校验摘要。
 
 ## Compose 单一 UI 栈（rc.17 起，rc.18 对等完善）
 
@@ -35,7 +39,7 @@ rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日�
 [1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.18')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.19')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }

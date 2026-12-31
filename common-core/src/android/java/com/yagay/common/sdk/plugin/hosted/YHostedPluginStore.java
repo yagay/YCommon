@@ -358,8 +358,11 @@ public final class YHostedPluginStore {
                     dex=Files.readAllBytes(e.getValue().dex().toPath());
                     activeTargetDex.put(e.getKey(),dex);
                 }
-                if((total+=dex.length)>64*1024*1024)throw new IOException("combined target payload limit");
-                out.add(new YHostedTargetPayload(e.getKey(),dex,targets));
+                Map<String,byte[]> libraries=e.getValue().resources().nativeLibraries();
+                long bytes=dex.length;
+                for(byte[] library:libraries.values())bytes+=library.length;
+                if((total+=bytes)>64*1024*1024)throw new IOException("combined target payload limit");
+                out.add(new YHostedTargetPayload(e.getKey(),dex,targets,libraries));
             }catch(IOException error){throw new IllegalStateException("active payload unavailable",error);}
         }
         return Collections.unmodifiableList(out);

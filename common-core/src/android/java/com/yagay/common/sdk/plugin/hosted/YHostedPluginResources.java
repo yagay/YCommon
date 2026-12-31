@@ -81,6 +81,25 @@ public final class YHostedPluginResources implements AutoCloseable {
         Path lib=directory.resolve("lib/arm64-v8a");
         return Files.isDirectory(lib)?lib.toString():null;
     }
+    /** Signed target-process native libraries from this plugin generation, bounded and read-only. */
+    Map<String,byte[]> nativeLibraries()throws IOException{
+        check();
+        if(directory==null)return Collections.emptyMap();
+        Path lib=directory.resolve("lib/arm64-v8a");
+        if(!Files.isDirectory(lib))return Collections.emptyMap();
+        Map<String,byte[]> out=new TreeMap<>();
+        try(var files=Files.list(lib)){
+            for(Path file:files.sorted().toArray(Path[]::new)){
+                if(out.size()>=16)break;
+                String name=file.getFileName().toString();
+                if(!YHostedTargetPayload.validLibraryName(name)||Files.isSymbolicLink(file)||!Files.isRegularFile(file))continue;
+                long size=Files.size(file);
+                if(size<8||size>YHostedBundle.MAX_EXTRA_ENTRY)continue;
+                out.put(name,Files.readAllBytes(file));
+            }
+        }
+        return Collections.unmodifiableMap(out);
+    }
     private void check(){if(closed)throw new IllegalStateException("resources closed");}
     private static void remove(Path dir)throws IOException{
         if(dir==null)return;

@@ -5,7 +5,7 @@ public final class YHostedTargetsTest {
     private static void reject(Runnable r){
         try{r.run();throw new AssertionError("accepted invalid input");}catch(IllegalArgumentException expected){}
     }
-    public static void main(String[] args){
+    public static void main(String[] args)throws Throwable{
         var config=new HashMap<String,String>();config.put("enabled","true");
         var spec=new YHostedTargetSpec("com.example.app","com.example.app:remote","com.example.plugin.Entry",config);
         config.clear();assert spec.config().containsKey("enabled");
@@ -21,6 +21,23 @@ public final class YHostedTargetsTest {
         assert digest.equals(payload.digest());
         assert digest.length()==64;
         reject(()->new YHostedTargetPayload("example",dex,List.of(spec,spec)));
+        byte[] library=new byte[]{0x7f,0x45,0x4c,0x46,1,2,3,4};
+        var withLibrary=new YHostedTargetPayload("example",dex,List.of(spec),Map.of("libdemo.so",library));
+        library[0]=0;withLibrary.libraries().get("libdemo.so")[0]=0;
+        assert withLibrary.libraries().get("libdemo.so")[0]==0x7f;
+        assert withLibrary.digest().equals(withLibrary.digest());
+        assert YHostedTargetPayload.libraryFilename("example","libdemo.so").equals("hosted-example-libdemo.so");
+        reject(()->new YHostedTargetPayload("example",dex,List.of(spec),Map.of("../libdemo.so",library)));
+        reject(()->new YHostedTargetPayload("example",dex,List.of(spec),Map.of("demo.so",library)));
+        reject(()->YHostedTargetPayload.libraryFilename("example","../libdemo.so"));
+        var call=new YHostedTargetContext.Call(){
+            public Object receiver(){return "receiver";}
+            public List<Object> arguments(){return List.of();}
+            public Object proceed(){return "ok";}
+            public Object proceed(Object[] replacement){return "ok";}
+        };
+        assert "ok".equals(call.proceed());
+        try{call.proceedWith("other");throw new AssertionError("receiver replacement accepted");}catch(UnsupportedOperationException expected){}
         var log=new YHostedTargetEventLog(2);
         var e1=log.record("yparam","com.example.app","hook.skipped");
         var e2=log.record("ydiag","android","activity_create");

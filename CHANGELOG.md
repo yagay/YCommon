@@ -1,3 +1,10 @@
+# 1.0.0-rc.19
+
+- Hosted 插件服务接口补全：`YHostedServices.Scoped` 现在委托宿主实现 `settings(capability)`、`probeRootExplicitly()`（需 `root` 能力）与 `requestShizukuExplicitly()`（需 `shizuku` 能力），并新增 `openSettings(Context, capability)` 辅助入口，插件不再需要自建系统设置 Intent 或静默失败。
+- Hosted 目标接口补全：`YHostedTargetContext` 新增 `context()` / `systemService(name)` 目标进程上下文访问、`nativeLibrary(name)` / `loadLibrary(name)` 签名原生库加载；`Call` 新增 `proceedWith(receiver)` / `proceedWith(receiver, args)` 接收者替换。
+- 目标原生负载传输：`YHostedTargetPayload` 支持最多 16 个 `lib*.so` 原生库并保持 3 参数构造兼容；`YHostedPluginStore` 自动从已签名插件 `lib/arm64-v8a` 提取；`YHostedHookService` 上传并清理远程文件、在目标快照中发布库摘要；`YHostedTargetRuntime` 逐个校验 SHA-256、写入目标可写目录并优先作为 `InMemoryDexClassLoader` 的库搜索路径。
+- 测试与基线：补充目标负载原生库/接收者替换契约测试；版本与 ABI 基线升级到 `1.0.0-rc.19` / `common-build/abi-v1-rc19`。
+
 # 1.0.0-rc.18
 
 - Compose 对等完善：把 rc.17 删除的原生 View 能力补回 Compose 单栈，不恢复 `common-ui` 原生 UI：

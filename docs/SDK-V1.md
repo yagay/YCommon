@@ -81,6 +81,16 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC19 Hosted interface completion
+
+The 1.0.0-rc.19 candidate completes the hosted plugin and target SDK surface:
+`YHostedServices` now delegates host-owned system settings, Root probing and Shizuku
+requests through the scoped plugin instance; `YHostedTargetContext` exposes target
+Context/system-service access, receiver replacement in hook chains and signed native
+library loading; `YHostedTargetPayload` and `YHostedHookService` transport bounded
+`.so` libraries from verified plugin extras to target processes with digest checks.
+The reviewed baseline is `common-build/abi-v1-rc19`; earlier baselines remain as history.
+
 ## RC18 Compose parity completion
 
 The 1.0.0-rc.18 candidate restores the reusable capabilities that were removed with the
