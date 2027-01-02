@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-rc.45",
+  "version": "1.0.0-rc.46",
   "apiMajor": 1,
   "compileSdk": 37,
   "minSdk": 29,
@@ -41,5 +41,139 @@
   "buildPlugin": {
     "id": "com.yagay.ycommon.android",
     "artifact": "com.yagay.ycommon:common-gradle"
-  }
+  },
+  "moduleDependencies": {
+    "core": [],
+    "ui": [
+      "core"
+    ],
+    "hook": [
+      "core"
+    ],
+    "media": [
+      "core"
+    ],
+    "services": [
+      "core"
+    ],
+    "web": [
+      "core",
+      "ui",
+      "services",
+      "compose"
+    ],
+    "androidx": [
+      "core"
+    ],
+    "compose": [
+      "core",
+      "ui"
+    ],
+    "hook-modern": [
+      "hook"
+    ],
+    "dexkit": [
+      "hook"
+    ],
+    "files": [
+      "core",
+      "services"
+    ],
+    "sync": [
+      "core",
+      "services",
+      "androidx"
+    ],
+    "security": [
+      "core",
+      "services"
+    ],
+    "package": [
+      "core",
+      "services"
+    ]
+  },
+  "profiles": {
+    "minimal": [
+      "core"
+    ],
+    "standard": [
+      "core",
+      "services"
+    ],
+    "hook": [
+      "core",
+      "hook"
+    ],
+    "hook-modern": [
+      "core",
+      "hook",
+      "hook-modern",
+      "dexkit"
+    ],
+    "hosted-full": [
+      "core",
+      "ui",
+      "hook",
+      "media",
+      "services",
+      "web",
+      "androidx",
+      "compose",
+      "hook-modern",
+      "dexkit",
+      "files",
+      "sync",
+      "security",
+      "package"
+    ],
+    "automation": [
+      "core",
+      "services",
+      "androidx"
+    ],
+    "media": [
+      "core",
+      "media",
+      "services"
+    ],
+    "expo": [
+      "core"
+    ],
+    "host": [
+      "core",
+      "ui"
+    ],
+    "files": [
+      "core",
+      "services",
+      "files"
+    ],
+    "sync": [
+      "core",
+      "services",
+      "androidx",
+      "sync"
+    ],
+    "security": [
+      "core",
+      "services",
+      "security"
+    ],
+    "package": [
+      "core",
+      "services",
+      "package"
+    ],
+    "extended": [
+      "core",
+      "services",
+      "androidx",
+      "files",
+      "sync",
+      "security",
+      "package"
+    ]
+  },
+  "lsposedApiVersion": "102.0.0"
 }

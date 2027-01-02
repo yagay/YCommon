@@ -36,6 +36,22 @@ public final class YAndroidConfig {
         return new YConfigStore(file(context,id),defaults,true);
     }
 
+    private static File versionedFile(Context context,String id){
+        // Reuse authorization and ID validation, but a separate directory prevents
+        // an old library or an ordinary legacy ID from touching a versioned journal.
+        File legacy=file(context,id);
+        return new File(context.getFilesDir(),"ycommon/config-versioned/"+legacy.getName());
+    }
+    /** Opt-in versioned owner. Reopen with the target schema after upgrade/rollback.
+     * Only the main-process owner writes; store-level CAS protects cooperating instances. */
+    public static YConfigStore versionedWriter(Context context,String id,YConfigStore.Schema schema)throws IOException{
+        if(!Application.getProcessName().equals(context.getPackageName()))throw new SecurityException("main-process writer required");
+        return YConfigStore.openVersioned(versionedFile(context,id),schema);
+    }
+    public static YConfigReplica versionedReplica(Context context,String id,YConfigStore.Schema schema,long expectedEpoch,
+            long intervalMillis,YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer){
+        return YConfigReplica.versioned(versionedFile(context,id),schema,expectedEpoch,intervalMillis,apply,observer);
+    }
     public static YConfigReplica replica(Context context,String id,Map<String,?> defaults,long intervalMillis,
             YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer){
         return new YConfigReplica(file(context,id),defaults,intervalMillis,apply,observer);
@@ -65,5 +81,12 @@ public final class YAndroidConfig {
         if(!path.getParentFile().isDirectory()&&!path.getParentFile().mkdirs()&&!path.getParentFile().isDirectory())
             throw new IOException("configuration directory unavailable");
         return new WatchedReplica(new YConfigReplica(path,defaults,intervalMillis,apply,observer),path);
+    }
+    public static WatchedReplica watchedVersionedReplica(Context context,String id,YConfigStore.Schema schema,long expectedEpoch,
+            long intervalMillis,YConfigReplica.Applier apply,Consumer<YConfigReplica.Status> observer)throws IOException{
+        File path=versionedFile(context,id);
+        if(!path.getParentFile().isDirectory()&&!path.getParentFile().mkdirs()&&!path.getParentFile().isDirectory())
+            throw new IOException("configuration directory unavailable");
+        return new WatchedReplica(YConfigReplica.versioned(path,schema,expectedEpoch,intervalMillis,apply,observer),path);
     }
 }

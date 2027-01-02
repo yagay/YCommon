@@ -17,18 +17,8 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
     public ProjectSpec(String id,String version,String profile,Set<String> modules,String entry,List<String> hosts,List<String> peers,boolean localeHost,boolean generatedManifest,boolean autoHost,String repository){
         this(id,version,profile,modules,entry,hosts,peers,localeHost,generatedManifest,autoHost,repository,false);
     }
-    private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","dexkit","media","services","web","androidx","compose","files","sync","security","package");
-    private static final Map<String,Set<String>> PROFILES = Map.ofEntries(
-        Map.entry("standard", Set.of("core","services")), Map.entry("hook",Set.of("core","hook")),
-        Map.entry("hook-modern",Set.of("core","hook","hook-modern","dexkit")),
-        Map.entry("automation", Set.of("core","services","androidx")), Map.entry("media",Set.of("core","media","services")),
-        Map.entry("expo",Set.of("core")), Map.entry("host",Set.of("core","ui")), Map.entry("minimal",Set.of("core")),
-        Map.entry("hosted-full",MODULES),
-        Map.entry("files",Set.of("core","services","files")),
-        Map.entry("sync",Set.of("core","services","androidx","sync")),
-        Map.entry("security",Set.of("core","services","security")),
-        Map.entry("package",Set.of("core","services","package")),
-        Map.entry("extended",Set.of("core","services","androidx","files","sync","security","package")));
+    private static final Set<String> MODULES=SdkIntegrationContract.MODULES;
+    private static final Map<String,Set<String>> PROFILES=SdkIntegrationContract.PROFILES;
     static ProjectSpec read(Path file, String pluginVersion) throws IOException {
         if(Files.size(file)>32768) throw new IllegalArgumentException("YCommon descriptor too large");
         return parse(Files.readString(file),pluginVersion);
@@ -43,7 +33,8 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(eq<1||section.isEmpty())throw new IllegalArgumentException("Invalid YCommon descriptor line");
             String key=section+"."+line.substring(0,eq).strip();
             String value=line.substring(eq+1).strip();
-            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|dexkit|media|services|web|androidx|compose|files|sync|security|package)|plugin\\.(entry|hosts|peers|localeHost|generateManifest|autoHost|repository|launcherIcons))")
+            boolean knownModule=key.startsWith("modules.")&&MODULES.contains(key.substring(8));
+            if(!(knownModule||key.matches("(project\\.(id|profile)|sdk\\.version|plugin\\.(entry|hosts|peers|localeHost|generateManifest|autoHost|repository|launcherIcons))"))
                ||values.putIfAbsent(key,value)!=null)throw new IllegalArgumentException("Unknown/duplicate key: "+key);
         }
         String id=str(values,"project.id",null);
@@ -58,9 +49,8 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(bool(values,"modules."+module,false))modules.add(module);else modules.remove(module);
         }
         if(profile.equals("hosted-full")&&!modules.equals(MODULES))throw new IllegalArgumentException("hosted-full must expose every SDK module");
-        if(!modules.contains("core"))throw new IllegalArgumentException("core required");
-        if((modules.contains("hook-modern")||modules.contains("dexkit"))&&!modules.contains("hook"))
-            throw new IllegalArgumentException("hook-modern and dexkit require hook");
+        Set<String> missing=SdkIntegrationContract.missing(modules);
+        if(!missing.isEmpty())throw new IllegalArgumentException("Required SDK modules: "+missing);
         String entry=str(values,"plugin.entry","");
         if(!entry.isEmpty()&&!pkg(entry))throw new IllegalArgumentException("Fully qualified entry class required");
         boolean generate=bool(values,"plugin.generateManifest",false);

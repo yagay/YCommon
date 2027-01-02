@@ -1,10 +1,17 @@
-# YCommon 1.0.0-rc.45
+# YCommon 1.0.0-rc.46
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## rc.46 版本化配置与统一 SDK 接入合同
+
+YConfigStore 和 YAndroidConfig 增加独立版本化 journal、Schema 迁移链、预览、
+一次提交、代际隔离、精确备份回滚与版本化 replica；旧格式入口不变。
+Gradle 插件和迁移审计读取同一 SDK 模块合同，Doctor 验证真实编译及运行时 classpath，
+拒绝 libxposed 框架误打包与 SDK 模块版本漂移。迁移工具生成只读描述符建议。
 
 ## rc.45 合同缓存与后台竞态修复候选
 

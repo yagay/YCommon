@@ -97,9 +97,11 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YLocalePolicyTest.java
 java -ea -cp "$OUT/core" YLocalePolicyTest
 python3 tests/check-locales.py
 python3 tests/check-locales.py --res common-ui/src/main/res --filename ycommon_hosted_strings.xml
-javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java tests/YConfigMigrationTest.java
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java tests/YConfigMigrationTest.java tests/YVersionedConfigTest.java tests/YVersionedConfigReplicaTest.java
 java -ea -cp "$OUT/core" YFoundationTest
 java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YConfigMigrationTest
+java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YVersionedConfigTest
+java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YVersionedConfigReplicaTest
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YHookCoordinatorTest.java
 java -ea -cp "$OUT" YHookCoordinatorTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YIntegrationTest.java

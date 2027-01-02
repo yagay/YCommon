@@ -15,7 +15,17 @@ gradlePlugin {
 }
 tasks.named('processResources') {
     inputs.property('sdkVersion', project.version.toString())
-    doLast { file("$destinationDir/ycommon-plugin.version").text = project.version.toString() }
+    inputs.file('../common-version.json')
+    doLast {
+        file("$destinationDir/ycommon-plugin.version").text = project.version.toString()
+        def meta = new groovy.json.JsonSlurper().parse(file('../common-version.json'))
+        def values = new TreeMap<String,String>()
+        values['modules'] = meta.artifacts.collect { it.substring(7) }.sort().join(',')
+        values['xposedApi'] = meta.lsposedApiVersion
+        meta.profiles.each { key, members -> values['profile.'+key] = members.sort().join(',') }
+        meta.moduleDependencies.each { key, members -> values['requires.'+key] = members.sort().join(',') }
+        file("$destinationDir/ycommon-contract.properties").text = values.collect { k,v -> "$k=$v" }.join('\n') + '\n'
+    }
 }
 tasks.named('test') { enabled = false } // JavaExec contract checks; no JUnit dependency
 tasks.named('jar') { manifest { attributes('Implementation-Version': project.version) } }

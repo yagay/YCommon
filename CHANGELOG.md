@@ -1,5 +1,12 @@
 # 1.0.0-rc.40
 
+## 1.0.0-rc.46 (candidate)
+- YConfigStore 增加独立版本化 journal、Schema 指纹与持久化 epoch、多步迁移预览、显式字段重命名/转换/删除、一次原子提交以及精确上一代回滚。
+- Schema 切换立即退役原 writer，旧实例即使遇到回滚后的同一 Schema 也不能续写；版本化 replica 必须携带预期 epoch，拒绝旧代重入。损坏的当前文件不得被旧代备份盲目覆盖。
+- YAndroidConfig 新增独立目录的版本化 writer、replica 与 watched replica，保留现有 legacy API。
+- SDK 元数据统一模块依赖/profile/API102 版本；Gradle Doctor 检查真实 compile/runtime 分离及依赖版本，迁移工具支持依赖闭包与只读描述符预览。
+- 增加 JVM Schema、跨进程 replica、Gradle 合同和迁移审计测试。不修改消费项目或发布正式版。
+
 ## 1.0.0-rc.45 (candidate)
 - DexRoleDiscovery 复用 DexCache 的原子写入和有界保留，按 APK/后端/scope/合同 revision/角色策略隔离整组缓存；命中仍验证合同及真实方法，强制扫描失败擦除旧组，不缓存部分或歧义组。
 - 修复首次后台切换竞态：重复音频焦点 GAIN、未变化的前台环境快照不再撤销有效的前置令牌；真实焦点丢失、回前台、用户暂停和显式取消仍撤销。

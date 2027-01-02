@@ -1,4 +1,4 @@
-# rc.41–rc.45 安全接入（候选）
+# rc.41–rc.46 安全接入（候选）
 
 适用于独立 App 和 LSPosed API 102 模块。先固定 SDK 版本和 commit，保留
 `common-build/abi-v1-rc40` 基线。不要在同一进程并行使用旧版物理 Hook 注册器。
@@ -123,8 +123,29 @@ Report.reason 无内容枚举可直接附到诊断日志；真正阻止原调用
 消费方提供认证的旧偏好快照、映射、人可读的迁移提示；不自动转换未知类型，不把密钥/令牌作为普通设置迁移。
 此接口用于首次迁入，不是任意旧 schema 的就地破坏性升级；既有 journal 升级须另有明确版本契约及备份。
 
+## 版本化配置与接入合同（rc.46）
+
+- 新应用或明确迁移后的应用使用 `YConfigStore.openVersioned(file, schema)`；
+  Android 使用 `YAndroidConfig.versionedWriter`，存储目录独立于旧 journal。
+  旧配置通过认证的快照和显式 `importLegacy` 映射迁入独立路径，旧来源不修改。
+- Schema 身份含 ID、版本、默认值及类型；新增字段可使用默认值，同名同类型自动保留，
+  删除/重命名/类型转换必须通过 SchemaStep 明确声明。预览仅返回计数及 revision。
+  转换函数必须纯且确定；最多 32 步，全部验证后一次提交。
+- `upgradeSchema(expectedRevision, steps)` 通过文件锁/CAS 原子切换，并备份迁移前的
+  完整快照。提交后旧 writer 退役，重新使用目标 Schema 打开。重试必须重新读取 revision。
+- `rollbackSchema(expectedRevision, target, confirmed)` 仅回滚到当前 epoch 的确切备份；
+  明确确认会丢弃切换后修改的值，revision 与 epoch 始终递增。正常同代设置仍可使用 restorePrevious。
+  当前 journal 损坏或丢失时，版本化旧 writer 不得猜测恢复；保留原文件并由拥有者进行独立恢复。
+  备份保留最近一次 Schema 转换；崩溃可能留下未提交的孤立备份，不作为恢复凭证。
+- 版本化 replica 需传入认证拥有者的 expectedEpoch；旧代，即便同名 Schema 被回滚，
+  也拒绝继续应用。拥有者切换完成后关闭旧 replica/worker 并重新创建。
+- 统一 SDK 元数据的 profiles/moduleDependencies/lsposedApiVersion；Gradle Doctor
+  审核实际编译和运行时解析结果，框架 API 仅允许 compileOnly，拒绝错误模块及版本。
+  `tools/ycommon_migrate.py --json` 提供 suggested.descriptor（SDK 部分的建议，并非自动覆盖现有插件描述符）。
+  静态报告不能代替 Gradle 解析或真实设备验证。
+
 ## 待验证
 
 Android 29/35 构建、模拟器、Maven/AAR/ABI 和 arm64 LSPosed 真机验证需要完成后才可提升为稳定 SDK。
 UI 清理的宿主模型/容器规则、异步暂停业务归因、组结构证据与配置映射依然由消费方实现；
-还需要独立插件实际迁移、现有 journal schema 升级与完整真机接入验证。
+还需要独立插件实际迁移与完整真机接入验证；历史 journal 仍须显式导入，不自动覆写。

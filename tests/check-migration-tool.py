@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     clean = Path(tmp) / "Clean"
     (clean / "app").mkdir(parents=True)
     (clean / "ycommon.toml").write_text(
-        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.45\"\n",
+        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.46\"\n",
         encoding="utf-8",
     )
     (clean / "app" / "build.gradle.kts").write_text(
@@ -81,5 +81,24 @@ with tempfile.TemporaryDirectory() as tmp:
     codes={f["code"] for f in report["findings"]}
     assert {"sdk-artifact-version-mismatch","xposed-api-mismatch"}<=codes,codes
     assert len(report["suggested"]["modules"])==14,report
+
+    (clean / "ycommon.toml").write_text(
+        '[project]\nid="demo"\nprofile="minimal"\n[sdk]\nversion="'+report["targetVersion"]+'"\n[modules]\nweb=true\n',
+        encoding="utf-8",
+    )
+    (clean / "app" / "build.gradle.kts").write_text(
+        'android { compileSdk = 37; defaultConfig { minSdk = 29 } }\n'
+        'dependencies { implementation("io.github.libxposed:api:102.0.0") }',
+        encoding="utf-8",
+    )
+    code,report=run(clean)
+    assert code==1,report
+    codes={f["code"] for f in report["findings"]}
+    assert {"module-dependency","xposed-framework-runtime"}<=codes,codes
+    assert {"core","web","compose","ui","services","hook-modern","hook","dexkit"}<=set(report["suggested"]["modules"]),report
+    assert "[modules]" in report["suggested"]["descriptor"] and 'web = true' in report["suggested"]["descriptor"],report
+    assert report["suggested"]["descriptor"].count('version =')==1
+    # The preview is data only, not an edit to the descriptor.
+    assert 'profile="minimal"' in (clean/"ycommon.toml").read_text()
 
 print("YCommon migration report tool contract passed")

@@ -14,30 +14,40 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-TARGET_COMPILE_SDK = 37
-TARGET_MIN_SDK = 29
 METADATA = json.loads((Path(__file__).resolve().parent.parent / "common-version.json").read_text(encoding="utf-8"))
+TARGET_COMPILE_SDK = METADATA["compileSdk"]
+TARGET_MIN_SDK = METADATA["minSdk"]
 TARGET_VERSION = METADATA["version"]
 ALL_MODULES = [artifact.removeprefix("common-") for artifact in METADATA["artifacts"]]
-PROFILES = {
-    "minimal": ["core"], "standard": ["core","services"], "hook": ["core","hook"],
-    "hook-modern": ["core","hook","hook-modern","dexkit"], "hosted-full": ALL_MODULES,
-    "automation": ["core","services","androidx"], "media": ["core","media","services"],
-    "expo": ["core"], "host": ["core","ui"], "files": ["core","services","files"],
-    "sync": ["core","services","androidx","sync"], "security": ["core","services","security"],
-    "package": ["core","services","package"], "extended": ["core","services","androidx","files","sync","security","package"],
-}
-DEPENDENCIES = {
-    "hook-modern": ["hook"], "dexkit": ["hook"], "compose": ["ui"],
-    "web": ["ui","services","compose"], "files": ["services"], "sync": ["services","androidx"],
-    "security": ["services"], "package": ["services"],
-}
+PROFILES = METADATA["profiles"]
+DEPENDENCIES = METADATA["moduleDependencies"]
+XPOSED_API = METADATA["lsposedApiVersion"]
 
+
+def closure(modules: list[str]) -> list[str]:
+    out = set(modules) | {"core"}
+    pending = list(out)
+    while pending:
+        for dependency in DEPENDENCIES[pending.pop()]:
+            if dependency not in out:
+                pending.append(dependency)
+                out.add(dependency)
+    return [module for module in ALL_MODULES if module in out]
+
+
+def descriptor_preview(project_id: str, profile: str, modules: list[str]) -> str:
+    lines = ["[project]", f'id = "{project_id}"', f'profile = "{profile}"',
+             "", "[sdk]", f'version = "{TARGET_VERSION}"', "", "[modules]"]
+    # Full explicit selection; the existing plugin manifest settings are NOT
+    # copied automatically. This is a proposed SDK fragment, not a file edit.
+    lines.extend(f"{module} = {'true' if module in modules else 'false'}" for module in ALL_MODULES)
+    return "\n".join(lines) + "\n"
 
 
 def read(path: Path, limit: int = 200_000) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")[:limit]
+        with path.open("r", encoding="utf-8", errors="replace") as source:
+            return source.read(limit)
     except OSError:
         return ""
 
@@ -59,7 +69,7 @@ def scan_project(root: Path) -> dict[str, Any]:
     root = root.resolve()
     settings = find_build_file(root, "settings.gradle.kts", "settings.gradle")
     app_build = find_build_file(root, "app/build.gradle.kts", "app/build.gradle", "build.gradle.kts", "build.gradle")
-    build_text = "\n".join(read(p) for p in {p for p in (settings, app_build, root / "build.gradle.kts", root / "build.gradle") if p and p.is_file()})
+    build_text = "\n".join(read(p) for p in sorted({p for p in (settings, app_build, root / "build.gradle.kts", root / "build.gradle") if p and p.is_file()}))
     build_text += "\n" + read(root / "gradle" / "libs.versions.toml")
     app_text = read(app_build) if app_build else build_text
     runtime_gradle = root / "gradle" / "ycommon-runtime.gradle"
@@ -90,8 +100,10 @@ def scan_project(root: Path) -> dict[str, Any]:
         if lock.is_file():
             try:
                 data = json.loads(read(lock) or "{}")
+                if not isinstance(data, dict):
+                    raise ValueError("invalid lock")
                 lock_info[lock.name] = {k: data.get(k) for k in ("version", "commit", "repository") if data.get(k)}
-            except json.JSONDecodeError:
+            except (ValueError, TypeError):
                 lock_info[lock.name] = {"error": "invalid JSON"}
 
     legacy_sources = []
@@ -153,15 +165,15 @@ def scan_project(root: Path) -> dict[str, Any]:
         if uses_androidx:
             modules += ["androidx"]
         if uses_services and profile == "minimal": profile = "standard"
-        for module in list(modules):
-            modules += DEPENDENCIES.get(module, [])
-        modules = list(dict.fromkeys(modules))
+        modules = closure(modules)
 
     findings: list[dict[str, str]] = []
     if legacy_sources:
         findings.append({"code": "legacy-source-runtime", "severity": "error",
                          "message": "Remove old source loader/AAR wiring before applying the 1.x Gradle plugin: " + ", ".join(sorted(set(legacy_sources)))})
     for name, info in lock_info.items():
+        if info.get("error"):
+            findings.append({"code":"invalid-lock","severity":"error","message":f"{name} is not a valid lock object"})
         version = info.get("version")
         if version and not str(version).startswith("1."):
             findings.append({"code": "legacy-lock", "severity": "error",
@@ -173,6 +185,8 @@ def scan_project(root: Path) -> dict[str, Any]:
         if descriptor_error:
             findings.append({"code":"invalid-descriptor","severity":"error","message":"Invalid or oversized ycommon.toml"})
         else:
+            if not isinstance(project_spec.get("id"),str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,63}",project_spec["id"]):
+                findings.append({"code":"invalid-project-id","severity":"error","message":"Invalid or missing project.id"})
             if declared_version != TARGET_VERSION:
                 findings.append({"code":"sdk-version-mismatch","severity":"error","message":f"Descriptor must be reviewed and pinned to {TARGET_VERSION} for this migration"})
             if not isinstance(declared_profile,str) or declared_profile not in PROFILES:
@@ -190,16 +204,22 @@ def scan_project(root: Path) -> dict[str, Any]:
                 if declared_profile=="hosted-full": missing.update(set(ALL_MODULES)-chosen)
                 if missing:
                     findings.append({"code":"module-dependency","severity":"error","message":"Missing explicitly required SDK modules: "+", ".join(sorted(missing))})
+                # Preserve a valid existing profile and explicitly selected modules,
+                # even when the static scanner sees no direct use of them.
+                profile=declared_profile
+                modules=closure(list(set(modules)|chosen))
     explicit_versions=set(re.findall(r"com\.yagay\.ycommon:common-[a-z-]+:([0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)",build_text))
     if re.search(r"com\.yagay\.ycommon:common-[a-z-]+:(?:[^\s\"']*\+|latest[.][a-z]+)",build_text):
         findings.append({"code":"dynamic-sdk-version","severity":"error","message":"Dynamic SDK versions are not supported"})
     if explicit_versions-{TARGET_VERSION}:
         findings.append({"code":"sdk-artifact-version-mismatch","severity":"error","message":"Explicit Maven dependencies do not match target SDK; align BOM and all modules"})
-    xposed_versions=set(re.findall(r"io\.github\.libxposed:api:([0-9]+)",build_text))
+    xposed_versions=set(re.findall(r"io\.github\.libxposed:api:([^\s\"')]+)",build_text))
     if uses_modern_xposed:
-        xposed_versions.update(re.findall(r'(?m)^\s*libxposed\s*=\s*["\']([0-9]+)',build_text))
-    if any(v!="102" for v in xposed_versions):
-        findings.append({"code":"xposed-api-mismatch","severity":"error","message":"YCommon hook-modern requires libxposed API 102; do not package framework classes"})
+        xposed_versions.update(re.findall(r'(?m)^\s*libxposed\s*=\s*["\']([^"\']+)["\']',build_text))
+    if any(v!=XPOSED_API for v in xposed_versions):
+        findings.append({"code":"xposed-api-mismatch","severity":"error","message":f"YCommon hook-modern requires libxposed API {XPOSED_API}; do not package framework classes"})
+    if re.search(r'\b(?:implementation|api|runtimeOnly|[A-Za-z0-9_]+(?:Implementation|Api|RuntimeOnly))\s*\(?\s*["\']io\.github\.libxposed:api:',build_text):
+        findings.append({"code":"xposed-framework-runtime","severity":"error","message":"libxposed API must use compileOnly, not a runtime dependency; verify resolved classpaths via ycommonDoctor"})
     if compile_sdk is None:
         findings.append({"code": "unknown-compile-sdk", "severity": "warn", "message": "Could not read compileSdk from build files"})
     elif int(compile_sdk) < TARGET_COMPILE_SDK:
@@ -219,6 +239,12 @@ def scan_project(root: Path) -> dict[str, Any]:
     if not findings:
         findings.append({"code": "ready", "severity": "info", "message": "No blocking legacy wiring detected; verify on a real device before release"})
 
+    project_id=project_spec.get("id")
+    if not isinstance(project_id,str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,63}",project_id):
+        project_id=re.sub(r"[^a-z0-9_.-]","-",root.name.lower())
+        if not project_id or not project_id[0].isalpha():
+            project_id="app-"+project_id
+        project_id=project_id[:64]
     return {
         "project": str(root),
         "name": root.name,
@@ -242,7 +268,8 @@ def scan_project(root: Path) -> dict[str, Any]:
             "hosted": uses_hosted,
             "dexkit": uses_dexkit,
         },
-        "suggested": {"profile": profile, "modules": modules},
+        "suggested": {"profile": profile, "modules": modules,
+                      "descriptor": descriptor_preview(project_id,profile,modules)},
         "findings": findings,
     }
 
