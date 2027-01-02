@@ -88,6 +88,42 @@ public final class YConfigStore {
             commit(next);return Result.COMMITTED;
         });
     }
+    /** Counts only; never exposes legacy values or key names in diagnostics. */
+    public record MigrationPreview(int mapped,int ignored){}
+    private record LegacyPlan(Map<String,Object> patch,int ignored){}
+    private LegacyPlan legacyPlan(Map<String,?> legacy,Map<String,String> mappings){
+        Objects.requireNonNull(legacy);Objects.requireNonNull(mappings);
+        if(legacy.size()>1024||mappings.size()>MAX_KEYS)throw new IllegalArgumentException("legacy migration limit");
+        Set<String> destinations=new HashSet<>();
+        Map<String,Object> changes=new TreeMap<>();
+        for(var entry:mappings.entrySet()){
+            String source=entry.getKey(),target=entry.getValue();
+            if(source==null||source.isEmpty()||source.length()>256||target==null||
+                !defaults.containsKey(target)||!destinations.add(target))
+                throw new IllegalArgumentException("invalid or ambiguous migration mapping");
+            if(legacy.containsKey(source))changes.put(target,legacy.get(source));
+        }
+        return new LegacyPlan(validated(changes,defaults),legacy.size()-changes.size());
+    }
+    /** Explicit allowlisted import preview, no file writes, no value conversion or guessing. */
+    public synchronized MigrationPreview previewLegacy(Map<String,?> legacy,Map<String,String> mappings){
+        LegacyPlan plan=legacyPlan(legacy,mappings);
+        return new MigrationPreview(plan.patch().size(),plan.ignored());
+    }
+    /** Import only into a previously uninitialized journal. Even a same-default
+     * nonempty import consumes revision zero; repeat and competing writers cannot overwrite it.
+     * The caller owns acquisition of the legacy snapshot; source is never modified. */
+    public synchronized Result importLegacy(Map<String,?> legacy,Map<String,String> mappings)throws IOException{
+        requireWriter();
+        LegacyPlan plan=legacyPlan(legacy,mappings);
+        return withWriterLock(Result.STALE,()->{
+            refresh();
+            if(snapshot.revision()!=0)return Result.STALE;
+            if(plan.patch().isEmpty())return Result.UNCHANGED;
+            Map<String,Object> next=new TreeMap<>(snapshot.values().snapshot());next.putAll(plan.patch());
+            commit(next);return Result.COMMITTED;
+        });
+    }
     public synchronized Result reset(long expected,Collection<String> keys)throws IOException{
         Map<String,Object> values=new TreeMap<>();
         for(String key:keys){if(!defaults.containsKey(key))throw new IllegalArgumentException("unknown key");values.put(key,defaults.get(key));}

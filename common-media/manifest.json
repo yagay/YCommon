@@ -6,6 +6,7 @@
   "sourceOnly": true,
   "files": [
     "common-media/src/main/java/com/yagay/hook/media/MediaSessionCoordinator.java",
+    "common-media/src/main/java/com/yagay/hook/media/PlaybackProtection.java",
     "common-media/src/main/java/com/yagay/hook/PlaybackSample.java",
     "common-media/src/main/kotlin/com/yagay/common/media/ConfirmedVideoIdentity.kt",
     "common-media/src/main/kotlin/com/yagay/common/media/MediaProjectionIdentity.kt",

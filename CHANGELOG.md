@@ -1,5 +1,12 @@
 # 1.0.0-rc.40
 
+## 1.0.0-rc.44 (candidate)
+- DexRoleResolver/DexCore.resolveRoles 为多个 Hook 角色共享 APK 扫描、联合评分、关系约束及整组运行时验证；超限、歧义、重复定义、延迟类加载不授权部分合同；YModernHooks 直接接收角色动作，一成员熔断整组停用。
+- CommonTreeCleanup 生成无副作用的模型树计划，校验范围、循环、共享节点和重建结果；未知/保护分支、空根及非容器保留。
+- PlaybackProtection 接入媒体协调器：前置过渡票据、异步暂停归因、热开关、主动暂停/音频焦点撤销和结构化无内容诊断。
+- YConfigStore 增加显式映射、类型校验、预览及仅首次导入的原子 revision CAS；不修改旧来源。
+- 扩展可选媒体清单、JVM 回归、版本模板、接入说明；不自动升级业务仓库或发布 Release。
+
 ## 1.0.0-rc.43 (candidate)
 - DexCore/YDexEngine 增加可配置共享扫描预算，拒绝 JNI 超时后返回的候选；超时为 DEFERRED，不影响通用接口及成功角色。
 - YConfigDelivery 支持同 revision 失败后的显式重试；使用精确尝试身份隔离旧确认，保留旧 revision-only API。

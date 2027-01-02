@@ -53,6 +53,21 @@ public final class VerifiedGroupTest {
         check(!failed.active()&&failed.state()==VerifiedGroup.Activation.State.RELEASE_UNCERTAIN);
         check(live.size()==1&&!live.get("m1").getAsBoolean());
         failRelease.set(false);failed.close();check(live.isEmpty());
+        var isolation=new java.util.concurrent.atomic.AtomicReference<java.util.function.BooleanSupplier>();
+        var guarded=VerifiedGroup.activateGuarded(old,3,member,group,(m,active,isolate)->{
+            live.put(m,active);isolation.set(isolate);return ()->live.remove(m);
+        });
+        check(guarded.active()&&live.size()==2);
+        Thread failedMember=new Thread(()->isolation.get().getAsBoolean());
+        failedMember.start();failedMember.join();
+        check(guarded.state()==VerifiedGroup.Activation.State.ISOLATED&&!guarded.active());
+        check(live.values().stream().noneMatch(java.util.function.BooleanSupplier::getAsBoolean));
+        check(!isolation.get().getAsBoolean());guarded.close();check(live.isEmpty());
+        var isolatedWhileInstalling=VerifiedGroup.activateGuarded(old,3,member,group,(m,active,isolate)->{
+            isolate.getAsBoolean();live.put(m,active);return ()->live.remove(m);
+        });
+        check(!isolatedWhileInstalling.active()&&isolatedWhileInstalling.state()==VerifiedGroup.Activation.State.ISOLATED);
+        isolatedWhileInstalling.close();check(live.isEmpty());
         System.out.println(checks+" verified group checks passed");
     }
 }

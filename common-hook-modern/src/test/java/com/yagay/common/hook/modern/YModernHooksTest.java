@@ -1,6 +1,9 @@
 package com.yagay.common.hook.modern;
 
 import io.github.libxposed.api.XposedInterface;
+import com.yagay.hook.dex.DexMatcher;
+import com.yagay.hook.dex.DexRoleResolver;
+import com.yagay.hook.VerifiedGroup;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,4 +81,54 @@ public final class YModernHooksTest {
         suppressed.unhook();
     }
 
+    public static int roleA(int value){return value;}
+    public static int roleB(int value){return value;}
+    @Test public void dexGroupRejectsIncompleteBindingsAndIsolatesTogether() throws Throwable {
+        var installed=new HashMap<Executable,XposedInterface.Hooker>();
+        AtomicInteger failures=new AtomicInteger(),isolated=new AtomicInteger(),nativeCalls=new AtomicInteger();
+        XposedInterface framework=proxy(XposedInterface.class,(self,m,a)->{
+            Executable target=(Executable)a[0];
+            return proxy(XposedInterface.HookBuilder.class,(builder,bm,ba)->{
+                if(bm.getName().equals("intercept")){
+                    installed.put(target,(XposedInterface.Hooker)ba[0]);
+                    return proxy(XposedInterface.HookHandle.class,(h,hm,ha)->{installed.remove(target);return null;});
+                }
+                return builder;
+            });
+        });
+        var hooks=new YModernHooks(framework,"group-test",1,e->failures.incrementAndGet());
+        Method a=YModernHooksTest.class.getMethod("roleA",int.class),b=YModernHooksTest.class.getMethod("roleB",int.class);
+        var features=Set.of(DexMatcher.Feature.SIGNATURE,DexMatcher.Feature.CALL_GRAPH);
+        var policy=new DexMatcher.Policy(features,55,10);
+        var result=DexRoleResolver.resolve(List.of(
+            new DexRoleResolver.Role("a",policy,List.of(new DexMatcher.Candidate(DexMatcher.descriptor(a),features))),
+            new DexRoleResolver.Role("b",policy,List.of(new DexMatcher.Candidate(DexMatcher.descriptor(b),features)))),
+            10,10,group->true);
+        var fail=new YModernHooks.RoleMutation(YModernHooks.Phase.BEFORE,0,c->{throw new IllegalStateException("bad role");});
+        var replace=new YModernHooks.RoleMutation(YModernHooks.Phase.BEFORE,0,c->c.suppress(99));
+        ClassLoader loader=YModernHooksTest.class.getClassLoader();
+        assertThrows(IllegalArgumentException.class,()->hooks.subscribeDexRoleGroup(result,loader,(id,m)->true,
+            group->true,Map.of("a",fail),isolated::incrementAndGet));
+        assertTrue(installed.isEmpty());
+        assertThrows(NoSuchMethodException.class,()->hooks.subscribeDexRoleGroup(result,loader,(id,m)->!id.equals("b"),
+            group->true,Map.of("a",fail,"b",replace),isolated::incrementAndGet));
+        assertTrue(installed.isEmpty());
+        try(var activation=hooks.subscribeDexRoleGroup(result,loader,(id,m)->id.equals("a")?m.equals(a):m.equals(b),
+            group->group.size()==2,Map.of("a",fail,"b",replace),isolated::incrementAndGet)){
+            assertEquals(2,installed.size());assertTrue(activation.active());
+            java.util.function.Function<Executable,XposedInterface.Chain> chain=target->proxy(XposedInterface.Chain.class,(self,m,args)->switch(m.getName()){
+                case "getExecutable"->target;
+                case "getThisObject"->null;
+                case "getArgs"->Collections.singletonList(1);
+                case "proceed"->{nativeCalls.incrementAndGet();yield 1;}
+                default->throw new AssertionError(m);
+            });
+            assertEquals(99,installed.get(b).intercept(chain.apply(b)));
+            assertEquals(1,installed.get(a).intercept(chain.apply(a)));
+            assertEquals(VerifiedGroup.Activation.State.ISOLATED,activation.state());
+            assertEquals(1,installed.get(b).intercept(chain.apply(b)));
+            assertEquals(2,nativeCalls.get());assertEquals(1,failures.get());assertEquals(1,isolated.get());
+        }
+        assertTrue(installed.isEmpty());
+    }
 }

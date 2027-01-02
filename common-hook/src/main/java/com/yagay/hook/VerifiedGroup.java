@@ -44,10 +44,20 @@ public final class VerifiedGroup {
          * Failed installs must not leave an unowned active callback. */
         SharedHookDispatch.Handle install(T target,BooleanSupplier active);
     }
+    @FunctionalInterface public interface GuardedInstaller<T> {
+        SharedHookDispatch.Handle install(T target,BooleanSupplier active,BooleanSupplier isolate);
+    }
     /** Validate the entire contract before installing any member, then publish
      * activation only after all leases are acquired. No replacement on partial failure. */
     public static <T> Activation activate(List<T> members,int max,Predicate<T> memberValid,
             Predicate<List<T>> groupValid,GroupInstaller<T> installer){
+        Objects.requireNonNull(installer);
+        return activateGuarded(members,max,memberValid,groupValid,(target,active,isolate)->installer.install(target,active));
+    }
+    /** A member failure can gate the entire group from any callback thread.
+     * Actual physical detach remains with the owner. No isolated group reactivates. */
+    public static <T> Activation activateGuarded(List<T> members,int max,Predicate<T> memberValid,
+            Predicate<List<T>> groupValid,GuardedInstaller<T> installer){
         if(members==null||max<1||max>256||members.isEmpty()||members.size()>max)
             throw new IllegalArgumentException("unverified group");
         List<T> snapshot=new ArrayList<>(members);
@@ -56,30 +66,36 @@ public final class VerifiedGroup {
         Activation result=new Activation();
         try {
             for(T member:snapshot)
-                result.handles.add(Objects.requireNonNull(installer.install(member,result::active)));
-            result.state=Activation.State.ACTIVE;
+                result.handles.add(Objects.requireNonNull(installer.install(member,result::active,result::isolate)));
+            result.markActive();
         }catch(RuntimeException|LinkageError error){
             result.failureCode=error.getClass().getSimpleName();
-            result.state=Activation.State.INSTALL_FAILED;
+            result.setState(Activation.State.INSTALL_FAILED);
             try{result.close();}
             catch(RuntimeException|LinkageError ignored){return result;}
-            result.state=Activation.State.INSTALL_FAILED;
+            result.setState(Activation.State.INSTALL_FAILED);
         }
         return result;
     }
     public static final class Activation implements AutoCloseable {
-        public enum State{STAGING,ACTIVE,INSTALL_FAILED,RELEASE_UNCERTAIN,RELEASED}
+        public enum State{STAGING,ACTIVE,INSTALL_FAILED,RELEASE_UNCERTAIN,RELEASED,ISOLATED}
         private final Thread owner=Thread.currentThread();
         private final List<SharedHookDispatch.Handle> handles=new ArrayList<>();
         private volatile State state=State.STAGING;
         private volatile String failureCode="";
         private Activation(){}
+        private synchronized void markActive(){if(state==State.STAGING)state=State.ACTIVE;}
+        private synchronized void setState(State next){state=next;}
+        private synchronized boolean isolate(){
+            if(state!=State.ACTIVE&&state!=State.STAGING)return false;
+            failureCode="member_isolated";state=State.ISOLATED;return true;
+        }
         public boolean active(){return state==State.ACTIVE;}
         public State state(){return state;}
         public String failureCode(){return failureCode;}
         @Override public void close(){
             if(Thread.currentThread()!=owner)throw new IllegalStateException("group owner thread");
-            state=State.RELEASE_UNCERTAIN; // Gate before detaching any member.
+            setState(State.RELEASE_UNCERTAIN); // Gate before detaching any member.
             IllegalStateException failure=null;
             for(int i=handles.size()-1;i>=0;i--){
                 try{handles.get(i).unhook();handles.remove(i);}
@@ -90,7 +106,7 @@ public final class VerifiedGroup {
                 }
             }
             if(failure!=null)throw failure;
-            state=State.RELEASED;
+            setState(State.RELEASED);
         }
     }
 }

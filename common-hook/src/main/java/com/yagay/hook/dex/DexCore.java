@@ -103,6 +103,33 @@ public final class DexCore implements AutoCloseable {
         checkBudget();
         return Api29.copyList(out);
     }
+    public record RoleQuery(String id,Query query,DexMatcher.Policy policy){
+        public RoleQuery{
+            if(id==null||!id.matches("[A-Za-z0-9_.-]{1,64}"))throw new IllegalArgumentException("role id");
+            Objects.requireNonNull(query);Objects.requireNonNull(policy);
+        }
+    }
+    /** All roles share this multi-APK session and one time budget. No partial scan is returned. */
+    public DexRoleResolver.Result resolveRoles(List<RoleQuery> roles,int perRoleLimit,int groupMargin,int maxNodes,
+            java.util.function.Predicate<Map<String,DexMatcher.Candidate>> relationship)throws Exception{
+        if(roles==null||roles.size()<2||roles.size()>16||perRoleLimit<1||perRoleLimit>10000||
+            groupMargin<1||maxNodes<1||maxNodes>100000)throw new IllegalArgumentException("role limits");
+        Objects.requireNonNull(relationship);
+        Set<String> roleIds=new HashSet<>();
+        for(RoleQuery role:roles)if(!roleIds.add(role.id()))throw new IllegalArgumentException("duplicate role");
+        List<DexRoleResolver.Role> candidates=new ArrayList<>();
+        for(RoleQuery role:roles){
+            candidates.add(new DexRoleResolver.Role(role.id(),role.policy(),scan(role.query(),perRoleLimit)));
+        }
+        // Check before each complete relationship evaluation, as well as before returning.
+        DexRoleResolver.Result result=DexRoleResolver.resolve(candidates,groupMargin,maxNodes,group->{
+            if(Thread.currentThread().isInterrupted())throw new java.util.concurrent.CancellationException("role scan interrupted");
+            if(budgetNanos>0&&clock.getAsLong()-startedNanos>=budgetNanos)throw new BudgetExceeded();
+            return relationship.test(group);
+        });
+        checkBudget();
+        return result;
+    }
     @Override public void close() throws Exception {
         closed = true;
         Exception first = null;

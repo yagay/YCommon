@@ -14,7 +14,7 @@ if command -v cygpath >/dev/null 2>&1; then OUT=$(cygpath -m "$OUT"); CP_SEP=';'
 trap 'rm -rf "$OUT"' EXIT HUP INT TERM
 CP="$OUT/core$CP_SEP$OUT"
 find common-hook/src/main/java common-core/src/main/java/com/yagay/hook -name '*.java' -print > "$OUT/sources"
-javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java tests/CommonFeatureDiagnosticsTest.java tests/CommonSelectionPlanTest.java
+javac --release 17 -d "$OUT" @"$OUT/sources" tests/CommonHookSafetyTest.java tests/ApkInventoryTest.java tests/HookRepairEngineTest.java tests/VerifiedResolutionTest.java tests/VerifiedGroupTest.java tests/SharedHookDispatchTest.java tests/RuntimeOwnershipTest.java tests/KeyedLeasePoolTest.java tests/NativeInvocationBoundaryTest.java tests/VerifiedRepairTargetTest.java tests/CommonFeatureDiagnosticsTest.java tests/CommonSelectionPlanTest.java tests/CommonTreeCleanupTest.java
 java -cp "$OUT" com.yagay.ydouyin.CommonHookSafetyTest
 java -cp "$OUT" com.yagay.hook.HookRepairEngineTest
 java -cp "$OUT" com.yagay.hook.VerifiedResolutionTest
@@ -28,11 +28,13 @@ java -cp "$OUT" com.yagay.hook.VerifiedRepairTargetTest
 java -cp "$OUT" com.yagay.hook.CommonFeatureDiagnosticsTest
 
 java -cp "$OUT" com.yagay.hook.CommonSelectionPlanTest
+java -cp "$OUT" com.yagay.hook.CommonTreeCleanupTest
 
 # Optional source pack is tested separately, never included in base AAR source sets.
-javac --release 17 -cp "$OUT" -d "$OUT" common-media/src/main/java/com/yagay/hook/PlaybackSample.java tests/OptionalPlaybackSampleTest.java common-media/src/main/java/com/yagay/hook/media/MediaSessionCoordinator.java tests/MediaSessionCoordinatorTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" common-media/src/main/java/com/yagay/hook/PlaybackSample.java tests/OptionalPlaybackSampleTest.java common-media/src/main/java/com/yagay/hook/media/MediaSessionCoordinator.java common-media/src/main/java/com/yagay/hook/media/PlaybackProtection.java tests/MediaSessionCoordinatorTest.java tests/PlaybackProtectionTest.java
 java -cp "$OUT" com.yagay.hook.OptionalPlaybackSampleTest
 java -cp "$OUT" com.yagay.hook.media.MediaSessionCoordinatorTest
+java -cp "$OUT" com.yagay.hook.media.PlaybackProtectionTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/CommonOperationalTest.java
 java -cp "$OUT" com.yagay.hook.CommonOperationalTest
@@ -52,8 +54,9 @@ python3 tests/check-dashboard-contract.py
 
 python3 tests/check-icons.py
 
-javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java tests/HookMutationTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java tests/HookMutationTest.java tests/DexRoleResolverTest.java
 java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest
+java -cp "$OUT" com.yagay.hook.dex.DexRoleResolverTest
 java -cp "$OUT" com.yagay.hook.HookMutationTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YLogEngineTest.java
@@ -93,8 +96,9 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YLocalePolicyTest.java
 java -ea -cp "$OUT/core" YLocalePolicyTest
 python3 tests/check-locales.py
 python3 tests/check-locales.py --res common-ui/src/main/res --filename ycommon_hosted_strings.xml
-javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YFoundationTest.java tests/YConfigMigrationTest.java
 java -ea -cp "$OUT/core" YFoundationTest
+java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YConfigMigrationTest
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YHookCoordinatorTest.java
 java -ea -cp "$OUT" YHookCoordinatorTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YIntegrationTest.java

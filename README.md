@@ -1,10 +1,18 @@
-# YCommon 1.0.0-rc.43
+# YCommon 1.0.0-rc.44
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## rc.44 多角色发现、树清理、播放保护及配置导入候选
+
+- DexCore 共享 APK 扫描会话，DexRoleResolver 有界联合评分、关联验证及整组反射验证；不可在多解、超限或未加载时猜测安装；API 102 直接接收角色动作表，一成员熔断整组停用。
+- CommonTreeCleanup 对不可变宿主模型计算整棵树清理计划，保留未知和保护分支，验证清空容器及重建类型。
+- PlaybackProtection 与 MediaSessionCoordinator 联动：只拦截持有有效前置过渡令牌的已验证生命周期暂停；支持跨线程票据、用户/焦点/会话代更新和热停用。
+- YConfigStore 提供显式键映射、类型预检、脱敏预览和 CAS 一次性旧配置导入；不读取或删除业务数据。
+- 接入示例与安全边界见 [安全接入指南](docs/SAFE-HOOK-INTEGRATION.md)。
 
 ## rc.43 扫描预算与配置投递候选
 

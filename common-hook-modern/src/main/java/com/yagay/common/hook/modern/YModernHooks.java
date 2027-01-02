@@ -7,6 +7,8 @@ import com.yagay.hook.HookMutation;
 import com.yagay.hook.VerifiedGroup;
 import com.yagay.hook.SharedHookDispatch;
 import com.yagay.hook.dex.YDexEngine;
+import com.yagay.hook.dex.DexRoleResolver;
+import java.lang.reflect.Method;
 import io.github.libxposed.api.XposedInterface;
 import java.lang.reflect.Executable;
 import java.util.*;
@@ -83,12 +85,36 @@ public final class YModernHooks {
     public VerifiedGroup.Activation subscribeMutationGroup(List<MutationMember> members,
             java.util.function.Predicate<List<Executable>> contract,Runnable isolated){
         Objects.requireNonNull(contract);Objects.requireNonNull(isolated);
-        return VerifiedGroup.activate(members,256,member->true,group->{
+        return VerifiedGroup.activateGuarded(members,256,member->true,group->{
             List<Executable> targets=new ArrayList<>();
             for(MutationMember member:group)targets.add(member.target());
             return new HashSet<>(targets).size()==targets.size()&&contract.test(Collections.unmodifiableList(targets));
-        },(member,active)->subscribeMutation(member.target(),member.phase(),member.priority(),
-                draft->{if(active.getAsBoolean())member.action().apply(draft);},isolated));
+        },(member,active,isolate)->subscribeMutation(member.target(),member.phase(),member.priority(),
+                draft->{if(active.getAsBoolean())member.action().apply(draft);},
+                ()->{if(isolate.getAsBoolean())isolated.run();}));
+    }
+    public record RoleMutation(Phase phase,int priority,MutationAction action){
+        public RoleMutation{Objects.requireNonNull(phase);Objects.requireNonNull(action);}
+    }
+    /** Complete structural discovery -> exact runtime methods -> one gated physical
+     * registration contract. Missing roles, invalid classes and unmatched bindings
+     * are rejected before touching the framework. */
+    public VerifiedGroup.Activation subscribeDexRoleGroup(DexRoleResolver.Result result,ClassLoader loader,
+            java.util.function.BiPredicate<String,Method> memberValid,
+            java.util.function.Predicate<Map<String,Method>> groupValid,
+            Map<String,RoleMutation> bindings,Runnable isolated)throws ReflectiveOperationException{
+        Objects.requireNonNull(result);Objects.requireNonNull(isolated);
+        Map<String,RoleMutation> snapshot=new LinkedHashMap<>(bindings);
+        if(!snapshot.keySet().equals(result.members().keySet())||snapshot.values().contains(null))
+            throw new IllegalArgumentException("incomplete role bindings");
+        Map<String,Method> methods=DexRoleResolver.materializeRoles(result,loader,memberValid,groupValid);
+        List<MutationMember> members=new ArrayList<>();
+        for(var entry:methods.entrySet()){
+            RoleMutation binding=snapshot.get(entry.getKey());
+            members.add(new MutationMember(entry.getValue(),binding.phase(),binding.priority(),binding.action()));
+        }
+        return subscribeMutationGroup(members,targets->targets.size()==methods.size()&&
+            new HashSet<>(targets).equals(new HashSet<>(methods.values())),isolated);
     }
     /** Owner-thread scope for logical subscriptions. Failed physical detach is retained for
      * explicit retry, and close throws so a reloadable module can refuse reinitialization. */

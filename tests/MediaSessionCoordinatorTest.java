@@ -34,6 +34,16 @@ public final class MediaSessionCoordinatorTest {
         check(c.focus(b,MediaSessionCoordinator.Focus.TRANSIENT_LOSS));
         check(c.focus(b,MediaSessionCoordinator.Focus.GAIN));
         check(p.resumes==3);
+        c.environment(false,false);
+        c.observe(b,5,100,true);
+        var transition=c.protection().beginBackground(b);
+        var ticket=c.protection().captureLifecycle(transition);
+        c.environment(true,false);
+        check(c.protection().decision(b,PlaybackProtection.Cause.LIFECYCLE,ticket)==PlaybackProtection.Decision.BLOCK_LIFECYCLE);
+        c.pause();
+        check(c.protection().decision(b,PlaybackProtection.Cause.LIFECYCLE,ticket)==PlaybackProtection.Decision.ALLOW);
+        c.clear();c.protection().observe(b,true);
+        check(c.protection().beginBackground(b)==null);
         System.out.println("MediaSessionCoordinatorTest passed");
     }
 }
