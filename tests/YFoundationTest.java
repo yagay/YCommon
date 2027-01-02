@@ -25,6 +25,15 @@ public class YFoundationTest {
             check(store.snapshot().revision()==3&&store.snapshot().values().integer("count",0)==2);
             check(store.reset(3,List.of("count"))==YConfigStore.Result.COMMITTED);
             var delivery=new YConfigDelivery();check(delivery.persisted(3));check(!delivery.applied(3));
+            var retryDelivery=new YConfigDelivery();check(retryDelivery.persisted(5));
+            var attempt1=retryDelivery.beginAttempt(5);
+            check(attempt1!=null&&retryDelivery.delivered(attempt1));
+            check(retryDelivery.failed(attempt1,"TIMEOUT"));
+            var attempt2=retryDelivery.beginAttempt(5);check(attempt2!=null&&!attempt1.equals(attempt2));
+            check(!retryDelivery.applied(attempt1)&&!retryDelivery.delivered(5));
+            check(retryDelivery.delivered(attempt2)&&retryDelivery.applied(attempt2));
+            check(!retryDelivery.failed(attempt1,"OLD"));
+
             check(delivery.delivered(3));check(delivery.applied(3));check(!delivery.failed(3,"late"));
             check(delivery.persisted(4));check(!delivery.delivered(3));check(delivery.failed(4,"timeout"));
             try(var bus=new YEventBus(2)){

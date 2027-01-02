@@ -1,5 +1,11 @@
 # 1.0.0-rc.40
 
+## 1.0.0-rc.43 (candidate)
+- DexCore/YDexEngine 增加可配置共享扫描预算，拒绝 JNI 超时后返回的候选；超时为 DEFERRED，不影响通用接口及成功角色。
+- YConfigDelivery 支持同 revision 失败后的显式重试；使用精确尝试身份隔离旧确认，保留旧 revision-only API。
+- 仅候选源码，不自动发布或迁移业务项目。完整 CI 和真机验证仍为门禁。
+
+
 ## 1.0.0-rc.42 (candidate)
 - 新增按全组验证、暂存、统一激活及逆序释放的 Hook 合同组；复用 API 102 物理注册器。
 - CommonSelectionPlan 增加有界白名单、黑名单及未知/保护项保留；排序只读取一次身份。

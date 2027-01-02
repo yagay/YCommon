@@ -64,6 +64,7 @@ public final class YDexEngine<C> implements AutoCloseable {
     private final List<Slot> retired=new ArrayList<>();
     private final SharedHookDispatch<Method,Slot,C> dispatch;
     private volatile boolean closed;
+    private volatile long scanBudgetMillis;
     private volatile java.util.function.Consumer<Runnable> repairScheduler;
     private record RepairKey(String id,String revision){}
     private final Set<RepairKey> repairAttempts=java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -112,6 +113,12 @@ public final class YDexEngine<C> implements AutoCloseable {
             return null;
         });
     }
+    /** Optional worker scan budget per reload/repair; zero retains the old policy.
+     * Changes apply to the next scan. JNI calls may complete after the budget. */
+    public void configureScanBudget(long maxMillis){
+        if(maxMillis<0||maxMillis>300000)throw new IllegalArgumentException("DEX scan budget");
+        scanBudgetMillis=maxMillis;
+    }
     /** Opt-in bounded repair; scheduler must enqueue on an owner worker, never invoke inline. */
     public void configureRepair(java.util.function.Consumer<Runnable> scheduler){repairScheduler=scheduler;}
     private void requestRepair(Slot failed){
@@ -121,7 +128,7 @@ public final class YDexEngine<C> implements AutoCloseable {
             if(!changing.compareAndSet(false,true))return;
             try{
                 if(closed||slots.get(failed.rule.id())!=failed||!failed.phase.equals("ISOLATED"))return;
-                try(DexCore scan=new DexCore(backend,project.apk())){
+                try(DexCore scan=new DexCore(backend,project.apk(),scanBudgetMillis)){
                     Slot staged=new Slot(failed.rule);
                     if(!prepare(staged,scan,true))return;
                     if(!release(failed)){if(!release(staged))retired.add(staged);return;}
@@ -154,7 +161,7 @@ public final class YDexEngine<C> implements AutoCloseable {
                     if(release(entry.getValue()))slots.remove(entry.getKey(),entry.getValue());
                 }
             }
-            try(DexCore scan=new DexCore(backend,project.apk())){
+            try(DexCore scan=new DexCore(backend,project.apk(),scanBudgetMillis)){
                 for(Rule<C> rule:next.values()){
                     if(!rule.enabled())continue;
                     Slot old=slots.get(rule.id());
@@ -212,6 +219,10 @@ public final class YDexEngine<C> implements AutoCloseable {
             slot.handle=dispatch.subscribe(method,rule.priority(),slot);
             slot.phase="REGISTERED";
             return true;
+        }catch(DexCore.BudgetExceeded budget){
+            slot.phase="DEFERRED";
+            event(rule.id(),CommonFeatureDiagnostics.Stage.DEFERRED,"scan budget exhausted",1);
+            return false;
         }catch(ResolutionPending pending){
             slot.phase=pending.stage.name();
             event(rule.id(),pending.stage,"candidate not safe to publish",1);

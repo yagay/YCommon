@@ -64,6 +64,24 @@ public final class YDexEngineTest {
             boolean overflow=false;try{scan.scan(query,1);}catch(IllegalStateException expected){overflow=true;}
             check(overflow);
         }
+        // JNI calls may finish after the deadline; their late output cannot
+        // authorize a hook. Sessions still close normally.
+        var clock=new java.util.concurrent.atomic.AtomicLong();
+        var budgeted=new Fake(){
+            @Override public DexCore.Session open(String path){
+                opens++;
+                return new DexCore.Session(){
+                    public Iterable<?> find(Object query){clock.set(2_000_000L);return List.of(desc);}
+                    public String descriptor(Object data){return (String)data;}
+                    public void close(){closes++;}
+                };
+            }
+        };
+        try(var scan=new DexCore(budgeted,apk,1,clock::get)){
+            try{scan.scan(new DexCore.Query("query",d->STRUCTURE),10);throw new AssertionError("late scan result accepted");}
+            catch(DexCore.BudgetExceeded expected){}
+        }
+        check(budgeted.opens==budgeted.closes);
         var fallbackCalls=new AtomicInteger();
         DexCore.Backend interrupted=new DexCore.Backend(){
             public String identity(){return "interrupted";}

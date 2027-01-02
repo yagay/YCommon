@@ -35,21 +35,41 @@ public final class DexCore implements AutoCloseable {
     private final List<String> paths;
     private final Map<String,Session> sessions = new LinkedHashMap<>();
     private boolean closed;
+    private final java.util.function.LongSupplier clock;
+    private final long startedNanos,budgetNanos;
+    public static final class BudgetExceeded extends RuntimeException {
+        private BudgetExceeded(){super("DEX scan budget exceeded");}
+    }
     private final Map<Session,IdentityHashMap<Object,List<String>>> probeCache=new IdentityHashMap<>();
-    public DexCore(Backend backend, ApkInventory.Snapshot apk) {
-        this.backend = Objects.requireNonNull(backend);
-        paths = apk.dex().stream().map(ApkInventory.Dex::path).distinct().collect(java.util.stream.Collectors.toList());
+    public DexCore(Backend backend, ApkInventory.Snapshot apk) {this(backend,apk,0);}
+    /** A worker-owned wall-clock budget; zero retains the existing unlimited policy.
+     * JNI is not forcibly interrupted, but late results never reach materialization. */
+    public DexCore(Backend backend,ApkInventory.Snapshot apk,long maxMillis){this(backend,apk,maxMillis,System::nanoTime);}
+    DexCore(Backend backend,ApkInventory.Snapshot apk,long maxMillis,java.util.function.LongSupplier clock){
+        this.backend=Objects.requireNonNull(backend);
+        if(maxMillis<0||maxMillis>300000)throw new IllegalArgumentException("DEX scan budget");
+        this.clock=Objects.requireNonNull(clock);this.startedNanos=clock.getAsLong();this.budgetNanos=maxMillis*1_000_000L;
+        paths=apk.dex().stream().map(ApkInventory.Dex::path).distinct().collect(java.util.stream.Collectors.toList());
+    }
+    private void checkBudget()throws InterruptedException{
+        if(Thread.currentThread().isInterrupted())throw new InterruptedException("scan interrupted");
+        if(budgetNanos>0&&clock.getAsLong()-startedNanos>=budgetNanos)throw new BudgetExceeded();
+    }
+    private Iterable<?> find(Session session,Object query)throws Exception{
+        checkBudget();Iterable<?> data=session.find(query);checkBudget();return data;
     }
     public List<DexMatcher.Candidate> scan(Query query, int limit) throws Exception {
         if (closed) throw new IllegalStateException("closed");
         if (limit < 1 || limit > 10000) throw new IllegalArgumentException("limit");
+        checkBudget();
         List<DexMatcher.Candidate> out = new ArrayList<>();
         for (String path : paths) {
-            if(Thread.currentThread().isInterrupted())throw new InterruptedException("scan interrupted");
+            checkBudget();
             Session session = sessions.get(path);
             if (session == null) {
                 session = Objects.requireNonNull(backend.open(path));
                 sessions.put(path,session);
+                checkBudget();
             }
             Map<DexMatcher.Feature,Set<String>> evidenceByProbe=new EnumMap<>(DexMatcher.Feature.class);
             for(var probe:query.probes().entrySet()){
@@ -58,8 +78,8 @@ public final class DexCore implements AutoCloseable {
                 if(hits==null){
                     Set<String> fresh=new LinkedHashSet<>();
                     int seen=0;
-                    for(Object data:session.find(probe.getValue())){
-                        if(Thread.currentThread().isInterrupted())throw new InterruptedException("probe interrupted");
+                    for(Object data:find(session,probe.getValue())){
+                        checkBudget();
                         if(++seen>limit)throw new IllegalStateException("probe overflow");
                         if(!fresh.add(session.descriptor(data)))throw new IllegalStateException("duplicate probe definition");
                     }
@@ -70,8 +90,8 @@ public final class DexCore implements AutoCloseable {
                 Set<String> descriptors=new HashSet<>(hits);
                 evidenceByProbe.put(probe.getKey(),descriptors);
             }
-            for (Object data : session.find(query.request())) {
-                if(Thread.currentThread().isInterrupted())throw new InterruptedException("scan interrupted");
+            for (Object data : find(session,query.request())) {
+                checkBudget();
                 if (out.size() >= limit) throw new IllegalStateException("candidate overflow");
                 String descriptor=session.descriptor(data);
                 Set<DexMatcher.Feature> evidence=EnumSet.noneOf(DexMatcher.Feature.class);
@@ -80,6 +100,7 @@ public final class DexCore implements AutoCloseable {
                 out.add(new DexMatcher.Candidate(descriptor,evidence));
             }
         }
+        checkBudget();
         return Api29.copyList(out);
     }
     @Override public void close() throws Exception {

@@ -1,4 +1,4 @@
-# rc.41 / rc.42 安全接入（候选）
+# rc.41–rc.43 安全接入（候选）
 
 适用于独立 App 和 LSPosed API 102 模块。先固定 SDK 版本和 commit，保留
 `common-build/abi-v1-rc40` 基线。不要在同一进程并行使用旧版物理 Hook 注册器。
@@ -39,6 +39,15 @@
 重新绑定或关闭开关后旧代作废。使用 `evidenceSnapshot` 和已有 diagnostics 输出。
 阶段计数是增量，不能将引擎累计计数反复写入；注册、调用、实际效果、验证独立。
 
+## 扫描预算及配置投递（rc.43）
+
+- `YDexEngine.configureScanBudget(maxMillis)` 为下一次 reload/repair 的共享扫描会话设定预算。
+  超时结果不会注册；记录 DEFERRED，消费方可在合适的 worker 时机重试。
+  零表示保留原行为；不可把 JNI 的墙钟预算误解为可中止 JNI。
+- 跨进程配置运输由宿主认证；`YConfigDelivery.beginAttempt(revision)` 返回本地尝试身份。
+  针对同一个 revision，只有前一尝试明确失败后才可重试。异步 delivered/applied/failed 必须携带
+  原尝试对象，旧尝试及仅 revision 的回调不能确认新尝试。调用方控制重试节奏和次数。
+
 ## 文件与媒体
 
 单根 `YLocalFileSystem` 的裸 / 开头路径始终虚拟化。真实文件须传 `File.toURI().toString()`；
@@ -53,4 +62,4 @@ MediaSessionCoordinator 使用实际播放观测；异步焦点回调应调用 `
 
 Android 29/35 构建、模拟器、Maven/AAR/ABI 和 arm64 LSPosed 真机验证需要完成后才可提升为稳定 SDK。
 UI 清理的宿主模型/容器规则、异步暂停业务归因、全量配置迁移依然由消费方实现；
-未来继续完善多成员合同调度及通用 UI 清理组合，不能声称已经完成所有 rc.42–rc.49 规划。
+进一步完善自动多角色 DEX 发现、通用 UI 清理组合和完整真机接入，不能声称已经完成所有 rc.44–rc.49 规划。
