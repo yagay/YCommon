@@ -28,8 +28,12 @@ public final class MediaSessionCoordinator {
         state=new State(token,state.mediaId(),pos,d,playing,state.background(),state.locked());protection.observe(token,playing);session.publish(state);return true;
     }
     public void environment(boolean background,boolean locked){
+        boolean wasBackground=this.background;
         this.background=background;this.locked=locked;
-        if(state==null)return;if(background)protection.background(state.generation());else protection.foreground(state.generation());state=new State(state.generation(),state.mediaId(),state.position(),state.duration(),state.playing(),background,locked);session.publish(state);
+        if(state==null)return;
+        if(background)protection.background(state.generation());
+        else if(wasBackground)protection.foreground(state.generation());
+        state=new State(state.generation(),state.mediaId(),state.position(),state.duration(),state.playing(),background,locked);session.publish(state);
     }
     public void focus(Focus focus){if(state!=null)focus(state.generation(),focus);}
     /** Asynchronous focus listeners should capture the selected generation. */

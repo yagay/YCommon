@@ -9,6 +9,9 @@ public final class PlaybackProtectionTest {
         var transition=p.beginBackground(1);
         check(transition!=null,"first background transition must be protected before state flips");
         var pause=p.captureLifecycle(transition);
+        p.focusGained(1); // duplicate GAIN while already focused
+        check(p.decision(1,PlaybackProtection.Cause.LIFECYCLE,pause)==PlaybackProtection.Decision.BLOCK_LIFECYCLE,
+            "duplicate GAIN cannot revoke pre-background protection");
         check(p.decision(1,PlaybackProtection.Cause.UNKNOWN,null)==PlaybackProtection.Decision.ALLOW,"unknown pause must not be blocked");
         check(p.decision(1,PlaybackProtection.Cause.LIFECYCLE,pause)==PlaybackProtection.Decision.BLOCK_LIFECYCLE,"pre-background lifecycle pause not intercepted");
         p.background(transition);

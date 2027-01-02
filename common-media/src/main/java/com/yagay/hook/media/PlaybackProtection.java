@@ -82,7 +82,7 @@ public final class PlaybackProtection {
         if(current(token)){focusBlocked=true;active=null;}
     }
     public synchronized void focusGained(long token){
-        if(current(token)){focusBlocked=false;active=null;}
+        if(current(token)&&focusBlocked){focusBlocked=false;active=null;}
     }
     public synchronized Decision decision(long token,Cause cause,PauseTicket ticket){
         return decisionReport(token,cause,ticket).decision();

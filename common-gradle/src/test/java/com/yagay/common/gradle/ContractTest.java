@@ -14,11 +14,11 @@ public final class ContractTest {
         try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook-modern\"\n[sdk]\nversion=\"1.0.0-rc.1\"\n[modules]\nhook=false","1.0.0-rc.1");throw new AssertionError();}catch(IllegalArgumentException expected){}
         var full=ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"","1.0.0-rc.4");
         assert full.modules().size()==14&&full.modules().containsAll(java.util.Set.of("core","ui","hook","hook-modern","dexkit","media","services","web","androidx","compose","files","sync","security","package"));
-        var filesProfile=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"files\"\n[sdk]\nversion=\"1.0.0-rc.44\"","1.0.0-rc.44");
+        var filesProfile=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"files\"\n[sdk]\nversion=\"1.0.0-rc.45\"","1.0.0-rc.45");
         assert filesProfile.modules().containsAll(java.util.Set.of("core","services","files"));
-        var extended=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"extended\"\n[sdk]\nversion=\"1.0.0-rc.44\"","1.0.0-rc.44");
+        var extended=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"extended\"\n[sdk]\nversion=\"1.0.0-rc.45\"","1.0.0-rc.45");
         assert extended.modules().containsAll(java.util.Set.of("files","sync","security","package"));
-        try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.44\"\n[modules]\nfiles=true","1.0.0-rc.44");}catch(IllegalArgumentException expected){}
+        try{ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.45\"\n[modules]\nfiles=true","1.0.0-rc.45");}catch(IllegalArgumentException expected){}
         try{ProjectSpec.parse("[project]\nid=\"hosted\"\nprofile=\"hosted-full\"\n[sdk]\nversion=\"1.0.0-rc.4\"\n[modules]\nmedia=false","1.0.0-rc.4");throw new AssertionError();}catch(IllegalArgumentException expected){}
         var launcher=ProjectSpec.parse("[project]\nid=\"demo\"\nprofile=\"hook\"\n[sdk]\nversion=\"1.0.0-rc.19\"\n[plugin]\ngenerateManifest=true\nentry=\"org.demo.MainActivity\"\nlauncherIcons=true\n","1.0.0-rc.19");
         assert launcher.launcherIcons();

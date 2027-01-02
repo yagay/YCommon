@@ -54,9 +54,10 @@ python3 tests/check-dashboard-contract.py
 
 python3 tests/check-icons.py
 
-javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java tests/HookMutationTest.java tests/DexRoleResolverTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java tests/HookMutationTest.java tests/DexRoleResolverTest.java tests/DexRoleDiscoveryTest.java
 java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest
 java -cp "$OUT" com.yagay.hook.dex.DexRoleResolverTest
+java -cp "$OUT" com.yagay.hook.dex.DexRoleDiscoveryTest
 java -cp "$OUT" com.yagay.hook.HookMutationTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YLogEngineTest.java

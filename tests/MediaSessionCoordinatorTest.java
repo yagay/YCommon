@@ -38,6 +38,8 @@ public final class MediaSessionCoordinatorTest {
         c.observe(b,5,100,true);
         var transition=c.protection().beginBackground(b);
         var ticket=c.protection().captureLifecycle(transition);
+        c.environment(false,false); // repeated snapshot, not a transition
+        check(c.protection().decision(b,PlaybackProtection.Cause.LIFECYCLE,ticket)==PlaybackProtection.Decision.BLOCK_LIFECYCLE);
         c.environment(true,false);
         check(c.protection().decision(b,PlaybackProtection.Cause.LIFECYCLE,ticket)==PlaybackProtection.Decision.BLOCK_LIFECYCLE);
         c.pause();

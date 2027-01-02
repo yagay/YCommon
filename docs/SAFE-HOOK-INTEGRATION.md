@@ -1,4 +1,4 @@
-# rc.41–rc.44 安全接入（候选）
+# rc.41–rc.45 安全接入（候选）
 
 适用于独立 App 和 LSPosed API 102 模块。先固定 SDK 版本和 commit，保留
 `common-build/abi-v1-rc40` 基线。不要在同一进程并行使用旧版物理 Hook 注册器。
@@ -70,7 +70,20 @@ ClassNotFoundException 应记录 DEFERRED、由 worker 在目标 ClassLoader rea
 不要取其他角色或较低分合同替换。可直接调用 `YModernHooks.subscribeDexRoleGroup`，传入发现结果、角色运行时验证器、整组验证器及完全匹配的角色动作表；
 它复用 `subscribeMutationGroup`，完整安装后激活。任一成员达到异常隔离阈值即整组关闭逻辑 gate，
 由拥有者线程逆序释放；在途原调用不强行中止。不另注册物理引擎，不缓存未经完整验证的组。
-组缓存与规则生成依然由消费方负责；单角色继续使用 YDexEngine。
+规则生成由消费方负责；单角色继续使用 YDexEngine。
+
+## 多角色指纹缓存（rc.45）
+
+`DexRoleDiscovery` 是可选的 owner worker 门面：传入 ProjectAdapter、Backend、已有
+DexCache 及 Contract（角色列表、revision、组合/匹配限额）。discover 返回 SCAN/CACHE、
+完整发现结果及运行时验证方法。只有结构匹配并且整组反射验证通过后才写入原子缓存。
+独立 scope 命名空间、APK/后端/合同 revision/角色 ID/策略/预算参数参与指纹；
+不以官方版本作功能开关。搜索或关联/验证器语义变化必须由消费方提高 revision。
+命中时重查角色政策、结构关系和实际方法合同；ClassNotFoundException 仍应 DEFERRED，
+不使用其他组替代。失效合同重新扫描；强制扫描失败不继承旧缓存。
+使用既有 2048 字符记录上限，过大的组正常扫描但不缓存。缓存为 app 私有优化而非认证证据，
+必须由消费方确保规则和缓存目录可信。APK 内容指纹不变不能证明未知官方行为已经生效。
+最终安装可把 result 交给 subscribeDexRoleGroup 再次运行时验证，只有完整组生效后记录注册证据。
 
 ## 整树模型清理（rc.44）
 
@@ -94,6 +107,8 @@ PlaybackStateCore：在已确认新播放会话时 select(严格递增的 genera
 Unknown、用户、媒体按钮、音频焦点、安全/错误/结束/释放/切集都允许原行为。不要把未知调用栈标记为生命周期，
 也不要拦截系统应执行的停止。禁止凭固定时间窗、当前 Activity 或后台布尔值猜测 cause。
 环境确认后调用 background，回前台调用 foreground；主动暂停/焦点丢失立即撤销令牌。
+rc.45 的重复 GAIN 和未变化的前台快照不再撤销当前令牌。若过渡未进入后台就被明确取消，
+消费方必须调用 protection.foreground(generation)；不要依赖重复前台快照推断取消。
 过期、后续会话、旧票据均不能授权抑制。setEnabled(false) 立即撤销并禁止新票据；
 重新打开不补发旧票据。默认协调器预算 2 秒（构造参数可选 1–30000ms），它不是永久后台保活。
 Report.reason 无内容枚举可直接附到诊断日志；真正阻止原调用才记录 EFFECT。播放器实例选择、异步任务归因、
@@ -112,4 +127,4 @@ Report.reason 无内容枚举可直接附到诊断日志；真正阻止原调用
 
 Android 29/35 构建、模拟器、Maven/AAR/ABI 和 arm64 LSPosed 真机验证需要完成后才可提升为稳定 SDK。
 UI 清理的宿主模型/容器规则、异步暂停业务归因、组结构证据与配置映射依然由消费方实现；
-还需要组指纹缓存、独立插件实际迁移、现有 journal schema 升级与完整真机接入验证。
+还需要独立插件实际迁移、现有 journal schema 升级与完整真机接入验证。
