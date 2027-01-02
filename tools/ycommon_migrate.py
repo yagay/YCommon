@@ -15,7 +15,7 @@ from typing import Any
 
 TARGET_COMPILE_SDK = 37
 TARGET_MIN_SDK = 29
-TARGET_VERSION = "1.0.0-rc.40"
+TARGET_VERSION = "1.0.0-rc.41"
 
 
 def read(path: Path, limit: int = 200_000) -> str:

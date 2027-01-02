@@ -43,6 +43,23 @@ public final class YFeatureRegistryTest {
             throw new AssertionError();
         } catch (IllegalArgumentException expected) {
         }
+        // Invalid diagnostic metadata must not partially commit state.
+        check(registry.get("feed.filter").state() == YFeatureRegistry.State.UNKNOWN);
+        long first = registry.beginEvidence("feed.filter");
+        check(registry.evidence("feed.filter", first, YFeatureRegistry.EvidenceStage.DEFERRED, 1, "LOADING"));
+        check(registry.evidence("feed.filter", first, YFeatureRegistry.EvidenceStage.REGISTERED, 1, "READY"));
+        check(registry.evidenceSnapshot("feed.filter").stage() == YFeatureRegistry.EvidenceStage.REGISTERED);
+        check(!registry.evidenceSnapshot("feed.filter").counts().containsKey(YFeatureRegistry.EvidenceStage.VERIFIED));
+        check(registry.evidence("feed.filter", first, YFeatureRegistry.EvidenceStage.VERIFIED, 1, "UI_REMOVED"));
+        check(registry.evidenceSnapshot("feed.filter").counts().get(YFeatureRegistry.EvidenceStage.VERIFIED) == 1L);
+        registry.setEnabled("feed.filter", false);
+        check(!registry.evidence("feed.filter", first, YFeatureRegistry.EvidenceStage.FAILED, 1, "OLD"));
+        check(!registry.update("feed.filter", YFeatureRegistry.State.INSTALLED, "OLD"));
+        registry.setEnabled("feed.filter", true);
+        long second=registry.beginEvidence("feed.filter");
+        check(second!=first);
+        check(!registry.evidence("feed.filter", first, YFeatureRegistry.EvidenceStage.VERIFIED, 1, "OLD"));
+        check(registry.evidenceSnapshot("feed.filter").counts().isEmpty());
         check(registry.remove("feed.filter"));
         check(registry.get("feed.filter") == null);
         for (int i = 0; i < 256; i++) {

@@ -79,6 +79,7 @@ public final class YDexEngine<C> implements AutoCloseable {
             if(!active||fuse.open())return;
             long count=triggers.incrementAndGet();
             if(count==1)event(rule.id(),CommonFeatureDiagnostics.Stage.TRIGGERED,"callback",1);
+            Runnable rollback=context instanceof HookMutation mutation?mutation.rollbackPoint():()->{};
             try {
                 boolean applied=rule.action().apply(context);
                 fuse.success();
@@ -87,6 +88,7 @@ public final class YDexEngine<C> implements AutoCloseable {
                     if(n==1||n%100==0)event(rule.id(),CommonFeatureDiagnostics.Stage.APPLIED,"explicit effect",n);
                 }
             }catch(Exception|LinkageError e){
+                rollback.run();
                 if(e instanceof InterruptedException)Thread.currentThread().interrupt();
                 errors.incrementAndGet();
                 event(rule.id(),CommonFeatureDiagnostics.Stage.ERROR,e.getClass().getSimpleName(),1);
@@ -185,6 +187,10 @@ public final class YDexEngine<C> implements AutoCloseable {
         return task;
     }
 
+    private static final class ResolutionPending extends RuntimeException {
+        final CommonFeatureDiagnostics.Stage stage;
+        ResolutionPending(CommonFeatureDiagnostics.Stage stage){super(stage.name());this.stage=stage;}
+    }
     private boolean prepare(Slot slot,DexCore scan,boolean force){
         Rule<C> rule=slot.rule;
         long start=System.nanoTime();
@@ -193,16 +199,25 @@ public final class YDexEngine<C> implements AutoCloseable {
             Method method=null;
             if(rule.universal()!=null){
                 try{Method candidate=rule.universal().resolve();if(candidate!=null&&rule.validator().test(candidate))method=candidate;}
-                catch(Exception|LinkageError e){event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,"universal unavailable",1);}
+                catch(ClassNotFoundException|LinkageError e){
+                    event(rule.id(),CommonFeatureDiagnostics.Stage.DEFERRED,"universal class unavailable",1);
+                    if(rule.query()==null)throw new ResolutionPending(CommonFeatureDiagnostics.Stage.DEFERRED);
+                }catch(Exception e){event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,"universal unavailable "+e.getClass().getSimpleName(),1);}
             }
             if(method==null&&rule.query()!=null)method=dynamic(rule,scan,force);
             if(method==null){slot.phase="MISSING";event(rule.id(),CommonFeatureDiagnostics.Stage.MISSING,"no validated target",1);return false;}
             slot.phase="MATCHED";
             event(rule.id(),CommonFeatureDiagnostics.Stage.MATCHED,"elapsed_us="+(System.nanoTime()-start)/1000,1);
+            event(rule.id(),CommonFeatureDiagnostics.Stage.VALIDATED,"live method contract",1);
             slot.handle=dispatch.subscribe(method,rule.priority(),slot);
             slot.phase="REGISTERED";
             return true;
+        }catch(ResolutionPending pending){
+            slot.phase=pending.stage.name();
+            event(rule.id(),pending.stage,"candidate not safe to publish",1);
+            return false;
         }catch(Exception|LinkageError e){
+            if(e instanceof InterruptedException)Thread.currentThread().interrupt();
             slot.phase="ERROR";slot.errors.incrementAndGet();event(rule.id(),CommonFeatureDiagnostics.Stage.ERROR,e.getClass().getSimpleName(),1);return false;
         }
     }
@@ -219,14 +234,23 @@ public final class YDexEngine<C> implements AutoCloseable {
                     event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,"cache hit",1);
                     return method;
                 }
-            }catch(Exception|LinkageError ignored){}
+            }catch(ClassNotFoundException|LinkageError deferred){
+                event(rule.id(),CommonFeatureDiagnostics.Stage.DEFERRED,"cached class unavailable; revalidate",1);
+            }catch(NoSuchMethodException ignored){}
+            catch(ReflectiveOperationException invalid){throw invalid;}
         }
         cache.erase(scope,rule.id());
         var match=DexMatcher.selectValidated(scan.scan(rule.query(),limit),rule.policy(),descriptor->{
             try{return rule.validator().test(DexMatcher.resolve(descriptor,project.loader()));}
-            catch(Exception|LinkageError e){return false;}
+            catch(ClassNotFoundException|LinkageError unresolved){
+                // An unresolved qualified candidate may outrank the others. Do not
+                // publish a different candidate from an incomplete live validation.
+                throw new ResolutionPending(CommonFeatureDiagnostics.Stage.DEFERRED);
+            }catch(NoSuchMethodException invalid){return false;}
+            catch(ReflectiveOperationException unexpected){throw new IllegalStateException("descriptor validation failed",unexpected);}
         });
         event(rule.id(),CommonFeatureDiagnostics.Stage.OBSERVED,match.outcome()+" candidates="+match.candidates(),1);
+        if(match.outcome().startsWith("AMBIGUOUS"))throw new ResolutionPending(CommonFeatureDiagnostics.Stage.AMBIGUOUS);
         if(match.candidate()==null)return null;
         Method method=DexMatcher.resolve(match.candidate().descriptor(),project.loader());
         if(!rule.validator().test(method))return null;
@@ -253,7 +277,11 @@ public final class YDexEngine<C> implements AutoCloseable {
     public SharedHookDispatch.Snapshot registrations(){return dispatch.snapshot();}
     @Override public void close(){
         if(!changing.compareAndSet(false,true))throw new IllegalStateException("rule transition already running");
-        try{closed=true;slots.values().removeIf(this::release);retired.removeIf(this::release);}
+        try{
+            closed=true;slots.values().removeIf(this::release);retired.removeIf(this::release);
+            if(!slots.isEmpty()||!retired.isEmpty())
+                throw new IllegalStateException("DEX engine release uncertain; retry close or restart process");
+        }
         finally{changing.set(false);}
     }
 }

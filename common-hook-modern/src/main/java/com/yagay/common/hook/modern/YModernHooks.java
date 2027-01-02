@@ -3,6 +3,7 @@ package com.yagay.common.hook.modern;
 import com.yagay.common.sdk.plugin.YProcessHookLease;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
 import com.yagay.hook.NativeInvocationBoundary;
+import com.yagay.hook.HookMutation;
 import com.yagay.hook.SharedHookDispatch;
 import com.yagay.hook.dex.YDexEngine;
 import io.github.libxposed.api.XposedInterface;
@@ -46,6 +47,32 @@ public final class YModernHooks {
             if(phase==Phase.BEFORE){callback.invoke(new Observation(chain));return chain.proceed();}
             Object result=chain.proceed();callback.invoke(new Observation(chain));return result;
         },()->{});
+    }
+    @FunctionalInterface public interface MutationAction { void apply(HookMutation mutation) throws Throwable; }
+    /** Typed before/after interception through the existing physical dispatcher.
+     * No callback can invoke the original; constructor suppression is forbidden.
+     * Return/argument edits are committed only when the callback returns normally. */
+    public SharedHookDispatch.Handle subscribeMutation(Executable target,Phase phase,int priority,MutationAction action,Runnable isolated){
+        Objects.requireNonNull(phase);Objects.requireNonNull(action);
+        return subscribe(target,priority,chain->{
+            if(phase==Phase.BEFORE){
+                try(var mutation=HookMutation.before(target,chain.getThisObject(),chain.getArgs().toArray())){
+                    action.apply(mutation);
+                    if(mutation.suppressed())return mutation.result();
+                    return mutation.argsChanged()?chain.proceed(mutation.args()):chain.proceed();
+                }
+            }
+            Object nativeResult=chain.proceed();
+            try(var mutation=HookMutation.after(target,chain.getThisObject(),chain.getArgs().toArray(),nativeResult)){
+                action.apply(mutation);return mutation.result();
+            }
+        },isolated);
+    }
+    /** Opt-in DEX adapter for validated argument/result filtering and suppression.
+     * Per-rule draft rollback is handled by YDexEngine; rules must not mutate host objects in place. */
+    public YDexEngine.Installer<HookMutation> dexMutationInstaller(Phase phase,int priority){
+        Objects.requireNonNull(phase);
+        return (method,callback)->subscribeMutation(method,phase,priority,mutation->callback.invoke(mutation),()->{});
     }
     /** Owner-thread scope for logical subscriptions. Failed physical detach is retained for
      * explicit retry, and close throws so a reloadable module can refuse reinitialization. */

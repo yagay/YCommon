@@ -30,8 +30,9 @@ java -cp "$OUT" com.yagay.hook.CommonFeatureDiagnosticsTest
 java -cp "$OUT" com.yagay.hook.CommonSelectionPlanTest
 
 # Optional source pack is tested separately, never included in base AAR source sets.
-javac --release 17 -cp "$OUT" -d "$OUT" common-media/src/main/java/com/yagay/hook/PlaybackSample.java tests/OptionalPlaybackSampleTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" common-media/src/main/java/com/yagay/hook/PlaybackSample.java tests/OptionalPlaybackSampleTest.java common-media/src/main/java/com/yagay/hook/media/MediaSessionCoordinator.java tests/MediaSessionCoordinatorTest.java
 java -cp "$OUT" com.yagay.hook.OptionalPlaybackSampleTest
+java -cp "$OUT" com.yagay.hook.media.MediaSessionCoordinatorTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/CommonOperationalTest.java
 java -cp "$OUT" com.yagay.hook.CommonOperationalTest
@@ -51,8 +52,9 @@ python3 tests/check-dashboard-contract.py
 
 python3 tests/check-icons.py
 
-javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java
+javac --release 17 -cp "$OUT" -d "$OUT" tests/YDexEngineTest.java tests/HookMutationTest.java
 java -cp "$OUT" com.yagay.hook.dex.YDexEngineTest
+java -cp "$OUT" com.yagay.hook.HookMutationTest
 
 javac --release 17 -cp "$OUT" -d "$OUT" tests/YLogEngineTest.java
 java -cp "$OUT" com.yagay.hook.log.YLogEngineTest

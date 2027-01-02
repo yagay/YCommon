@@ -44,4 +44,38 @@ public final class YModernHooksTest {
         }
         assertEquals(2,released.get());assertEquals(0,hooks.snapshot().methods());
     }
+    @Test public void typedInterceptionProtectsNativeInvocation() throws Throwable {
+        AtomicInteger calls=new AtomicInteger(),errors=new AtomicInteger();
+        XposedInterface.Hooker[] installed=new XposedInterface.Hooker[1];
+        XposedInterface.HookBuilder builder=proxy(XposedInterface.HookBuilder.class,(self,m,a)->{
+            if(m.getName().equals("intercept")){
+                installed[0]=(XposedInterface.Hooker)a[0];
+                return proxy(XposedInterface.HookHandle.class,(h,hm,ha)->null);
+            }
+            return self;
+        });
+        XposedInterface framework=proxy(XposedInterface.class,(self,m,a)->builder);
+        var hooks=new YModernHooks(framework,"typed-test",2,e->errors.incrementAndGet());
+        Method target=YModernHooksTest.class.getMethod("target",int.class);
+        XposedInterface.Chain terminal=proxy(XposedInterface.Chain.class,(self,m,args)->switch(m.getName()){
+            case "getExecutable"->target;
+            case "getThisObject"->null;
+            case "getArgs"->Collections.singletonList(1);
+            case "proceed"->{calls.incrementAndGet();yield args==null?1:((Object[])args[0])[0];}
+            default->throw new AssertionError(m);
+        });
+        var invalid=hooks.subscribeMutation(target,YModernHooks.Phase.BEFORE,0,c->{
+            c.setArg(0,5);c.suppress("bad");
+        },()->{});
+        assertEquals(1,installed[0].intercept(terminal));assertEquals(1,calls.get());assertEquals(1,errors.get());
+        invalid.unhook();
+        var before=hooks.subscribeMutation(target,YModernHooks.Phase.BEFORE,0,c->c.setArg(0,7),()->{});
+        var after=hooks.subscribeMutation(target,YModernHooks.Phase.AFTER,1,c->c.replaceResult((Integer)c.result()+1),()->{});
+        assertEquals(8,installed[0].intercept(terminal));assertEquals(2,calls.get());
+        before.unhook();after.unhook();
+        var suppressed=hooks.subscribeMutation(target,YModernHooks.Phase.BEFORE,0,c->c.suppress(12),()->{});
+        assertEquals(12,installed[0].intercept(terminal));assertEquals(2,calls.get());
+        suppressed.unhook();
+    }
+
 }

@@ -60,15 +60,21 @@ public final class YFileSystems {
     public static byte[] readAll(String uri, int maxBytes) throws IOException {
         YFilePath parsed = YFilePath.parse(uri);
         try (YFileSystem system = open(parsed.scheme() + "://" + parsed.authority())) {
-            return system.readAll(parsed.path(), maxBytes);
+            return system.readAll(filePath(uri, parsed), maxBytes);
         }
     }
 
     public static void writeAll(String uri, byte[] data) throws IOException {
         YFilePath parsed = YFilePath.parse(uri);
         try (YFileSystem system = open(parsed.scheme() + "://" + parsed.authority())) {
-            system.writeAll(parsed.path(), data);
+            system.writeAll(filePath(uri, parsed), data);
         }
+    }
+
+    // Preserve the explicit absolute file URI for confined local providers.
+    private static String filePath(String input, YFilePath parsed) {
+        return "file".equals(parsed.scheme()) && input.trim().startsWith("file://")
+            ? input.trim() : parsed.path();
     }
 
     public static long copy(YFileSystem source, String sourcePath, YFileSystem target, String targetPath,

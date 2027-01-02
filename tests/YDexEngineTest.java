@@ -104,6 +104,24 @@ public final class YDexEngineTest {
                 hooks.fire(other);check(engine.snapshot().get("u").triggers()==1&&engine.snapshot().get("u").effects()==0);
             }
             check(hooks.callbacks.isEmpty()&&backend.opens==backend.closes);
+            // An unresolved structurally-qualified candidate may be the true winner.
+            // Never install the other candidate merely because its class is loaded.
+            var lateBackend=new Fake();lateBackend.results=List.of(desc,"Ltest/NotLoadedYet;->target()V");
+            var lateHooks=new Hooks();
+            try(var engine=new YDexEngine<String>(scope,lateBackend,cache,lateHooks,(a,b,c,d)->{},100,2)){
+                var late=rule("late","1",true,c->true);
+                check(engine.reload(List.of(late),true).get("late").phase().equals("DEFERRED"));
+                check(lateHooks.installs==0);
+                lateBackend.results=List.of(desc);
+                check(engine.reload(List.of(late),false).get("late").phase().equals("REGISTERED"));
+                check(lateHooks.installs==1);
+                lateHooks.failRelease=true;
+                try {engine.close();throw new AssertionError("uncertain close reported success");}
+                catch(IllegalStateException expected){}
+                check(engine.snapshot().get("late").phase().equals("RELEASE_FAILED"));
+                lateHooks.failRelease=false;
+            }
+            check(lateHooks.callbacks.isEmpty());
             // Changing APK fingerprint invalidates a persisted hit.
             var changed=new YDexEngine.ProjectAdapter("proj","proc",YDexEngineTest.class.getClassLoader(),new ApkInventory.Snapshot(apk.paths(),apk.dex(),"apk-two"));
             int scans=backend.scans;

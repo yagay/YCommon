@@ -15,16 +15,17 @@ dependencyResolutionManagement {
 rootProject.name = 'YCommon'
 
 // Delegate build configuration to common-build settings
-include ':ui', ':hook', ':core', ':media', ':services', ':compat-smoke'
+include ':ui', ':hook', ':core', ':media', ':services'
 
 project(':ui').projectDir = file('common-build/ui')
 project(':hook').projectDir = file('common-build/hook')
 project(':core').projectDir = file('common-build/core')
 project(':media').projectDir = file('common-build/media')
 project(':services').projectDir = file('common-build/services')
-project(':compat-smoke').projectDir = file('common-build/compat-smoke')
 
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
+    include ':compat-smoke'
+    project(':compat-smoke').projectDir = file('common-build/compat-smoke')
     include ':bom', ':androidx', ':compose', ':web', ':hook-modern', ':dexkit', ':files', ':sync', ':security', ':package'
     project(':bom').projectDir = file('common-build/bom')
     project(':androidx').projectDir = file('common-androidx')

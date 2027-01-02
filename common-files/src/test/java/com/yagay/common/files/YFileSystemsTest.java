@@ -47,13 +47,33 @@ public class YFileSystemsTest {
             assertTrue(local.exists("/sub/renamed.txt"));
             assertThrows(IOException.class, () -> local.openWrite("/sub/missing/x.txt", false));
             assertThrows(IOException.class, () -> local.stat("/etc/passwd"));
-            assertThrows(SecurityException.class, () -> local.stat(new File(root.getParentFile(), "outside.txt").getAbsolutePath()));
+            assertThrows(SecurityException.class, () -> local.stat(new File(root.getParentFile(), "outside.txt").toURI().toString()));
             assertTrue(local.delete("/sub", true));
             assertFalse(local.exists("/sub"));
             assertThrows(IOException.class, () -> YFileSystems.readAll("unknown://x", 1));
         } finally {
             delete(root);
         }
+    }
+
+    @Test public void confinedPathsHaveAnExplicitNamespace() throws Exception {
+        File base = Files.createTempDirectory("yc-roots").toFile();
+        try {
+            File first = new File(base, "first"), second = new File(base, "second");
+            assertTrue(first.mkdir()); assertTrue(second.mkdir());
+            File outside = new File(base, "outside.txt");
+            Files.write(outside.toPath(), new byte[]{7});
+            YLocalFileSystem single = new YLocalFileSystem(Collections.singletonList(first));
+            assertEquals(first.getCanonicalFile(), single.resolve("/"));
+            assertEquals(new File(first, outside.getAbsolutePath().substring(1)).getCanonicalFile(),
+                single.resolve(outside.getAbsolutePath()));
+            assertThrows(SecurityException.class, () -> single.stat(outside.toURI().toString()));
+            assertThrows(SecurityException.class, () -> single.rename("/", "escaped"));
+            assertTrue(first.isDirectory());
+            YLocalFileSystem multiple = new YLocalFileSystem(java.util.Arrays.asList(first, second));
+            assertEquals(second.getCanonicalFile(), multiple.resolve(second.getAbsolutePath()));
+            assertThrows(SecurityException.class, () -> multiple.stat(outside.getAbsolutePath()));
+        } finally { delete(base); }
     }
 
     @Test public void archiveIsReadOnlyAndListsEntries() throws Exception {

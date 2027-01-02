@@ -1,5 +1,13 @@
 # 1.0.0-rc.40
 
+## 1.0.0-rc.41 (candidate)
+- 修复 Compose smoke 的完整/精简模块选择；单根本地文件系统明确使用虚拟路径，真实文件使用 file URI，多个根使用真实路径；重命名目标检查目录边界。
+- 增加 HookMutation 参数/结果类型验证、前置抑制、后置替换、按逻辑规则回滚草稿；复用 YModernHooks 物理注册与异常边界。旧观察型适配器不变。
+- YDexEngine 区分待加载候选与歧义，未知释放状态明确报错并允许重试。
+- 功能证据按配置/合同代隔离，旧回调不能覆盖新状态；新增 opt-in 早期 Hook 和媒体焦点代校验、主动暂停优先、后台环境保留。
+- 不自动升级业务库；不承诺未验证的实机兼容性。候选 CI 保留 rc.40 ABI 基线。
+
+
 - 应用接入层补齐（不改其他业务仓库）：
   - `common-ui` 新增 `YModuleSettings`、`YSettingsStorage`、`SharedPreferencesSettingsStorage`，把 `CommonSettingSchema` 的类型解析/校验、保存/重试状态、重置、批量开关、reload、备份/恢复和 `YCommonSettingsScreen` 的 values 串成可复用控制器；存储写入失败不会改变内存快照。
   - `common-ui` 新增 `YBackupDocument` / `YBackupCodec`，提供 format/owner/schema/version/checksum JSON envelope、allowlist、类型校验、版本迁移、preview 和篡改检测；`YAndroidStorage` 新增有界 SAF UTF-8 `writeUtf8` / `readUtf8`。

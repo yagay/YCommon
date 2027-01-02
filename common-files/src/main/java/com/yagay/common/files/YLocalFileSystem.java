@@ -44,18 +44,20 @@ public final class YLocalFileSystem implements YFileSystem {
         if (path == null || path.trim().isEmpty()) throw new IllegalArgumentException("path required");
         String raw = path.trim();
         File file;
-        if (raw.startsWith("file://") || raw.startsWith("file:")) {
-            try { file = new File(new URI(raw)); }
-            catch (Exception error) { throw new IOException("invalid file URI", error); }
+        if (raw.startsWith("file:")) {
+            try {
+                URI uri = new URI(raw);
+                YFilePath.normalize(uri.getRawPath());
+                YFilePath.normalize(uri.getPath());
+                file = new File(uri);
+            } catch (Exception error) { throw new IOException("invalid file URI", error); }
         } else if (raw.startsWith("/")) {
-            YFilePath.normalize(raw);
-            File direct = new File(raw);
-            if (!allowedRoots.isEmpty() && !underAllowedRoot(direct.getCanonicalFile())) {
-                // A confined filesystem exposes its first allowed root as the virtual "/".
-                file = new File(allowedRoots.get(0), YFilePath.normalize(raw).substring(1));
-            } else {
-                file = direct;
-            }
+            String normalized = YFilePath.normalize(raw);
+            // One root has an explicit virtual namespace. Never choose a namespace
+            // based on whether the same text happens to name a real allowed path.
+            file = allowedRoots.size() == 1
+                ? new File(allowedRoots.get(0), normalized.substring(1))
+                : new File(normalized);
         } else if (raw.matches("[A-Za-z]:[\\\\/].*")) {
             file = new File(raw);
         } else {
@@ -69,9 +71,7 @@ public final class YLocalFileSystem implements YFileSystem {
 
     private boolean underAllowedRoot(File canonical) throws IOException {
         for (File root : allowedRoots) {
-            String rootPath = root.getCanonicalPath();
-            String candidate = canonical.getCanonicalPath();
-            if (candidate.equals(rootPath) || candidate.startsWith(rootPath + File.separator)) return true;
+            if (canonical.toPath().startsWith(root.toPath())) return true;
         }
         return false;
     }
@@ -187,6 +187,7 @@ public final class YLocalFileSystem implements YFileSystem {
         File parent = source.getParentFile();
         if (parent == null || !parent.isDirectory()) throw new IOException("parent unavailable");
         File target = new File(parent, newName).getCanonicalFile();
+        requireConfined(target);
         if (!source.getPath().equals(target.getPath()) && target.exists()) throw new IOException("target exists");
         return source.renameTo(target);
     }

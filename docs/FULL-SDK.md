@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.40')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.41')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
@@ -22,14 +22,14 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.40'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.41'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.40"
+    version = "1.0.0-rc.41"
 
 可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host、files、sync、security、package、extended。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
@@ -89,7 +89,7 @@ not proof of a crash; this does not detect arbitrary failures after startup.
 - Hosted 修复：capability 并发按 plugin+code 串行化、OCR 能力（`ocr`）门控、OAuth 结构化错误、hosted store 逐项释放与 64MB target DEX 缓存、前台服务类型、pending `commit()` 与 TTL、`YModuleSettings`/`YBackupDocument`/`YAndroidStorage` 边界加固。
 - 应用级门面与宿主运行时：`common-services` 提供 `YDeviceMonitor`、`YAccessibilityRuntime`、`YShizukuShell`、`YOAuthClient` / `YOAuthSecretStore`，以及 `YHostedCapabilityTransport` / `YHostedCapabilityClient` / `YHostedCapabilityBroker` 和 `hosted.host` 可选组件；`feature` 包提供 `YFeatureDescriptor`、`YFeatureHost`、`YFeature`、`YStandaloneFeatureHost` 壳契约；`common-hook-modern` 提供 `YModernModule`（libxposed API 102）独立模块脚手架。
 - 接入方式、manifest 声明和边界说明见 [应用接入层](APP-INTEGRATION.md)。
-- 版本与 ABI 基线：`1.0.0-rc.40` / `common-build/abi-v1-rc40`。
+- 当前候选 `1.0.0-rc.41`；ABI 保留已记录的 rc.40 基线 `common-build/abi-v1-rc40`，候选构建另行捕获。
 
 ## Hosted services 2.0
 

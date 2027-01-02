@@ -58,6 +58,22 @@ public abstract class YModernModule extends XposedModule {
     /** Called once after the API 102 dispatcher and feature registry are ready. */
     protected void onModuleReady() {}
 
+    /** Early hooks are explicitly opt-in; package-ready remains the default. */
+    protected boolean acceptsEarlyTarget(String packageName,String processName){return false;}
+    protected void onTargetLoaded(Target target) {}
+
+    @Override
+    public void onPackageLoaded(PackageLoadedParam param){
+        if(!ready||hooks==null||features==null)return;
+        String pkg=param.getPackageName()==null?"":param.getPackageName();
+        try {
+            if(!acceptsTarget(pkg,processName)||!acceptsEarlyTarget(pkg,processName))return;
+            ClassLoader loader=param.getDefaultClassLoader();
+            if(loader==null){log(Log.WARN,logTag(),"early target loader unavailable");return;}
+            onTargetLoaded(new Target(pkg,processName,loader,param.isFirstPackage(),hooks,features,this));
+        }catch(RuntimeException|LinkageError error){log(Log.WARN,logTag(),"early target failed",error);}
+    }
+
     /** Called for each accepted package process after the app class loader exists. */
     protected abstract void onTargetReady(Target target);
 
@@ -94,10 +110,10 @@ public abstract class YModernModule extends XposedModule {
     public void onPackageReady(PackageReadyParam param) {
         if (!ready || hooks == null || features == null) return;
         String targetPackage = param.getPackageName() == null ? "" : param.getPackageName();
-        if (!acceptsTarget(targetPackage, processName)) return;
-        Target target = new Target(targetPackage, processName, param.getClassLoader(),
-                param.isFirstPackage(), hooks, features, this);
         try {
+            if (!acceptsTarget(targetPackage, processName)) return;
+            Target target = new Target(targetPackage, processName, param.getClassLoader(),
+                    param.isFirstPackage(), hooks, features, this);
             onTargetReady(target);
         } catch (RuntimeException | LinkageError error) {
             log(Log.WARN, logTag(), "target ready failed", error);

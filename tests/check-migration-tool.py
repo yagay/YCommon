@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     clean = Path(tmp) / "Clean"
     (clean / "app").mkdir(parents=True)
     (clean / "ycommon.toml").write_text(
-        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.40\"\n",
+        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.41\"\n",
         encoding="utf-8",
     )
     (clean / "app" / "build.gradle.kts").write_text(

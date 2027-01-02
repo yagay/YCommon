@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 
 /** Process-local, bounded diagnostic state; no host content, URLs or user-entered rules. */
 public class CommonFeatureDiagnostics {
-    public enum Stage { CONFIG,DISCOVERY,REGISTERED,MISSING,TRIGGERED,MATCHED,APPLIED,BLOCKED,ERROR,RESTORED,ISOLATED,RECOVERED,OBSERVED }
+    public enum Stage { CONFIG,DISCOVERY,REGISTERED,MISSING,TRIGGERED,MATCHED,APPLIED,BLOCKED,ERROR,RESTORED,ISOLATED,RECOVERED,OBSERVED,VALIDATED,DEFERRED,AMBIGUOUS,VERIFIED,NOT_TRIGGERED,DISABLED }
     public interface EvidencePort {
         void record(String route,String feature,Stage stage,String detail,long count);
         void append(String message);

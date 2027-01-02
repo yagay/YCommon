@@ -16,12 +16,11 @@ dependencyResolutionManagement {
 rootProject.name = 'YCommon'
 include ':ui', ':hook', ':core', ':media', ':services'
 
-// Test fixture only. Not an exported YCommon artifact.
-include ':compat-smoke'
-
 
 // Lean source/legacy builds do not even resolve optional compiler plugins.
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
+    // Compose fixture belongs only to the full graph.
+    include ':compat-smoke'
     include ':bom', ':androidx', ':compose', ':web', ':hook-modern', ':dexkit', ':files', ':sync', ':security', ':package'
     project(':web').projectDir = file('../common-web')
     project(':dexkit').projectDir = file('../common-dexkit')
