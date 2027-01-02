@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     clean = Path(tmp) / "Clean"
     (clean / "app").mkdir(parents=True)
     (clean / "ycommon.toml").write_text(
-        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.41\"\n",
+        "[project]\nid=\"demo\"\nprofile=\"standard\"\n[sdk]\nversion=\"1.0.0-rc.42\"\n",
         encoding="utf-8",
     )
     (clean / "app" / "build.gradle.kts").write_text(
@@ -57,5 +57,29 @@ with tempfile.TemporaryDirectory() as tmp:
     assert code == 0, report
     codes = {f["code"] for f in report["findings"]}
     assert codes == {"ready"}, codes
+
+    (clean / "ycommon.toml").write_text(
+        '[project]\nid="demo"\nprofile="hook-modern"\n[sdk]\nversion="0.13.2"\n[modules]\nhook=false\n',
+        encoding="utf-8",
+    )
+    code,report=run(clean)
+    assert code==1,report
+    codes={f["code"] for f in report["findings"]}
+    assert {"sdk-version-mismatch","module-dependency"}<=codes,codes
+
+    (clean / "ycommon.toml").write_text(
+        '[project]\nid="demo"\nprofile="hosted-full"\n[sdk]\nversion="'+report["targetVersion"]+'"\n',
+        encoding="utf-8",
+    )
+    (clean / "app" / "build.gradle.kts").write_text(
+        'android { compileSdk = 37; defaultConfig { minSdk = 29 } }\n'
+        'dependencies { implementation("com.yagay.ycommon:common-core:0.13.2"); compileOnly("io.github.libxposed:api:100") }',
+        encoding="utf-8",
+    )
+    code,report=run(clean)
+    assert code==1,report
+    codes={f["code"] for f in report["findings"]}
+    assert {"sdk-artifact-version-mismatch","xposed-api-mismatch"}<=codes,codes
+    assert len(report["suggested"]["modules"])==14,report
 
 print("YCommon migration report tool contract passed")

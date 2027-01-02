@@ -1,5 +1,13 @@
 # 1.0.0-rc.40
 
+## 1.0.0-rc.42 (candidate)
+- 新增按全组验证、暂存、统一激活及逆序释放的 Hook 合同组；复用 API 102 物理注册器。
+- CommonSelectionPlan 增加有界白名单、黑名单及未知/保护项保留；排序只读取一次身份。
+- 接入检查读取真实 SDK 版本，校验描述符、模块组与 API 102/Maven 版本，补齐 hosted-full 14 个模块建议。
+- 规范历史 CRLF 文件，修复制品来源校验的假脏树；不放宽来源门禁。
+- rc.41 Android 29/35 smoke 与 Maven/AAR、ABI、Hosted 合同构建已通过，但来源验证失败；rc.42 重新验证全部门禁。
+
+
 ## 1.0.0-rc.41 (candidate)
 - 修复 Compose smoke 的完整/精简模块选择；单根本地文件系统明确使用虚拟路径，真实文件使用 file URI，多个根使用真实路径；重命名目标检查目录边界。
 - 增加 HookMutation 参数/结果类型验证、前置抑制、后置替换、按逻辑规则回滚草稿；复用 YModernHooks 物理注册与异常边界。旧观察型适配器不变。

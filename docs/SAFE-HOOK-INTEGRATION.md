@@ -1,4 +1,4 @@
-# rc.41 安全接入（候选）
+# rc.41 / rc.42 安全接入（候选）
 
 适用于独立 App 和 LSPosed API 102 模块。先固定 SDK 版本和 commit，保留
 `common-build/abi-v1-rc40` 基线。不要在同一进程并行使用旧版物理 Hook 注册器。
@@ -20,6 +20,17 @@
   close 抛出 RELEASE_FAILED 后必须保留引擎实例重试，或重启进程；禁止立即再安装。
 - `YModernModule.acceptsEarlyTarget` 默认 false，覆盖后才进入 `onTargetLoaded`。
   业务覆盖 `acceptsTarget`，过滤目标、进程、沙箱，保留早期与 ready ClassLoader 的独立验证。
+
+## 合同组与动态清理（rc.42）
+
+- `VerifiedGroup.activate` 先验证完整成员集合，再进行注册，每个逻辑 Hook 在全部成功前保持关闭。
+  失败逆序撤销，未知释放保留原激活对象并阻止再次激活。调用者在同一个拥有者线程关闭。
+  `YModernHooks.subscribeMutationGroup` 将该合同组连接现有物理注册器，无需新注册引擎。
+- `CommonSelectionPlan.applyPolicy` 支持 BLOCK_LIST 和 ALLOW_ONLY；未识别行及保护行保持原位，
+  候选溢出或不允许空列表时直接返回原列表。一次提取业务身份，有界排序；仅明确过滤或排序返回 CHANGED。
+  可用于菜单、导航、数据模型等，目标应用的具体身份和保护规则由消费方定义。
+- `tools/ycommon_migrate.py` 从 common-version.json 读取当前版本，检查描述符、Maven 版本、
+  已知 API 102 依赖版本与模块选择。静态报告不能代替 Gradle Doctor 或真机测试。
 
 ## 功能证据
 

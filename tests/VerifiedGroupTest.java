@@ -35,6 +35,24 @@ public final class VerifiedGroupTest {
         rejected(()->VerifiedResolution.resolve(true,cache::get,()->cache.set(List.of()),cache::set,
                 ()->List.of("m1","wrong"),g->VerifiedGroup.valid(g,3,member,group)));
         check(cache.get().isEmpty());
+        // No logical callback may become active during partial registration.
+        var live=new java.util.LinkedHashMap<String,java.util.function.BooleanSupplier>();
+        var groupLease=VerifiedGroup.activate(old,3,member,group,(m,active)->{
+            check(!active.getAsBoolean()); live.put(m,active);
+            return ()->live.remove(m);
+        });
+        check(groupLease.active()&&live.values().stream().allMatch(java.util.function.BooleanSupplier::getAsBoolean));
+        groupLease.close();check(live.isEmpty()&&!groupLease.active());
+        var failRelease=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var failed=VerifiedGroup.activate(old,3,member,group,(m,active)->{
+            check(!active.getAsBoolean());
+            if(m.equals("m2"))throw new IllegalStateException("install failed");
+            live.put(m,active);
+            return ()->{if(failRelease.get())throw new IllegalStateException("release uncertain");live.remove(m);};
+        });
+        check(!failed.active()&&failed.state()==VerifiedGroup.Activation.State.RELEASE_UNCERTAIN);
+        check(live.size()==1&&!live.get("m1").getAsBoolean());
+        failRelease.set(false);failed.close();check(live.isEmpty());
         System.out.println(checks+" verified group checks passed");
     }
 }

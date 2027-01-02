@@ -10,12 +10,29 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
 TARGET_COMPILE_SDK = 37
 TARGET_MIN_SDK = 29
-TARGET_VERSION = "1.0.0-rc.41"
+METADATA = json.loads((Path(__file__).resolve().parent.parent / "common-version.json").read_text(encoding="utf-8"))
+TARGET_VERSION = METADATA["version"]
+ALL_MODULES = [artifact.removeprefix("common-") for artifact in METADATA["artifacts"]]
+PROFILES = {
+    "minimal": ["core"], "standard": ["core","services"], "hook": ["core","hook"],
+    "hook-modern": ["core","hook","hook-modern","dexkit"], "hosted-full": ALL_MODULES,
+    "automation": ["core","services","androidx"], "media": ["core","media","services"],
+    "expo": ["core"], "host": ["core","ui"], "files": ["core","services","files"],
+    "sync": ["core","services","androidx","sync"], "security": ["core","services","security"],
+    "package": ["core","services","package"], "extended": ["core","services","androidx","files","sync","security","package"],
+}
+DEPENDENCIES = {
+    "hook-modern": ["hook"], "dexkit": ["hook"], "compose": ["ui"],
+    "web": ["ui","services","compose"], "files": ["services"], "sync": ["services","androidx"],
+    "security": ["services"], "package": ["services"],
+}
+
 
 
 def read(path: Path, limit: int = 200_000) -> str:
@@ -43,6 +60,7 @@ def scan_project(root: Path) -> dict[str, Any]:
     settings = find_build_file(root, "settings.gradle.kts", "settings.gradle")
     app_build = find_build_file(root, "app/build.gradle.kts", "app/build.gradle", "build.gradle.kts", "build.gradle")
     build_text = "\n".join(read(p) for p in {p for p in (settings, app_build, root / "build.gradle.kts", root / "build.gradle") if p and p.is_file()})
+    build_text += "\n" + read(root / "gradle" / "libs.versions.toml")
     app_text = read(app_build) if app_build else build_text
     runtime_gradle = root / "gradle" / "ycommon-runtime.gradle"
     runtime_lock = root / "ycommon-runtime.lock.json"
@@ -50,6 +68,23 @@ def scan_project(root: Path) -> dict[str, Any]:
     independent_dir = root / "common-independent"
     toml = next((p for p in (root / "ycommon.toml", root / "app" / "ycommon.toml") if p.is_file()), None)
 
+    descriptor = {}
+    descriptor_error = False
+    if toml:
+        try:
+            if toml.stat().st_size > 32768:
+                raise ValueError("descriptor size")
+            descriptor = tomllib.loads(toml.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            descriptor_error = True
+    project_spec = descriptor.get("project", {})
+    sdk_spec = descriptor.get("sdk", {})
+    overrides = descriptor.get("modules", {})
+    if not all(isinstance(value, dict) for value in (project_spec,sdk_spec,overrides)):
+        descriptor_error=True
+        project_spec,sdk_spec,overrides={},{},{}
+    declared_profile=project_spec.get("profile","minimal")
+    declared_version=sdk_spec.get("version")
     lock_info: dict[str, Any] = {}
     for lock in (runtime_lock, independent_lock):
         if lock.is_file():
@@ -93,14 +128,14 @@ def scan_project(root: Path) -> dict[str, Any]:
     uses_media = bool(re.search(r"androidx\.media3|Media3|ExoPlayer|MediaProjection", app_text))
     uses_services = bool(re.search(r"okhttp|YAndroidStorage|BackupCoordinator|Shizuku|libsu|RootShell|PrivilegeCoordinator|YHttpClient", app_text + "\n" + build_text))
     uses_androidx = bool(re.search(r"androidx\.work|DataStore|Room|androidx\.room|lifecycle", app_text))
-    uses_hosted = bool(re.search(r"hosted-full|YHostedPluginStore|YHostedServices|\.yplugin|ycommonExportHostedClasspath", app_text + "\n" + build_text))
+    uses_hosted = declared_profile == "hosted-full" or bool(re.search(r"hosted-full|YHostedPluginStore|YHostedServices|\.yplugin|ycommonExportHostedClasspath", app_text + "\n" + build_text))
     uses_dexkit = bool(re.search(r"common-dexkit|YDexKitBackend|DexKit|dexkit", app_text + "\n" + build_text))
 
     modules: list[str] = ["core"]
-    profile = "standard"
+    profile = "minimal"
     if uses_hosted:
         profile = "hosted-full"
-        modules = ["core", "ui", "hook", "hook-modern", "dexkit", "media", "services", "web", "androidx", "compose"]
+        modules = list(ALL_MODULES)
     else:
         if uses_modern_xposed or uses_legacy_xposed or uses_dexkit:
             profile = "hook-modern" if (uses_modern_xposed or uses_dexkit) else "hook"
@@ -117,6 +152,9 @@ def scan_project(root: Path) -> dict[str, Any]:
             modules += ["services"]
         if uses_androidx:
             modules += ["androidx"]
+        if uses_services and profile == "minimal": profile = "standard"
+        for module in list(modules):
+            modules += DEPENDENCIES.get(module, [])
         modules = list(dict.fromkeys(modules))
 
     findings: list[dict[str, str]] = []
@@ -131,6 +169,37 @@ def scan_project(root: Path) -> dict[str, Any]:
     if not toml:
         findings.append({"code": "missing-ycommon-toml", "severity": "warn",
                          "message": "Add ycommon.toml with project.id, sdk.version, profile and explicit modules after migration"})
+    if toml:
+        if descriptor_error:
+            findings.append({"code":"invalid-descriptor","severity":"error","message":"Invalid or oversized ycommon.toml"})
+        else:
+            if declared_version != TARGET_VERSION:
+                findings.append({"code":"sdk-version-mismatch","severity":"error","message":f"Descriptor must be reviewed and pinned to {TARGET_VERSION} for this migration"})
+            if not isinstance(declared_profile,str) or declared_profile not in PROFILES:
+                findings.append({"code":"invalid-profile","severity":"error","message":"Unknown YCommon profile"})
+            elif any(key not in ALL_MODULES or type(value) is not bool for key,value in overrides.items()):
+                findings.append({"code":"invalid-module-selection","severity":"error","message":"Unknown module or non-boolean module selection"})
+            else:
+                chosen=set(PROFILES[declared_profile])
+                for key,value in overrides.items():
+                    if value: chosen.add(key)
+                    else: chosen.discard(key)
+                missing={"core"}-chosen
+                for module in chosen:
+                    missing.update(set(DEPENDENCIES.get(module,[]))-chosen)
+                if declared_profile=="hosted-full": missing.update(set(ALL_MODULES)-chosen)
+                if missing:
+                    findings.append({"code":"module-dependency","severity":"error","message":"Missing explicitly required SDK modules: "+", ".join(sorted(missing))})
+    explicit_versions=set(re.findall(r"com\.yagay\.ycommon:common-[a-z-]+:([0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?)",build_text))
+    if re.search(r"com\.yagay\.ycommon:common-[a-z-]+:(?:[^\s\"']*\+|latest[.][a-z]+)",build_text):
+        findings.append({"code":"dynamic-sdk-version","severity":"error","message":"Dynamic SDK versions are not supported"})
+    if explicit_versions-{TARGET_VERSION}:
+        findings.append({"code":"sdk-artifact-version-mismatch","severity":"error","message":"Explicit Maven dependencies do not match target SDK; align BOM and all modules"})
+    xposed_versions=set(re.findall(r"io\.github\.libxposed:api:([0-9]+)",build_text))
+    if uses_modern_xposed:
+        xposed_versions.update(re.findall(r'(?m)^\s*libxposed\s*=\s*["\']([0-9]+)',build_text))
+    if any(v!="102" for v in xposed_versions):
+        findings.append({"code":"xposed-api-mismatch","severity":"error","message":"YCommon hook-modern requires libxposed API 102; do not package framework classes"})
     if compile_sdk is None:
         findings.append({"code": "unknown-compile-sdk", "severity": "warn", "message": "Could not read compileSdk from build files"})
     elif int(compile_sdk) < TARGET_COMPILE_SDK:
@@ -146,7 +215,7 @@ def scan_project(root: Path) -> dict[str, Any]:
                          "message": "Legacy de.robv.android.xposed/XSharedPreferences detected; migrate to libxposed API 102 or keep the legacy hook path outside 1.x hook-modern"})
     if uses_hosted:
         findings.append({"code": "hosted-full", "severity": "info",
-                         "message": "Hosted plugins require the full 10-module hosted-full profile and exported hosted classpath"})
+                         "message": "Hosted plugins require the full 14-module hosted-full profile and exported hosted classpath"})
     if not findings:
         findings.append({"code": "ready", "severity": "info", "message": "No blocking legacy wiring detected; verify on a real device before release"})
 

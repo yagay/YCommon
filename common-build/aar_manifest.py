@@ -10,8 +10,10 @@ root=Path(__file__).resolve().parent
 checkout=root.parent
 def git(*args):
     return subprocess.check_output(["git","-C",str(checkout),*args],text=True).strip()
-if git("status","--porcelain","--untracked-files=all"):
-    raise SystemExit("Sources or build definitions are modified")
+dirty=git("status","--porcelain","--untracked-files=all")
+if dirty:
+    # Keep the strict committed-source gate; report actual conflicting paths.
+    raise SystemExit("Sources or build definitions are modified:\n"+dirty[:12000])
 metadata=json.loads((checkout/"common-version.json").read_text())
 repo=root/"build/sdk-repository"
 version=metadata["version"]

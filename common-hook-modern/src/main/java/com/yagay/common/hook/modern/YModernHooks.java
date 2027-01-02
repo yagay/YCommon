@@ -4,6 +4,7 @@ import com.yagay.common.sdk.plugin.YProcessHookLease;
 import com.yagay.common.sdk.plugin.YPluginProtocol;
 import com.yagay.hook.NativeInvocationBoundary;
 import com.yagay.hook.HookMutation;
+import com.yagay.hook.VerifiedGroup;
 import com.yagay.hook.SharedHookDispatch;
 import com.yagay.hook.dex.YDexEngine;
 import io.github.libxposed.api.XposedInterface;
@@ -73,6 +74,21 @@ public final class YModernHooks {
     public YDexEngine.Installer<HookMutation> dexMutationInstaller(Phase phase,int priority){
         Objects.requireNonNull(phase);
         return (method,callback)->subscribeMutation(method,phase,priority,mutation->callback.invoke(mutation),()->{});
+    }
+    public record MutationMember(Executable target,Phase phase,int priority,MutationAction action) {
+        public MutationMember {Objects.requireNonNull(target);Objects.requireNonNull(phase);Objects.requireNonNull(action);}
+    }
+    /** All positions in a multi-member contract stay inactive until the group is
+     * registered. Retain the returned activation if release is uncertain. */
+    public VerifiedGroup.Activation subscribeMutationGroup(List<MutationMember> members,
+            java.util.function.Predicate<List<Executable>> contract,Runnable isolated){
+        Objects.requireNonNull(contract);Objects.requireNonNull(isolated);
+        return VerifiedGroup.activate(members,256,member->true,group->{
+            List<Executable> targets=new ArrayList<>();
+            for(MutationMember member:group)targets.add(member.target());
+            return new HashSet<>(targets).size()==targets.size()&&contract.test(Collections.unmodifiableList(targets));
+        },(member,active)->subscribeMutation(member.target(),member.phase(),member.priority(),
+                draft->{if(active.getAsBoolean())member.action().apply(draft);},isolated));
     }
     /** Owner-thread scope for logical subscriptions. Failed physical detach is retained for
      * explicit retry, and close throws so a reloadable module can refuse reinitialization. */
