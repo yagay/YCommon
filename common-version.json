@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-rc.39",
+  "version": "1.0.0-rc.40",
   "apiMajor": 1,
   "compileSdk": 37,
   "minSdk": 29,
@@ -14,7 +14,11 @@
     "common-androidx",
     "common-compose",
     "common-hook-modern",
-    "common-dexkit"
+    "common-dexkit",
+    "common-files",
+    "common-sync",
+    "common-security",
+    "common-package"
   ],
   "status": "release-candidate",
   "sdkArtifacts": [
@@ -28,7 +32,11 @@
     "common-compose",
     "common-hook-modern",
     "common-dexkit",
-    "common-bom"
+    "common-bom",
+    "common-files",
+    "common-sync",
+    "common-security",
+    "common-package"
   ],
   "buildPlugin": {
     "id": "com.yagay.ycommon.android",

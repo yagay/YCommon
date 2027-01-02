@@ -27,7 +27,7 @@ public final class YHostedSmb {
     private final Credentials credentials;
 
     public YHostedSmb(String host, int port, Credentials credentials) {
-        if (host == null || host.isBlank() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid SMB endpoint");
+        if (host == null || host.trim().isEmpty() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid SMB endpoint");
         this.host = host.trim();
         this.port = port;
         this.credentials = credentials == null ? new Credentials("", "guest", "") : credentials;
@@ -36,7 +36,7 @@ public final class YHostedSmb {
     private interface Operation<T> { T run(DiskShare share) throws IOException; }
 
     private synchronized <T> T withShare(String shareName, Operation<T> operation) throws IOException {
-        if (shareName == null || shareName.isBlank()) throw new IOException("SMB share required");
+        if (shareName == null || shareName.trim().isEmpty()) throw new IOException("SMB share required");
         SmbConfig config = SmbConfig.builder().withTimeout(12, TimeUnit.SECONDS).withSoTimeout(12, TimeUnit.SECONDS).build();
         try (SMBClient client = new SMBClient(config);
              Connection connection = client.connect(host, port)) {
@@ -55,7 +55,7 @@ public final class YHostedSmb {
     public List<Entry> list(String shareName, String path) throws IOException {
         return withShare(shareName, share -> {
             List<Entry> entries = new ArrayList<>();
-            String dir = path == null || path.isBlank() ? "" : path.replace('\\', '/').replaceAll("^/+|/+$", "");
+            String dir = path == null || path.trim().isEmpty() ? "" : path.replace('\\', '/').replaceAll("^/+|/+$", "");
             for (FileIdBothDirectoryInformation info : share.list(dir)) {
                 String name = info.getFileName();
                 if (".".equals(name) || "..".equals(name)) continue;

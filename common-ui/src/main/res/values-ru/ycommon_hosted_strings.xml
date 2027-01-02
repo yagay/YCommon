@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">Значок на главном экране восстановлен</string>
     <string name="yc_entry_launcher_failed">Не удалось изменить значок на главном экране</string>
     <string name="yc_entry_toggle_confirm">Изменить главный переключатель модуля? Остальные настройки сохранятся.</string>
+    <string name="yc_plugin_badge">Плагин</string>
     <string name="yc_plugin_unavailable">Плагин недоступен</string>
     <string name="yc_plugin_inactive">Плагин не активен: %1$s</string>
     <string name="yc_plugin_unsupported">Неподдерживаемая страница плагина</string>

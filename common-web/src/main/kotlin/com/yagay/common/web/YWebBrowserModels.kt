@@ -85,9 +85,35 @@ class YWebProfileStore(context: Context) {
     }
 }
 
-/** Enqueue a WebView download into the shared transfer queue with a sanitized filename. */
+/** Sanitize a WebView-suggested filename into a single safe path component. */
+fun sanitizeWebDownloadName(name: String): String {
+    val cleaned = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .trimStart('.')
+        .take(120)
+        .trimEnd('.')
+    return cleaned.ifBlank { "download.bin" }
+}
+
+/** Enqueue a WebView download into the app-level transfer queue with a sanitized filename and
+ * optional request headers (for example User-Agent). Caller owns foreground notification and
+ * destination permission (SAF or app-private directory). */
+@JvmOverloads
+fun YWebDownload.enqueue(
+    queue: com.yagay.common.services.YTransferQueue,
+    directory: java.io.File,
+    headers: Map<String, String> = emptyMap()
+): String {
+    if (!directory.isDirectory && !directory.mkdirs()) throw IllegalStateException("download directory unavailable")
+    val safe = sanitizeWebDownloadName(suggestedName)
+    val requestHeaders = LinkedHashMap<String, String>()
+    if (userAgent.isNotBlank()) requestHeaders["User-Agent"] = userAgent
+    requestHeaders.putAll(headers)
+    return queue.enqueue(url, java.io.File(directory, safe), suggestedName, requestHeaders, "", 1, 0, 0, null, null)
+}
+
+/** Hosted compatibility overload. */
 fun YWebDownload.enqueue(queue: com.yagay.common.services.hosted.YHostedTransferQueue, directory: java.io.File): String {
-    if (!directory.isDirectory) directory.mkdirs()
-    val safe = suggestedName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "download.bin" }
+    if (!directory.isDirectory && !directory.mkdirs()) throw IllegalStateException("download directory unavailable")
+    val safe = sanitizeWebDownloadName(suggestedName)
     return queue.enqueue(url, java.io.File(directory, safe), suggestedName)
 }

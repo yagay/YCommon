@@ -21,6 +21,11 @@ public final class YHostedShizuku {
         }
     }
 
+    /** Public wrapper for app-level facades; the caller owns the class loader and authorization. */
+    public static Result execute(ClassLoader loader, String command, int timeoutMillis, int maxOutputBytes) {
+        return exec(loader, command, timeoutMillis, maxOutputBytes);
+    }
+
     static Result exec(ClassLoader loader, String command, int timeoutMillis, int maxOutputBytes) {
         if (command == null || command.trim().isEmpty()) throw new IllegalArgumentException("command");
         int timeout = Math.max(100, Math.min(timeoutMillis <= 0 ? 10000 : timeoutMillis, 120000));

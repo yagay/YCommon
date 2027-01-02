@@ -9,10 +9,19 @@ android {
             java.srcDir(new File(rootProject.ycommonRepoDir, 'common-media/src/android/java'))
             kotlin.directories.add(new File(rootProject.ycommonRepoDir, 'common-media/src/main/kotlin').absolutePath)
         }
+        test {
+            java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-media/src/test/java')]
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-dependencies { api project(':core') }
+dependencies {
+    api project(':core')
+    compileOnly 'androidx.media3:media3-common:1.11.1'
+    compileOnly 'androidx.media3:media3-exoplayer:1.11.1'
+    compileOnly 'androidx.media3:media3-session:1.11.1'
+    testImplementation 'junit:junit:4.13.2'
+}

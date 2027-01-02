@@ -17,7 +17,7 @@ public final class YHostedFtp {
     private final boolean explicitTls;
 
     public YHostedFtp(String host, int port, Credentials credentials, boolean explicitTls) {
-        if (host == null || host.isBlank() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid FTP endpoint");
+        if (host == null || host.trim().isEmpty() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid FTP endpoint");
         this.host = host.trim();
         this.port = port;
         this.credentials = credentials == null ? new Credentials("anonymous", "") : credentials;
@@ -136,12 +136,12 @@ public final class YHostedFtp {
     public List<Entry> list(String path) throws IOException {
         return withSession(session -> {
             Socket data = session.openData();
-            session.command("LIST " + (path == null || path.isBlank() ? "" : path));
+            session.command("LIST " + (path == null || path.trim().isEmpty() ? "" : path));
             List<Entry> entries = new ArrayList<>();
             try (Socket d = data; BufferedReader in = new BufferedReader(new InputStreamReader(d.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = in.readLine()) != null && entries.size() < 4000) {
-                    if (line.isBlank()) continue;
+                    if (line.trim().isEmpty()) continue;
                     boolean directory = line.startsWith("d");
                     String[] parts = line.trim().split("\\s+", 9);
                     if (parts.length < 9) continue;
@@ -149,7 +149,7 @@ public final class YHostedFtp {
                     try { bytes = Long.parseLong(parts[4]); } catch (NumberFormatException ignored) {}
                     String name = parts[8];
                     if (name.equals(".") || name.equals("..")) continue;
-                    String entryPath = (path == null || path.isBlank() ? "" : path.replaceAll("/+$", "") + "/") + name;
+                    String entryPath = (path == null || path.trim().isEmpty() ? "" : path.replaceAll("/+$", "") + "/") + name;
                     entries.add(new Entry(name, entryPath, directory, bytes));
                 }
             }

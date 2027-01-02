@@ -261,7 +261,7 @@ public interface YHostedServices {
             requireInternet();
             return host.sftp(hostName, port, credentials);
         }
-        public YHostedOcrEngine ocrEngine() { return host.ocrEngine(); }
+        public YHostedOcrEngine ocrEngine() { access.require("ocr"); return host.ocrEngine(); }
     }
 
     static YCommon.Module module(Context context){

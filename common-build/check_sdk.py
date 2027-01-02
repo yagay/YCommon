@@ -12,6 +12,23 @@ repo = root / "build/sdk-repository/com/yagay/ycommon"
 artifacts = version["sdkArtifacts"]
 v = version["version"]
 ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+MODULE_DEPENDENCIES = {
+    "common-core": set(),
+    "common-ui": set(),
+    "common-hook": {"common-core"},
+    "common-media": {"common-core"},
+    "common-services": {"common-core"},
+    "common-web": {"common-core", "common-ui", "common-services", "common-compose"},
+    "common-androidx": {"common-core"},
+    "common-compose": {"common-core", "common-ui"},
+    "common-hook-modern": {"common-hook"},
+    "common-dexkit": {"common-hook"},
+    "common-files": {"common-core", "common-services"},
+    "common-sync": {"common-core", "common-services", "common-androidx"},
+    "common-security": {"common-core", "common-services"},
+    "common-package": {"common-core", "common-services"},
+}
+assert set(MODULE_DEPENDENCIES) == set(artifacts) - {"common-bom"}, "dependency metadata out of sync with sdkArtifacts"
 classes = {}
 def deps(element, path):
     return {x.findtext("m:artifactId", namespaces=ns)
@@ -23,10 +40,7 @@ for artifact in artifacts:
     if artifact == "common-bom":
         assert deps(pom, "m:dependencyManagement/m:dependencies/m:dependency") == set(artifacts) - {artifact}
         continue
-    expected = {"common-core"} if artifact in {"common-hook", "common-media", "common-services", "common-androidx", "common-compose"} else set()
-    if artifact == "common-web": expected = {"common-core", "common-ui", "common-services", "common-compose"}
-    if artifact in {"common-hook-modern", "common-dexkit"}: expected = {"common-hook"}
-    if artifact == "common-compose": expected.add("common-ui")
+    expected = MODULE_DEPENDENCIES[artifact]
     assert deps(pom, "m:dependencies/m:dependency") == expected, artifact
     with zipfile.ZipFile(directory / f"{artifact}-{v}.aar") as aar:
         with zipfile.ZipFile(io.BytesIO(aar.read("classes.jar"))) as jar:
@@ -64,6 +78,14 @@ for name, owner in {
     "com/yagay/hook/log/YLogEngine.class": "common-hook",
     "com/yagay/hook/PlaybackSample.class": "common-media",
     "com/yagay/common/services/ScopedCache.class": "common-services",
+    "com/yagay/common/services/YTransferQueue.class": "common-services",
+    "com/yagay/common/files/YFileSystems.class": "common-files",
+    "com/yagay/common/files/YStructuredBackup.class": "common-files",
+    "com/yagay/common/sync/YSyncQueue.class": "common-sync",
+    "com/yagay/common/security/YBiometricGate.class": "common-security",
+    "com/yagay/common/packages/YPrivilegeManager.class": "common-package",
+    "com/yagay/common/media/YMediaTools.class": "common-media",
+    "com/yagay/common/web/YWebContentBlocker.class": "common-web",
 }.items():
     assert classes.get(name) == owner, (name, classes.get(name), owner)
 print(f"SDK Maven metadata and unique class ownership passed ({len(classes)} classes)")

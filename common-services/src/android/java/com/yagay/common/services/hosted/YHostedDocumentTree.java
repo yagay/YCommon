@@ -17,6 +17,8 @@ public final class YHostedDocumentTree {
     }
     private final Context app;
     private final Uri tree;
+    /** Public factory for app-owned SAF adapters; the caller must already hold a persisted tree grant. */
+    public static YHostedDocumentTree open(Context context,Uri tree){return new YHostedDocumentTree(context,tree);}
     YHostedDocumentTree(Context context,Uri tree){
         app=context.getApplicationContext();this.tree=Objects.requireNonNull(tree);
         if(!"content".equals(tree.getScheme())||!DocumentsContract.isTreeUri(tree))throw new IllegalArgumentException("tree URI");

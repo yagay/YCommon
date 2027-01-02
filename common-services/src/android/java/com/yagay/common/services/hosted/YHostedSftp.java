@@ -14,7 +14,7 @@ public final class YHostedSftp {
     private final Credentials credentials;
 
     public YHostedSftp(String host, int port, Credentials credentials) {
-        if (host == null || host.isBlank() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid SFTP endpoint");
+        if (host == null || host.trim().isEmpty() || port < 1 || port > 65535) throw new IllegalArgumentException("invalid SFTP endpoint");
         this.host = host.trim();
         this.port = port;
         this.credentials = credentials == null ? new Credentials("root", "", null, null) : credentials;
@@ -28,12 +28,12 @@ public final class YHostedSftp {
         try {
             JSch jsch = new JSch();
             String key = credentials.privateKeyPath();
-            if (key != null && !key.isBlank()) {
+            if (key != null && !key.trim().isEmpty()) {
                 if (credentials.passphrase() != null && !credentials.passphrase().isEmpty())
                     jsch.addIdentity(key, credentials.passphrase());
                 else jsch.addIdentity(key);
             }
-            String user = credentials.username() == null || credentials.username().isBlank() ? "root" : credentials.username();
+            String user = credentials.username() == null || credentials.username().trim().isEmpty() ? "root" : credentials.username();
             session = jsch.getSession(user, host, port);
             if (credentials.password() != null && !credentials.password().isEmpty()) session.setPassword(credentials.password());
             session.setConfig("StrictHostKeyChecking", "no");
@@ -51,7 +51,7 @@ public final class YHostedSftp {
     public List<Entry> list(String path) throws IOException {
         return withChannel(channel -> {
             List<Entry> entries = new ArrayList<>();
-            String dir = path == null || path.isBlank() ? "." : path;
+            String dir = path == null || path.trim().isEmpty() ? "." : path;
             Vector<?> vector = channel.ls(dir);
             for (Object raw : vector) {
                 if (!(raw instanceof ChannelSftp.LsEntry entry)) continue;

@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">ランチャーアイコンを復元しました</string>
     <string name="yc_entry_launcher_failed">ランチャーアイコンの操作に失敗しました</string>
     <string name="yc_entry_toggle_confirm">モジュールのマスタースイッチを変更しますか？他の設定は保持されます。</string>
+    <string name="yc_plugin_badge">プラグイン</string>
     <string name="yc_plugin_unavailable">プラグインを利用できません</string>
     <string name="yc_plugin_inactive">プラグインは有効ではありません: %1$s</string>
     <string name="yc_plugin_unsupported">サポートされていないプラグインページ</string>

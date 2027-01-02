@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">런처 아이콘 복원됨</string>
     <string name="yc_entry_launcher_failed">런처 아이콘 작업 실패</string>
     <string name="yc_entry_toggle_confirm">모듈 마스터 스위치를 변경하시겠습니까? 다른 설정은 유지됩니다.</string>
+    <string name="yc_plugin_badge">플러그인</string>
     <string name="yc_plugin_unavailable">플러그인을 사용할 수 없음</string>
     <string name="yc_plugin_inactive">플러그인이 활성 상태가 아닙니다: %1$s</string>
     <string name="yc_plugin_unsupported">지원되지 않는 플러그인 페이지</string>

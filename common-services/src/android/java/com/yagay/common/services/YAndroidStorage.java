@@ -26,6 +26,57 @@ public final class YAndroidStorage {
             BackupCoordinator.write(stream,backup);
         }
     }
+    public static final int DEFAULT_UTF8_LIMIT = 8 * 1024 * 1024;
+
+    /** Write a bounded UTF-8 document (for example YBackupCodec output) to a user-selected SAF URI. */
+    public static void writeUtf8(ContentResolver resolver,Uri destination,String text)throws IOException{
+        writeUtf8(resolver,destination,text,DEFAULT_UTF8_LIMIT);
+    }
+    /** Write a bounded UTF-8 document; size is checked before the destination is opened or truncated. */
+    public static void writeUtf8(ContentResolver resolver,Uri destination,String text,int maxBytes)throws IOException{
+        if(!"content".equals(destination.getScheme()))throw new IllegalArgumentException("SAF content URI required");
+        if(text==null)throw new IllegalArgumentException("text required");
+        if(maxBytes<1||maxBytes>64*1024*1024)throw new IllegalArgumentException("text limit");
+        validateUtf8Text(text,maxBytes);
+        byte[] encoded=text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if(encoded.length>maxBytes)throw new IOException("backup limit");
+        try(OutputStream stream=resolver.openOutputStream(destination,"wt")){
+            if(stream==null)throw new IOException("backup destination unavailable");
+            stream.write(encoded);
+        }
+    }
+    static void validateUtf8Text(String text,int maxBytes)throws IOException{
+        if(text==null)throw new IllegalArgumentException("text required");
+        if(maxBytes<1||maxBytes>64*1024*1024)throw new IllegalArgumentException("text limit");
+        if(text.length()>maxBytes)throw new IOException("backup limit");
+    }
+    /** Read a bounded UTF-8 document from SAF; oversized, empty or malformed streams fail closed. */
+    public static String readUtf8(ContentResolver resolver,Uri source,int maxBytes)throws IOException{
+        if(!"content".equals(source.getScheme()))throw new IllegalArgumentException("SAF content URI required");
+        if(maxBytes<1||maxBytes>64*1024*1024)throw new IllegalArgumentException("text limit");
+        try(InputStream stream=resolver.openInputStream(source)){
+            if(stream==null)throw new IOException("backup source unavailable");
+            ByteArrayOutputStream data=new ByteArrayOutputStream();byte[] buf=new byte[8192];
+            for(int n;(n=stream.read(buf))!=-1;){
+                if(n==0)continue;
+                if(n>maxBytes-data.size())throw new IOException("backup limit");
+                data.write(buf,0,n);
+            }
+            if(data.size()==0)throw new IOException("backup source empty");
+            return decodeUtf8(data.toByteArray());
+        }
+    }
+    static String decodeUtf8(byte[] data)throws IOException{
+        if(data==null||data.length==0)throw new IOException("backup source empty");
+        try{
+            java.nio.charset.CharsetDecoder decoder=java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+            return decoder.decode(java.nio.ByteBuffer.wrap(data)).toString();
+        }catch(java.nio.charset.CharacterCodingException invalid){
+            throw new IOException("invalid UTF-8",invalid);
+        }
+    }
     public static BackupCoordinator.Backup readBackup(ContentResolver resolver,Uri source,String project)throws IOException{
         if(!"content".equals(source.getScheme()))throw new IllegalArgumentException("SAF content URI required");
         try(InputStream stream=resolver.openInputStream(source)){

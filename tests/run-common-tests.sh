@@ -7,6 +7,7 @@ python3 tests/check-hosted-ui.py
 python3 tests/check-android-runtime.py
 python3 tests/check-abi-guard.py
 python3 tests/check-consumer-tracking.py
+python3 tests/check-migration-tool.py
 OUT=$(mktemp -d)
 CP_SEP=:
 if command -v cygpath >/dev/null 2>&1; then OUT=$(cygpath -m "$OUT"); CP_SEP=';'; fi
@@ -66,6 +67,10 @@ mkdir "$OUT/core"
 find common-core/src/main/java -name '*.java' -print > "$OUT/core-sources"
 javac --release 17 -d "$OUT/core" @"$OUT/core-sources" tests/YCommonSdkTest.java
 java -cp "$OUT/core" com.yagay.common.sdk.YCommonSdkTest
+javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YDiagnosticLogTest.java tests/YFeatureRegistryTest.java tests/YRootShellTest.java
+java -cp "$OUT/core" com.yagay.common.sdk.diagnostic.YDiagnosticLogTest
+java -cp "$OUT/core" com.yagay.common.sdk.diagnostic.YFeatureRegistryTest
+java -cp "$OUT/core" com.yagay.common.sdk.privilege.YRootShellTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YPluginProtocolTest.java
 java -ea -cp "$OUT/core" YPluginProtocolTest
 javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedBundleTest.java
@@ -119,6 +124,13 @@ javac --release 17 -cp "$OUT/core" -d "$OUT/core" tests/YHostedConfigGenerationT
 java -ea -cp "$OUT/core" com.yagay.common.sdk.config.YHostedConfigGenerationTest
 
 # Gradle Android unit tests cover hosted UI models, transfer queue and WebView config.
-if [ "${YCOMMON_SKIP_GRADLE_TESTS:-0}" != "1" ] && command -v gradle >/dev/null 2>&1; then
-    gradle -p common-build :ui:testDebugUnitTest :compose:testDebugUnitTest :services:testDebugUnitTest :web:testDebugUnitTest --no-daemon --console=plain
+if [ "${YCOMMON_SKIP_GRADLE_TESTS:-0}" != "1" ]; then
+    GRADLE_BIN="${GRADLE:-}"
+    if [ -z "$GRADLE_BIN" ] && command -v gradle >/dev/null 2>&1; then GRADLE_BIN="$(command -v gradle)"; fi
+    if [ -z "$GRADLE_BIN" ] && [ -x ./gradlew ]; then GRADLE_BIN="./gradlew"; fi
+    if [ -z "$GRADLE_BIN" ]; then
+        echo "Gradle is required unless YCOMMON_SKIP_GRADLE_TESTS=1" >&2
+        exit 1
+    fi
+    "$GRADLE_BIN" -p common-build :ui:testDebugUnitTest :compose:testDebugUnitTest :services:testDebugUnitTest :web:testDebugUnitTest :media:testDebugUnitTest :files:testDebugUnitTest :sync:testDebugUnitTest :security:testDebugUnitTest :package:testDebugUnitTest --no-daemon --console=plain
 fi

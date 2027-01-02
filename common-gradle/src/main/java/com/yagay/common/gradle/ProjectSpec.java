@@ -17,12 +17,18 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
     public ProjectSpec(String id,String version,String profile,Set<String> modules,String entry,List<String> hosts,List<String> peers,boolean localeHost,boolean generatedManifest,boolean autoHost,String repository){
         this(id,version,profile,modules,entry,hosts,peers,localeHost,generatedManifest,autoHost,repository,false);
     }
-    private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","dexkit","media","services","web","androidx","compose");
-    private static final Map<String,Set<String>> PROFILES = Map.of(
-        "standard", Set.of("core","services"), "hook",Set.of("core","hook"),
-        "hook-modern",Set.of("core","hook","hook-modern","dexkit"),
-        "automation", Set.of("core","services","androidx"), "media",Set.of("core","media","services"),
-        "expo",Set.of("core"), "host",Set.of("core","ui"), "minimal",Set.of("core"), "hosted-full",MODULES);
+    private static final Set<String> MODULES = Set.of("core","ui","hook","hook-modern","dexkit","media","services","web","androidx","compose","files","sync","security","package");
+    private static final Map<String,Set<String>> PROFILES = Map.ofEntries(
+        Map.entry("standard", Set.of("core","services")), Map.entry("hook",Set.of("core","hook")),
+        Map.entry("hook-modern",Set.of("core","hook","hook-modern","dexkit")),
+        Map.entry("automation", Set.of("core","services","androidx")), Map.entry("media",Set.of("core","media","services")),
+        Map.entry("expo",Set.of("core")), Map.entry("host",Set.of("core","ui")), Map.entry("minimal",Set.of("core")),
+        Map.entry("hosted-full",MODULES),
+        Map.entry("files",Set.of("core","services","files")),
+        Map.entry("sync",Set.of("core","services","androidx","sync")),
+        Map.entry("security",Set.of("core","services","security")),
+        Map.entry("package",Set.of("core","services","package")),
+        Map.entry("extended",Set.of("core","services","androidx","files","sync","security","package")));
     static ProjectSpec read(Path file, String pluginVersion) throws IOException {
         if(Files.size(file)>32768) throw new IllegalArgumentException("YCommon descriptor too large");
         return parse(Files.readString(file),pluginVersion);
@@ -37,7 +43,7 @@ public record ProjectSpec(String id, String version, String profile, Set<String>
             if(eq<1||section.isEmpty())throw new IllegalArgumentException("Invalid YCommon descriptor line");
             String key=section+"."+line.substring(0,eq).strip();
             String value=line.substring(eq+1).strip();
-            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|dexkit|media|services|web|androidx|compose)|plugin\\.(entry|hosts|peers|localeHost|generateManifest|autoHost|repository|launcherIcons))")
+            if(!key.matches("(project\\.(id|profile)|sdk\\.version|modules\\.(core|ui|hook|hook-modern|dexkit|media|services|web|androidx|compose|files|sync|security|package)|plugin\\.(entry|hosts|peers|localeHost|generateManifest|autoHost|repository|launcherIcons))")
                ||values.putIfAbsent(key,value)!=null)throw new IllegalArgumentException("Unknown/duplicate key: "+key);
         }
         String id=str(values,"project.id",null);

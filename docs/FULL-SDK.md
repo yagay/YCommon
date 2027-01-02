@@ -10,7 +10,7 @@ settings 和 pluginManagement 添加该路径（不能静默使用不同版本�
 普通应用只需要：
 
     dependencies {
-      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.28')
+      implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.40')
       implementation 'com.yagay.ycommon:common-core'
       // 按需添加 common-services / common-web / common-ui / common-media 等。
     }
@@ -22,16 +22,16 @@ Framework API 102 使用 compileOnly，规则实际作用、权限和生命周�
 ## 自动接入
 
 参考 templates/managed-app，在 app Gradle 使用
-id 'com.yagay.ycommon.android' version '1.0.0-rc.28'，项目声明：
+id 'com.yagay.ycommon.android' version '1.0.0-rc.40'，项目声明：
 
     [project]
     id = "myplugin"
     profile = "hook-modern"
 
     [sdk]
-    version = "1.0.0-rc.28"
+    version = "1.0.0-rc.40"
 
-可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host。
+可选 profile: minimal、standard、hook、hook-modern、automation、media、expo、host、files、sync、security、package、extended。
 通过 [modules] 选择能力；hook-modern 与 dexkit 要求 hook，core 为基础。
 app:ycommonDoctor 验证 resolved modules、版本一致性、Android SDK 与旧 source loader 冲突。
 插件 Manifest 生成是可选的，未声明时独立运行，不默认寻找任何特定宿主。
@@ -48,7 +48,7 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc18
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc40
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
 
@@ -56,8 +56,9 @@ templates/consumer/ycommon-runtime.gradle 只支持 1.x sourceLayout 2 的
 
 ### Hosted-full contract
 Use `profile = "hosted-full"` for YPlugs and the YPlugins compile-only SDK.
-The profile includes all ten Android SDK modules including common-web and shared AndroidX, Compose,
-coroutines and Shizuku dependencies. Disabling any module is a build error.
+The profile includes all fourteen Android SDK modules including common-web, common-files, common-sync,
+common-security, common-package and shared AndroidX, Compose, coroutines and Shizuku dependencies.
+Disabling any module is a build error; optional modules remain opt-in for ordinary apps.
 `ycommonExportHostedClasspath` exports the resolved runtime JARs with SHA-256,
 module names and version. Payload compilers must use them as classpath, never
 as program inputs to D8. The framework API remains compileOnly in the host.
@@ -73,6 +74,22 @@ restore enabled plugins on a worker; repeated interrupted startup attempts
 put the affected plugin in manual recovery. An interrupted start is evidence,
 not proof of a crash; this does not detect arbitrary failures after startup.
 
+
+## rc.40 应用接入层
+
+- 新增应用级 `YTransferQueue`（Range 续传、分段并发、限速、headers、SHA-256 校验、自动重试、SAF 临时文件落盘、暂停/取消/重试、journal）与 `YForegroundTask`/`YForegroundTaskService`（dataSync/mediaPlayback/location/connectedDevice/mediaProjection/specialUse、进度通知、WakeLock）。
+- `common-androidx`：`YWorkScheduler` 支持 periodic/flex、expedited、backoff、input Data、unique policy/tags/cancelAll 与 `foregroundInfo`；`YConfigStoreFlow` 轮询间隔可配置并运行在 `Dispatchers.IO`。
+- 新增可选模块：
+  - `common-files`：`YFileSystems` 统一文件抽象与本地/SAF/归档（ZIP/TAR/TAR.GZ/TAR.BZ2/TAR.XZ/7z/RAR）/Root/WebDAV/FTP/SFTP/SMB 适配器；`YStorageMigration`；`YStructuredBackup`（嵌套 JSON/NDJSON）；`YCsvCodec`；安全 `YXmlCodec`（禁用 DTD/外部实体）与 OPML/GPX/KML 辅助。
+  - `common-sync`：`YSyncQueue` outbox（幂等 key、退避、冲突、journal）、`YSyncWorker`；`YReminder`/`YReminderScheduler`/`YReminderWorker`（一次性/重复/时区每日）。
+  - `common-security`：平台 `YBiometricGate`、`YSecureWindow`、`YClipboardGuard`；`YAndroidSecretBox` 支持 auth-bound Keystore key。
+  - `common-package`：`YAppCatalog`、`YApkVerifier`、`YPackageInstaller`/`YInstallStatusReceiver`、`YPrivilegeManager`（Root/Shizuku/None）。
+- `common-media`：应用级 `YMediaTools`、`YMediaQueue`、`YMediaSleepTimer`、`YMediaAudioFocus`、Media3 `YMedia3Adapter`/`YMedia3Session`（Media3 1.11.1 仅 compileOnly）。
+- `common-web`：`YWebRequestInterceptor`、`YWebContentBlocker`、`YWebSitePolicy`/`YWebSitePolicyStore`、`YWebViewHost.shouldInterceptRequest` 拦截链、站点权限/Cookie 策略与 `YWebDownload.enqueue(YTransferQueue, ...)`；仅 WebView 平台，不是 Chromium/headless 引擎。
+- Hosted 修复：capability 并发按 plugin+code 串行化、OCR 能力（`ocr`）门控、OAuth 结构化错误、hosted store 逐项释放与 64MB target DEX 缓存、前台服务类型、pending `commit()` 与 TTL、`YModuleSettings`/`YBackupDocument`/`YAndroidStorage` 边界加固。
+- 应用级门面与宿主运行时：`common-services` 提供 `YDeviceMonitor`、`YAccessibilityRuntime`、`YShizukuShell`、`YOAuthClient` / `YOAuthSecretStore`，以及 `YHostedCapabilityTransport` / `YHostedCapabilityClient` / `YHostedCapabilityBroker` 和 `hosted.host` 可选组件；`feature` 包提供 `YFeatureDescriptor`、`YFeatureHost`、`YFeature`、`YStandaloneFeatureHost` 壳契约；`common-hook-modern` 提供 `YModernModule`（libxposed API 102）独立模块脚手架。
+- 接入方式、manifest 声明和边界说明见 [应用接入层](APP-INTEGRATION.md)。
+- 版本与 ABI 基线：`1.0.0-rc.40` / `common-build/abi-v1-rc40`。
 
 ## Hosted services 2.0
 
@@ -191,6 +208,7 @@ JS bridge, user scripts, profiles and download listener).
 | `package_query` / `install_packages` | 应用/进程/图标、安装 Intent | 进程列表与 `killBackgroundProcess` 在现代 Android 通常只覆盖自身/受限；SSID 需定位权限；更广能力需 Shizuku/Root 扩展 |
 | `network_state` | `network()` 优先使用 `NetworkCapabilities.getTransportInfo()` | 无定位权限时 SSID 为空 |
 | `post_notifications` | 通知进度发布与设置页 | Android 13+ 需运行时通知权限 |
+| `ocr` | `ocrEngine()` 需要显式授予 `ocr` | 宿主提供 `YHostedOcrEngine` 实现；插件不能自行创建宿主 OCR 引擎 |
 | `overlay` / `root` / `shizuku` / `background_work` / `target_process` | 对应宿主操作 | 能力授予/撤销会重启插件，避免缓存旧权限；`target_process` 不触发重启 |
 
 ### WebView 安全默认值

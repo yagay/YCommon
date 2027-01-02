@@ -23,6 +23,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import java.util.concurrent.CopyOnWriteArrayList
 import org.json.JSONObject
 
 data class YWebViewConfig @JvmOverloads constructor(
@@ -97,6 +98,8 @@ class YWebViewHost @JvmOverloads constructor(
     private val main = Handler(Looper.getMainLooper())
     private var listener: YWebViewListener? = listener
     private val scripts = mutableListOf<YWebUserScript>()
+    private val interceptors = CopyOnWriteArrayList<YWebRequestInterceptor>()
+    private var sitePolicyStore: YWebSitePolicyStore? = null
     private var lastErrorCode = 0
     private var lastErrorDescription = ""
     private var lastTitle = ""
@@ -128,12 +131,14 @@ class YWebViewHost @JvmOverloads constructor(
                 forceDark = WebSettings.FORCE_DARK_ON
             }
         }
-        if (config.incognito) CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         CookieManager.getInstance().setAcceptCookie(config.acceptCookies)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, config.acceptCookies && !config.incognito)
         if (config.javaBridge && config.javaScript) view.addJavascriptInterface(Bridge(), config.bridgeName)
         view.webViewClient = Client()
         view.webChromeClient = Chrome()
         view.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+            val policy = sitePolicyStore?.policyFor(url)
+            if (policy != null && !policy.allowDownloads) return@DownloadListener
             val name = URLUtil.guessFileName(url, contentDisposition, mimeType)
             listener?.onDownload(YWebDownload(url, userAgent, contentDisposition, mimeType, contentLength, name))
         })
@@ -141,12 +146,43 @@ class YWebViewHost @JvmOverloads constructor(
 
     fun setListener(listener: YWebViewListener?) { this.listener = listener }
 
+    fun setSitePolicyStore(store: YWebSitePolicyStore?) { sitePolicyStore = store }
+    fun sitePolicyStore(): YWebSitePolicyStore? = sitePolicyStore
+
+    fun addRequestInterceptor(interceptor: YWebRequestInterceptor) { interceptors.addIfAbsent(interceptor) }
+    fun removeRequestInterceptor(interceptor: YWebRequestInterceptor) { interceptors.remove(interceptor) }
+    fun setRequestInterceptor(interceptor: YWebRequestInterceptor?) {
+        interceptors.clear()
+        if (interceptor != null) interceptors.add(interceptor)
+    }
+    fun requestInterceptors(): List<YWebRequestInterceptor> = interceptors.toList()
+
+    private fun applyPolicy(javaScript: Boolean, domStorage: Boolean, cookies: Boolean) {
+        webView.settings.javaScriptEnabled = javaScript
+        webView.settings.domStorageEnabled = domStorage
+        try {
+            CookieManager.getInstance().setAcceptCookie(cookies)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, cookies && !config.incognito)
+        } catch (_: RuntimeException) {}
+    }
+
+    private fun applySitePolicy(url: String) {
+        val policy = sitePolicyStore?.policyFor(url)
+        if (policy == null) {
+            applyPolicy(config.javaScript, config.domStorage, config.acceptCookies)
+            return
+        }
+        applyPolicy(policy.allowJavaScript, policy.allowDomStorage, policy.allowCookies)
+    }
+
     fun loadUrl(url: String, headers: Map<String, String>? = null) {
         currentUrl = url
+        applySitePolicy(url)
         if (headers.isNullOrEmpty()) webView.loadUrl(url) else webView.loadUrl(url, headers)
     }
 
     fun loadHtml(html: String, baseUrl: String? = null) {
+        applySitePolicy(baseUrl.orEmpty())
         webView.loadDataWithBaseURL(baseUrl, html, "text/html", "UTF-8", null)
     }
 
@@ -232,6 +268,7 @@ class YWebViewHost @JvmOverloads constructor(
     private inner class Client : WebViewClient() {
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             currentUrl = url ?: currentUrl
+            applySitePolicy(currentUrl)
             lastLoading = true
             lastErrorCode = 0
             lastErrorDescription = ""
@@ -269,7 +306,15 @@ class YWebViewHost @JvmOverloads constructor(
             handler.cancel()
         }
 
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? = null
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+            for (interceptor in interceptors) {
+                try {
+                    val response = interceptor.intercept(request)
+                    if (response != null) return response
+                } catch (_: RuntimeException) { }
+            }
+            return null
+        }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             currentUrl = url ?: currentUrl
@@ -313,11 +358,29 @@ class YWebViewHost @JvmOverloads constructor(
         }
 
         override fun onPermissionRequest(request: PermissionRequest) {
+            val policy = sitePolicyStore?.policyFor(request.origin.toString())
+            if (policy != null) {
+                val allowed = request.resources.filter { resource ->
+                    when (resource) {
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> policy.allowVideoCapture
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> policy.allowAudioCapture
+                        PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> policy.allowProtectedMedia
+                        else -> false
+                    }
+                }
+                if (allowed.isEmpty()) request.deny() else request.grant(allowed.toTypedArray())
+                return
+            }
             val current = listener
             if (current == null) request.deny() else current.onPermissionRequest(request)
         }
 
         override fun onShowFileChooser(webView: WebView, filePathCallback: ValueCallback<Array<Uri>>, fileChooserParams: FileChooserParams): Boolean {
+            val policy = sitePolicyStore?.policyFor(webView.url ?: currentUrl)
+            if (policy != null && !policy.allowFileChooser) {
+                filePathCallback.onReceiveValue(null)
+                return true
+            }
             val current = listener
             if (current == null) { filePathCallback.onReceiveValue(null); return true }
             current.onFileChooserRequest(fileChooserParams, filePathCallback)

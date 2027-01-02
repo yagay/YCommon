@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">Startbildschirmsymbol wiederhergestellt</string>
     <string name="yc_entry_launcher_failed">Vorgang für das Startbildschirmsymbol fehlgeschlagen</string>
     <string name="yc_entry_toggle_confirm">Hauptschalter des Moduls ändern? Andere Einstellungen bleiben erhalten.</string>
+    <string name="yc_plugin_badge">Plugin</string>
     <string name="yc_plugin_unavailable">Plugin nicht verfügbar</string>
     <string name="yc_plugin_inactive">Plugin ist nicht aktiv: %1$s</string>
     <string name="yc_plugin_unsupported">Nicht unterstützte Plugin-Seite</string>

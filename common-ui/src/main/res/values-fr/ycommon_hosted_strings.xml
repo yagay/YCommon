@@ -180,6 +180,7 @@
     <string name="yc_entry_launcher_restored">Icône du lanceur restaurée</string>
     <string name="yc_entry_launcher_failed">Échec de l\'opération sur l\'icône du lanceur</string>
     <string name="yc_entry_toggle_confirm">Modifier l\'interrupteur principal du module ? Les autres réglages sont conservés.</string>
+    <string name="yc_plugin_badge">Plugin</string>
     <string name="yc_plugin_unavailable">Plugin indisponible</string>
     <string name="yc_plugin_inactive">Le plugin n\'est pas actif : %1$s</string>
     <string name="yc_plugin_unsupported">Page de plugin non prise en charge</string>

@@ -1,0 +1,26 @@
+plugins { id 'com.android.library' }
+android {
+    namespace 'com.yagay.common.sync'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig { minSdk 29 }
+    sourceSets {
+        main {
+            java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-sync/src/main/java'),
+                            new File(rootProject.ycommonRepoDir, 'common-sync/src/android/java')]
+        }
+        test {
+            java.srcDirs = [new File(rootProject.ycommonRepoDir, 'common-sync/src/test/java')]
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    api project(':core')
+    api project(':services')
+    api project(':androidx')
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20180813'
+}

@@ -1,7 +1,10 @@
 package com.yagay.common.services.hosted;
 
 import android.net.Uri;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -24,7 +27,30 @@ public final class YHostedOAuth {
     public record DeviceAuthorization(String deviceCode, String userCode, String verificationUri,
                                       String verificationUriComplete, long expiresInSeconds, long intervalSeconds) {}
 
+    /** Structured OAuth error. The response body is never copied into the message. */
+    public static final class OAuthException extends IOException {
+        private final int httpStatus;
+        private final String errorCode;
+        private final String errorDescription;
+
+        public OAuthException(int httpStatus, String errorCode, String errorDescription) {
+            super("OAuth HTTP " + httpStatus + (errorCode == null || errorCode.isEmpty() ? "" : ": " + errorCode));
+            this.httpStatus = httpStatus;
+            this.errorCode = errorCode == null ? "" : errorCode;
+            this.errorDescription = errorDescription == null ? "" : errorDescription;
+        }
+
+        public int httpStatus() { return httpStatus; }
+        public String errorCode() { return errorCode; }
+        public String errorDescription() { return errorDescription; }
+        public boolean isPending() { return "authorization_pending".equals(errorCode); }
+        public boolean isSlowDown() { return "slow_down".equals(errorCode); }
+        public boolean isExpired() { return "expired_token".equals(errorCode); }
+        public boolean isAccessDenied() { return "access_denied".equals(errorCode); }
+    }
+
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int MAX_RESPONSE_BYTES = 256 * 1024;
 
     private YHostedOAuth() {}
 
@@ -94,8 +120,8 @@ public final class YHostedOAuth {
         if (scopes != null && !scopes.trim().isEmpty()) form.add("scope", scopes);
         Request request = new Request.Builder().url(deviceEndpoint).post(form.build()).build();
         try (Response response = client.newCall(request).execute()) {
-            String body = response.body() == null ? "" : response.body().string();
-            if (!response.isSuccessful()) throw new IOException("device authorization HTTP " + response.code());
+            String body = readBounded(response.body());
+            if (!response.isSuccessful()) throw oauthError(response.code(), body);
             try {
                 JSONObject json = new JSONObject(body);
                 return new DeviceAuthorization(json.optString("device_code"), json.optString("user_code"),
@@ -118,8 +144,8 @@ public final class YHostedOAuth {
     private static TokenResponse tokenRequest(OkHttpClient client, String endpoint, RequestBody body) throws IOException {
         Request request = new Request.Builder().url(endpoint).post(body).header("Accept", "application/json").build();
         try (Response response = client.newCall(request).execute()) {
-            String raw = response.body() == null ? "" : response.body().string();
-            if (!response.isSuccessful()) throw new IOException("token HTTP " + response.code() + ": " + raw);
+            String raw = readBounded(response.body());
+            if (!response.isSuccessful()) throw oauthError(response.code(), raw);
             try {
                 JSONObject json = new JSONObject(raw);
                 return new TokenResponse(json.optString("access_token"), json.optString("token_type", "Bearer"),
@@ -127,6 +153,34 @@ public final class YHostedOAuth {
                         json.optString("scope"), json.optString("id_token"));
             } catch (JSONException error) { throw new IOException("invalid token response", error); }
         }
+    }
+
+    private static String readBounded(okhttp3.ResponseBody body) throws IOException {
+        if (body == null) return "";
+        try (InputStream in = body.byteStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                if (n == 0) continue;
+                if (out.size() + n > MAX_RESPONSE_BYTES) throw new IOException("OAuth response too large");
+                out.write(buffer, 0, n);
+            }
+            return out.toString(StandardCharsets.UTF_8.name());
+        }
+    }
+
+    private static OAuthException oauthError(int status, String raw) {
+        String code = "";
+        String description = "";
+        try {
+            JSONObject json = new JSONObject(raw == null ? "" : raw);
+            code = json.optString("error", "");
+            description = json.optString("error_description", json.optString("error_message", ""));
+        } catch (JSONException ignored) {
+        }
+        if (code.length() > 64) code = code.substring(0, 64);
+        if (description.length() > 256) description = description.substring(0, 256);
+        return new OAuthException(status, code, description);
     }
 
     public static Map<String, String> parseQuery(String rawUrl) {

@@ -25,11 +25,15 @@ project(':services').projectDir = file('common-build/services')
 project(':compat-smoke').projectDir = file('common-build/compat-smoke')
 
 if (!providers.gradleProperty('ycommonBaseOnly').getOrElse('false').toBoolean()) {
-    include ':bom', ':androidx', ':compose', ':web', ':hook-modern', ':dexkit'
+    include ':bom', ':androidx', ':compose', ':web', ':hook-modern', ':dexkit', ':files', ':sync', ':security', ':package'
     project(':bom').projectDir = file('common-build/bom')
     project(':androidx').projectDir = file('common-androidx')
     project(':compose').projectDir = file('common-compose')
     project(':web').projectDir = file('common-web')
     project(':hook-modern').projectDir = file('common-hook-modern')
     project(':dexkit').projectDir = file('common-dexkit')
+    project(':files').projectDir = file('common-files')
+    project(':sync').projectDir = file('common-sync')
+    project(':security').projectDir = file('common-security')
+    project(':package').projectDir = file('common-package')
 }

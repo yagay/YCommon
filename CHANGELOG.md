@@ -1,3 +1,84 @@
+# 1.0.0-rc.40
+
+- 应用接入层补齐（不改其他业务仓库）：
+  - `common-ui` 新增 `YModuleSettings`、`YSettingsStorage`、`SharedPreferencesSettingsStorage`，把 `CommonSettingSchema` 的类型解析/校验、保存/重试状态、重置、批量开关、reload、备份/恢复和 `YCommonSettingsScreen` 的 values 串成可复用控制器；存储写入失败不会改变内存快照。
+  - `common-ui` 新增 `YBackupDocument` / `YBackupCodec`，提供 format/owner/schema/version/checksum JSON envelope、allowlist、类型校验、版本迁移、preview 和篡改检测；`YAndroidStorage` 新增有界 SAF UTF-8 `writeUtf8` / `readUtf8`。
+  - `common-compose` 新增 `YCommonSettingsHost`，直接连接 `YModuleSettings` 与 `YCommonSettingsScreen`。
+  - `common-core` 新增 `YDiagnosticLog`（不依赖 hook 模块的滚动日志、脱敏快照、ZIP 导出、清理、崩溃捕获）和 `YFeatureRegistry`（统一 feature 状态/调用/错误计数与 content-free diagnostics）。
+  - `common-core` 新增 `YRootShell` 安全 Root 执行器；`CommonRootCommand` 新增安全 `su` 路径校验与可指定二进制的 `run` 重载。
+  - 新增只读迁移报告工具 `tools/ycommon_migrate.py` 与 `docs/APP-INTEGRATION.md`；README/FULL-SDK/模板版本更新到 `1.0.0-rc.40`。
+  - 应用级门面：`YDeviceMonitor` 独立于 hosted 权限读取系统/GPU/网络快照；`YAccessibilityRuntime` 提供节点、手势与截图门面；`YShizukuShell` + `YHostedShizuku.execute` 提供串行 Shizuku 执行；`YOAuthClient` 与基于 Android Keystore 的 `YOAuthSecretStore` 提供 OAuth 流程与加密 token 存储。
+  - Hosted 宿主运行时：新增 `YHostedCapabilityTransport`、`YHostedCapabilityClient`、`YHostedCapabilityBroker`（显式操作注册、能力授权、动作 allowlist、请求时效、并发上限与有界缓存）；`common-services` 的 `hosted.host` 包提供可选的通用 `YHostedActionReceiver`、`YHostedSystemReceiver`、`YHostedJobService`、`YHostedForegroundService`、`YHostedCaptureActivity`，由宿主按需在 manifest 声明。
+  - Feature 壳契约：新增 `YFeatureDescriptor`、`YFeatureHost`、`YFeature`、`YStandaloneFeatureHost`，统一 feature 元数据、宿主边界、能力门控、配置/日志/Root 端口、备份与诊断扩展点。
+  - 独立 Hook 模块脚手架：`common-hook-modern` 新增 `YModernModule`，封装 libxposed API 102 的模块初始化、进程过滤、目标/系统服务回调、`YModernHooks` 与 `YFeatureRegistry`。
+- 本轮优化与能力补齐（仍在 rc.40）：
+  - 文件与传输增强：`YArchiveFileSystem` 扩展为支持 ZIP/TAR/TAR.GZ/TAR.BZ2/TAR.XZ/7z/RAR 只读归档，保留路径规范化、条目/展开大小上限和只读约束；`YTransferQueue` 与 `YHostedTransferQueue` 新增 `threadCount` 分段 Range 下载、`speedLimitBytesPerSecond` 限速，并把选项写入 journal（兼容旧 TSV 行）。补充多格式归档与分段/限速回归测试。
+  - 修复 Hosted capability 并发：`YHostedCapabilityTransport` 使用 per-code request/response key，`YHostedCapabilityClient` 按 plugin+code 串行化，`YHostedCapabilityBroker` 对未知/禁用插件 fail-fast；`YHostedOAuth` 新增结构化 `OAuthException`，错误响应不再拼接原始 body。
+  - Hosted 生命周期与存储加固：`YHostedServices.Scoped.runRoot/stopPackage` 委托宿主实现；`ocrEngine()` 需要 `ocr` 能力；`YHostedPluginStore` 增加 OCR 能力、target DEX 64MB 缓存上限、逐项释放与启动失败清理；`YModuleSettings.reload()` 变更通知、`restoreBackup()` 缺省 key 回退默认值、`YBackupDocument` 增加 schemaVersion 校验与 64KB 字符串/编码大小限制；`YAndroidStorage.writeUtf8` 增加有界重载与写入前校验，`readUtf8` 严格 UTF-8 并拒绝空流。
+  - 宿主组件：`YHostedForegroundService` 支持可配置 `foregroundServiceType`（含 `EXTRA_TYPE` 与重载）；action/system/job/capture pending 写入改用 `commit()`，并增加 TTL 清理；`YHostedCaptureActivity.clearExpired` 可主动清理；`YStandaloneFeatureHost` 增加 closed 状态拒绝重建 log/root；`YOAuthSecretStore` 增加异步保存/读取/清理方法。
+  - 新增可选模块 `common-files`（`:files`）：`YFilePath`/`YFileEntry`/`YFileSystem`/`YFileProvider`/`YFileSystems` 统一文件抽象，内置本地与 ZIP 归档只读适配器，提供 SAF、Root、WebDAV、FTP、SFTP、SMB 适配器；`YStorageMigration` 支持 dry-run/冲突策略/源删除/字节与条目限额；`YStructuredBackup` 提供嵌套 JSON 与 NDJSON envelope/checksum；`YCsvCodec`、安全 `YXmlCodec` 以及 OPML/GPX/KML 辅助。
+  - 新增可选模块 `common-sync`（`:sync`）：`YSyncQueue` 持久化 outbox（幂等 key、指数退避、冲突/失败/确认、原子 journal）与 `YSyncWorker` WorkManager 桥接；`YReminder`/`YReminderScheduler`/`YReminderWorker` 支持一次性、重复与时区感知每日提醒。
+  - 新增可选模块 `common-security`（`:security`）：平台 `YBiometricGate`、`YSecureWindow`（FLAG_SECURE）与 `YClipboardGuard`（敏感标记/定时清理）；`YAndroidSecretBox` 新增 auth-bound 构造、`authBound()`、`deleteKey()`。
+  - 新增可选模块 `common-package`（`:package`）：`YAppCatalog`、`YApkVerifier`（文件 SHA-256/包名/版本/签名证书摘要）、`YPackageInstaller` + `YInstallStatusReceiver`（PackageInstaller session）、`YPrivilegeManager`（Root/Shizuku/None、可注入 shell）与可选 `SerialExecutor`。
+  - 应用级服务：`common-services` 新增 `YTransferQueue`（Range 续传、自定义 headers、SHA-256 校验、自动重试/退避、SAF 临时文件落盘、暂停/取消/重试、journal）与 `YForegroundTask`/`YForegroundTaskService`（dataSync/mediaPlayback/location/connectedDevice/mediaProjection/specialUse、进度通知与 WakeLock）；`common-androidx` 的 `YWorkScheduler` 增加 periodic/flex、expedited、backoff、input Data、policy/tags/cancelAll 与 foregroundInfo，`YConfigStoreFlow` 改为可配置轮询并运行在 IO。
+  - 媒体与 Web：`common-media` 新增应用级 `YMediaTools`、`YMediaQueue`（章节/重复/导航）、`YMediaSleepTimer`、`YMediaAudioFocus`、Media3 `YMedia3Adapter`/`YMedia3Session`（Media3 1.11.1 为 compileOnly）；`common-web` 新增 `YWebRequestInterceptor`、`YWebContentBlocker`、`YWebSitePolicy`/`YWebSitePolicyStore`、`YWebViewHost.shouldInterceptRequest` 链、站点权限/Cookie 策略与 `YWebDownload.enqueue(YTransferQueue, ...)`。
+  - 构建与文档：`common-version.json`/BOM/publication/`check_sdk.py`/`ProjectSpec`/ContractTest 纳入四个新模块与 files/sync/security/package/extended profiles；模板版本统一 rc.40；guard 脚本扩展到 Kotlin、`common-media/src/android/java` 与新模块；新增 ABI 基线 `common-build/abi-v1-rc40`；CHANGELOG 补齐 rc.29–rc.39。
+  - 优化分析 P0/P1/P2 全量修复：
+    - Web：修复 `YWebDownload.enqueue(YHostedTransferQueue, ...)` 的非法类型转换并校验目标目录创建；下载文件名清理去除首尾点、拒绝 `.`/`..` 回退为 `download.bin`；`YWebViewHost` 无站点策略时恢复默认 JS/DOM/Cookie 策略、`loadHtml` 应用策略、文件选择器受 `allowFileChooser` 限制。
+    - 文件与迁移：`YLocalFileSystem` 校验 canonical 根目录，`list` 跳过越界符号链接，递归删除符号链接只删除链接本身；`YStorageMigration` 先写同目录临时文件再原子替换，失败保留旧目标并清理临时文件。
+    - 服务与生命周期：`YTransferQueue` 默认拥有并释放 OkHttpClient、断网 gate 关闭改为失败/重试、原子 journal 替换、回调移出锁、close 幂等并清理 SAF 临时文件；`YHostedTransferQueue` 委托共享 `YTransferQueue` 引擎并保留公开 API；`YHostedOAuth` 限制响应体为 256KB；`YOAuthSecretStore` 复用共享 I/O 线程；`YPrivilegeManager.SerialExecutor` 关闭时完成全部待处理 future；`YForegroundTaskService` 清理静态活动任务。
+    - Hosted 并发与插件存储：`YHostedCapabilityTransport`/`Client`/`Broker` 使用 `pluginId|code` 复合键与 `doneKey` 过滤，客户端锁改为条带锁；`YHostedPluginStore` 改用 `ReentrantLock` 锁深度合并通知、锁外派发并隔离监听器异常。
+    - 数据与 UI：`YSyncQueue` 持久化失败回滚内存状态并拒绝关闭后写入；`YBackupDocument` 支持有限 `Double` 并统一整数校验和；`YMediaQueue.replace` 先校验再替换；`YWorkScheduler` 新增 `enqueueWithOptions` 并保留旧重载；`YModuleSettings` 状态锁重构且回调锁外执行；`YHostedComposeV2` 拆分 Dialogs/Screens 文件并保留原公开入口。
+    - 构建校验：`check_sdk.py` 使用集中的模块依赖元数据表；新增 Web 下载、OAuth 有界响应、权限执行器关闭、同步回滚、媒体队列、备份往返等回归测试。
+
+- 版本与 ABI 基线：`1.0.0-rc.40` / `common-build/abi-v1-rc40`（14 模块）。
+- 测试：新增 `YModuleSettingsTest`、`YBackupDocumentTest`、`YDiagnosticLogTest`、`YFeatureRegistryTest`、`YRootShellTest`、`YAppFacadesTest`、`YFeatureContractTest`、`YHostedCapabilityBrokerTest`、`YBiometricGateTest` 与 `tests/check-migration-tool.py`；`tests/run-common-tests.sh` 纳入新测试。
+
+# 1.0.0-rc.39
+
+- Hosted 插件底部容器改为圆角处理，修复插件页底部容器直角与圆角卡片不一致的问题。
+
+# 1.0.0-rc.38
+
+- Hosted 插件页 Tab 使用均匀分布的 wrap-content 布局，避免固定等宽导致的空白与截断。
+
+# 1.0.0-rc.37
+
+- Hosted 插件页 Tab 改为等宽并统一标签字号，提升多分类场景的可读性。
+
+# 1.0.0-rc.36
+
+- 收紧插件 Tab 与滑块间距，减少设置页和分类页的垂直留白。
+
+# 1.0.0-rc.35
+
+- 修复 Hosted 滑块渲染；长操作值支持换行/截断，避免横向溢出。
+
+# 1.0.0-rc.34
+
+- Hosted 插件页激活 Tab 放大并支持滑动切换分类。
+
+# 1.0.0-rc.33
+
+- 插件 Tab 紧凑化并移除重复的导航 chrome。
+
+# 1.0.0-rc.32
+
+- 插件分类 Tab 视觉增强，提升当前分类辨识度。
+
+# 1.0.0-rc.31
+
+- Hosted 插件页新增导航 chrome（导航栏/返回与标题区域）。
+
+# 1.0.0-rc.30
+
+- Hosted FTP 支持 FTPS 数据通道 TLS（显式 TLS 下 PROT P + 数据连接握手）。
+
+# 1.0.0-rc.29
+
+- Hosted 远程文件：新增 `YHostedFtp`（FTP/FTPS）、`YHostedSmb`（SMB2/3）与 `YHostedSftp`（JSch SFTP）客户端；`common-services` 增加 archive 依赖。
+- Hosted OCR 契约：新增 `YHostedOcrEngine` 与 `YHostedServices.ocrEngine()`；插件能力新增 `ocr`。
+
 # 1.0.0-rc.28
 
 - 恢复此前紧凑化过程中被误缩小的字体：`YHostLanguagePicker`、`YLanguagePicker`、`YAppearanceSettings` 选项与指标行、`YActionRow`、`YStatusLine`、`YSettingSwitch`、`YSettingAction`、`YHostedRichList` 与托管复选框行恢复 `bodyLarge` 标题与 `bodyMedium` 说明；`YHostedSwitchRow`、`YHostedActionRow`、`YHostedSliderRow`、`YSwitchControl` 恢复 `bodyLarge` 标题；`YHostedMetricGrid` 数值恢复 `titleLarge`；`YHostedPermissionCenter` 项标题恢复 `titleSmall`。仅保留 36–40 dp 紧凑行高、18 dp 紧凑单选/复选控件与收紧的留白。

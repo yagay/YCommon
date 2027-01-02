@@ -17,8 +17,20 @@ public final class CommonRootCommand {
     private static final int MAX_BYTES=2*1024*1024;
     private static final Pattern PACKAGE=Pattern.compile("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+");
     public static boolean validPackage(String pkg){return pkg!=null&&pkg.length()<=255&&PACKAGE.matcher(pkg).matches();}
+    /** Only the default binary or an absolute safe path ending in /su is accepted. */
+    public static boolean isSafeSuBinary(String path){
+        return path!=null&&(path.equals("su")||(path.length()<=240&&path.startsWith("/")&&path.endsWith("/su")
+            &&path.matches("/[A-Za-z0-9_./-]{2,240}")&&!path.contains("..")&&!path.contains("//")));
+    }
     public static Result run(String trustedCommand,int timeoutSeconds,int limit,boolean tail){
-        return execute(new String[]{"su","-c",trustedCommand},timeoutSeconds,limit,tail);
+        return run("su",trustedCommand,timeoutSeconds,limit,tail);
+    }
+    /** Caller-selected su binary must pass {@link #isSafeSuBinary(String)}; argv is not passed through a shell. */
+    public static Result run(String suBinary,String trustedCommand,int timeoutSeconds,int limit,boolean tail){
+        if(!isSafeSuBinary(suBinary))throw new IllegalArgumentException("invalid su executable");
+        if(trustedCommand==null||trustedCommand.trim().isEmpty()||trustedCommand.length()>8192)
+            throw new IllegalArgumentException("invalid command");
+        return execute(new String[]{suBinary,"-c",trustedCommand},timeoutSeconds,limit,tail);
     }
     static Result execute(String[] argv,int timeoutSeconds,int limit,boolean tail){
         if(timeoutSeconds<1||timeoutSeconds>60||limit<1||limit>MAX_BYTES)throw new IllegalArgumentException("invalid capture bounds");

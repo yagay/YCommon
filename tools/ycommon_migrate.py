@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Read-only YCommon 0.x -> 1.x migration report for one or more Android project directories.
+
+The tool never edits a project. It inspects build files, legacy source-runtime pins and SDK
+levels, then suggests a 1.x profile/module set and concrete migration steps.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+TARGET_COMPILE_SDK = 37
+TARGET_MIN_SDK = 29
+TARGET_VERSION = "1.0.0-rc.40"
+
+
+def read(path: Path, limit: int = 200_000) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")[:limit]
+    except OSError:
+        return ""
+
+
+def first_match(pattern: str, text: str) -> str | None:
+    found = re.search(pattern, text)
+    return found.group(1).strip() if found else None
+
+
+def find_build_file(root: Path, *names: str) -> Path | None:
+    for name in names:
+        for candidate in (root / name, root / "app" / name):
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def scan_project(root: Path) -> dict[str, Any]:
+    root = root.resolve()
+    settings = find_build_file(root, "settings.gradle.kts", "settings.gradle")
+    app_build = find_build_file(root, "app/build.gradle.kts", "app/build.gradle", "build.gradle.kts", "build.gradle")
+    build_text = "\n".join(read(p) for p in {p for p in (settings, app_build, root / "build.gradle.kts", root / "build.gradle") if p and p.is_file()})
+    app_text = read(app_build) if app_build else build_text
+    runtime_gradle = root / "gradle" / "ycommon-runtime.gradle"
+    runtime_lock = root / "ycommon-runtime.lock.json"
+    independent_lock = root / "common-independent.lock.json"
+    independent_dir = root / "common-independent"
+    toml = next((p for p in (root / "ycommon.toml", root / "app" / "ycommon.toml") if p.is_file()), None)
+
+    lock_info: dict[str, Any] = {}
+    for lock in (runtime_lock, independent_lock):
+        if lock.is_file():
+            try:
+                data = json.loads(read(lock) or "{}")
+                lock_info[lock.name] = {k: data.get(k) for k in ("version", "commit", "repository") if data.get(k)}
+            except json.JSONDecodeError:
+                lock_info[lock.name] = {"error": "invalid JSON"}
+
+    legacy_sources = []
+    if runtime_gradle.is_file():
+        legacy_sources.append("gradle/ycommon-runtime.gradle")
+    if runtime_lock.is_file():
+        legacy_sources.append("ycommon-runtime.lock.json")
+    if independent_lock.is_file():
+        legacy_sources.append("common-independent.lock.json")
+    if independent_dir.is_dir():
+        legacy_sources.append("common-independent/")
+    for pattern in (
+        r"common-(?:ui|hook|media|core)/src/main",
+        r"common-ui/build/outputs/aar",
+        r"useIndependentCommon|useCommonAar|commonRoot\s*=",
+    ):
+        if re.search(pattern, build_text):
+            legacy_sources.append("source-set/AAR wiring: " + pattern)
+
+    compile_sdk = (
+        first_match(r"compileSdk\s*=\s*(\d+)", app_text)
+        or first_match(r"compileSdk\s+(\d+)", app_text)
+        or first_match(r"compileSdk\s*\{\s*version\s*=\s*release\((\d+)", app_text)
+    )
+    min_sdk = first_match(r"minSdk(?:\s*=\s*|\s+)(\d+)", app_text)
+    agp = first_match(r"com\.android\.(?:application|library)[\"']?\s+version\s+[\"']([^\"']+)", build_text)
+    if not agp:
+        agp = first_match(r"agp\s*=\s*[\"']([^\"']+)", build_text)
+
+    uses_modern_xposed = bool(re.search(r"io\.github\.libxposed|extends\s+XposedModule|libxposed", build_text + "\n" + app_text))
+    uses_legacy_xposed = bool(re.search(r"de\.robv\.android\.xposed|IXposedHookLoadPackage|XSharedPreferences", app_text + "\n" + build_text))
+    uses_compose = bool(re.search(r"org\.jetbrains\.kotlin\.plugin\.compose|androidx\.compose|compose\s*=\s*true|buildFeatures\s*\{[^}]*compose", app_text))
+    uses_web = bool(re.search(r"androidx\.webkit|WebView|GeckoView", app_text))
+    uses_media = bool(re.search(r"androidx\.media3|Media3|ExoPlayer|MediaProjection", app_text))
+    uses_services = bool(re.search(r"okhttp|YAndroidStorage|BackupCoordinator|Shizuku|libsu|RootShell|PrivilegeCoordinator|YHttpClient", app_text + "\n" + build_text))
+    uses_androidx = bool(re.search(r"androidx\.work|DataStore|Room|androidx\.room|lifecycle", app_text))
+    uses_hosted = bool(re.search(r"hosted-full|YHostedPluginStore|YHostedServices|\.yplugin|ycommonExportHostedClasspath", app_text + "\n" + build_text))
+    uses_dexkit = bool(re.search(r"common-dexkit|YDexKitBackend|DexKit|dexkit", app_text + "\n" + build_text))
+
+    modules: list[str] = ["core"]
+    profile = "standard"
+    if uses_hosted:
+        profile = "hosted-full"
+        modules = ["core", "ui", "hook", "hook-modern", "dexkit", "media", "services", "web", "androidx", "compose"]
+    else:
+        if uses_modern_xposed or uses_legacy_xposed or uses_dexkit:
+            profile = "hook-modern" if (uses_modern_xposed or uses_dexkit) else "hook"
+            modules = ["core", "hook"]
+            if uses_modern_xposed or uses_dexkit:
+                modules += ["hook-modern", "dexkit"]
+        if uses_compose:
+            modules += ["ui", "compose"]
+        if uses_web:
+            modules += ["web"]
+        if uses_media:
+            modules += ["media"]
+        if uses_services:
+            modules += ["services"]
+        if uses_androidx:
+            modules += ["androidx"]
+        modules = list(dict.fromkeys(modules))
+
+    findings: list[dict[str, str]] = []
+    if legacy_sources:
+        findings.append({"code": "legacy-source-runtime", "severity": "error",
+                         "message": "Remove old source loader/AAR wiring before applying the 1.x Gradle plugin: " + ", ".join(sorted(set(legacy_sources)))})
+    for name, info in lock_info.items():
+        version = info.get("version")
+        if version and not str(version).startswith("1."):
+            findings.append({"code": "legacy-lock", "severity": "error",
+                             "message": f"{name} pins YCommon {version}; re-pin or migrate to 1.x after reviewing the migration checklist"})
+    if not toml:
+        findings.append({"code": "missing-ycommon-toml", "severity": "warn",
+                         "message": "Add ycommon.toml with project.id, sdk.version, profile and explicit modules after migration"})
+    if compile_sdk is None:
+        findings.append({"code": "unknown-compile-sdk", "severity": "warn", "message": "Could not read compileSdk from build files"})
+    elif int(compile_sdk) < TARGET_COMPILE_SDK:
+        findings.append({"code": "compile-sdk-low", "severity": "error",
+                         "message": f"compileSdk {compile_sdk} is below the 1.x baseline {TARGET_COMPILE_SDK}; upgrade AGP/compileSdk or use a compatibility branch"})
+    if min_sdk is None:
+        findings.append({"code": "unknown-min-sdk", "severity": "warn", "message": "Could not read minSdk from build files"})
+    elif int(min_sdk) < TARGET_MIN_SDK:
+        findings.append({"code": "min-sdk-low", "severity": "error",
+                         "message": f"minSdk {min_sdk} is below YCommon minSdk {TARGET_MIN_SDK}; raise minSdk or keep the legacy SDK for that app"})
+    if uses_legacy_xposed:
+        findings.append({"code": "legacy-xposed", "severity": "warn",
+                         "message": "Legacy de.robv.android.xposed/XSharedPreferences detected; migrate to libxposed API 102 or keep the legacy hook path outside 1.x hook-modern"})
+    if uses_hosted:
+        findings.append({"code": "hosted-full", "severity": "info",
+                         "message": "Hosted plugins require the full 10-module hosted-full profile and exported hosted classpath"})
+    if not findings:
+        findings.append({"code": "ready", "severity": "info", "message": "No blocking legacy wiring detected; verify on a real device before release"})
+
+    return {
+        "project": str(root),
+        "name": root.name,
+        "targetVersion": TARGET_VERSION,
+        "settings": str(settings) if settings else None,
+        "appBuild": str(app_build) if app_build else None,
+        "ycommonToml": str(toml) if toml else None,
+        "locks": lock_info,
+        "legacyWiring": sorted(set(legacy_sources)),
+        "compileSdk": int(compile_sdk) if compile_sdk else None,
+        "minSdk": int(min_sdk) if min_sdk else None,
+        "agp": agp,
+        "detected": {
+            "modernXposed": uses_modern_xposed,
+            "legacyXposed": uses_legacy_xposed,
+            "compose": uses_compose,
+            "web": uses_web,
+            "media": uses_media,
+            "services": uses_services,
+            "androidx": uses_androidx,
+            "hosted": uses_hosted,
+            "dexkit": uses_dexkit,
+        },
+        "suggested": {"profile": profile, "modules": modules},
+        "findings": findings,
+    }
+
+
+def render_text(report: dict[str, Any]) -> str:
+    lines = [f"== {report['name']} ==", f"path: {report['project']}"]
+    if report["ycommonToml"]:
+        lines.append("ycommon.toml: present")
+    else:
+        lines.append("ycommon.toml: missing")
+    if report["locks"]:
+        for name, info in report["locks"].items():
+            lines.append(f"lock {name}: {info}")
+    lines.append(f"compileSdk={report['compileSdk']} minSdk={report['minSdk']} agp={report['agp']}")
+    lines.append(f"detected: {', '.join(k for k, v in report['detected'].items() if v) or 'none'}")
+    lines.append(f"suggested profile: {report['suggested']['profile']} modules: {','.join(report['suggested']['modules'])}")
+    for finding in report["findings"]:
+        lines.append(f"[{finding['severity']}] {finding['code']}: {finding['message']}")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="*", default=["."], help="Android project directories")
+    parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
+    parser.add_argument("--output", type=Path, help="Optional report file (read-only scan otherwise)")
+    args = parser.parse_args(argv)
+    roots = [Path(p) for p in args.paths] or [Path(".")]
+    reports = []
+    for root in roots:
+        if not root.is_dir():
+            print(f"not a directory: {root}", file=sys.stderr)
+            return 2
+        reports.append(scan_project(root))
+    output = json.dumps(reports if len(reports) != 1 else reports[0], ensure_ascii=False, indent=2) if args.json \
+        else "\n\n".join(render_text(r) for r in reports)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(output + "\n", encoding="utf-8")
+        print(f"wrote {args.output}")
+    else:
+        print(output)
+    return 1 if any(f["severity"] == "error" for r in reports for f in r["findings"]) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

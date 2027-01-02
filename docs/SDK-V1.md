@@ -81,6 +81,29 @@ and keeps `YWebViewHost` only as the WebView platform bridge. The reviewed basel
 remain as history. Existing consumer repositories keep their old pins until they are
 migrated to the Compose components.
 
+## RC40 application integration layer and optional modules
+
+The 1.0.0-rc.40 candidate adds the app-level integration layer without changing business
+repositories: `YModuleSettings`/`YSettingsStorage`, `YBackupDocument`/`YBackupCodec`,
+`YDiagnosticLog`, `YFeatureRegistry`, `YRootShell`, app facades (`YDeviceMonitor`,
+`YAccessibilityRuntime`, `YShizukuShell`, `YOAuthClient`/`YOAuthSecretStore`), hosted host
+runtime components, feature host contracts, and the `YModernModule` scaffold.
+
+It also adds optional modules and capabilities: `common-files` (`:files`), `common-sync`
+(`:sync`), `common-security` (`:security`), and `common-package` (`:package`); app-level
+`YTransferQueue`/`YForegroundTaskService`; WorkManager periodic/expedited/Data/backoff
+support; Media3 compile-only adapters and media queue/sleep/focus helpers; WebView request
+interception, content blocking and per-site policy; and hosted fixes for capability
+concurrency, OCR gating, structured OAuth errors, bounded storage/backup parsing,
+foreground service types, pending commit/TTL and plugin cleanup.
+
+The reviewed baseline for this release is `common-build/abi-v1-rc40` (14 modules, including
+the four new optional modules). Earlier baselines remain as history. The rc.40 capture is
+the first baseline containing the new modules; the previous rc.28 baseline predates
+intentional rc.31 hosted Compose chrome API changes and is not expected to match rc.40.
+The ordinary-app default profiles do not force Hook, Compose or Media3 dependencies;
+`hosted-full` includes all 14 modules.
+
 ## RC28 Restore original typography
 
 The 1.0.0-rc.28 candidate restores the original font sizes across Common: `bodyLarge`

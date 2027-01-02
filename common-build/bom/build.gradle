@@ -11,6 +11,10 @@ dependencies {
         api project(':web')
         api project(':androidx')
         api project(':compose')
+        api project(':files')
+        api project(':sync')
+        api project(':security')
+        api project(':package')
     }
 }
 publishing {

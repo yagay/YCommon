@@ -783,301 +783,28 @@ fun YHostedPermissionCenter(groups: List<YHostedPermissionGroup>, modifier: Modi
 }
 
 @Composable
-fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
-    val calendar = remember(initialMillis) { java.util.Calendar.getInstance().apply { timeInMillis = if (initialMillis > 0) initialMillis else System.currentTimeMillis() } }
-    var year by remember(initialMillis) { mutableStateOf(calendar.get(java.util.Calendar.YEAR).toString()) }
-    var month by remember(initialMillis) { mutableStateOf((calendar.get(java.util.Calendar.MONTH) + 1).toString()) }
-    var day by remember(initialMillis) { mutableStateOf(calendar.get(java.util.Calendar.DAY_OF_MONTH).toString()) }
-    val y = year.toIntOrNull()
-    val m = month.toIntOrNull()
-    val d = day.toIntOrNull()
-    val valid = y != null && m != null && d != null && y in 1900..2200 && m in 1..12 &&
-        d in 1..java.time.YearMonth.of(y, m).lengthOfMonth()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.yc_hosted_pick_date)) },
-        text = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)) {
-                OutlinedTextField(
-                    value = year,
-                    onValueChange = { year = it.filter { c -> c.isDigit() }.take(4) },
-                    label = { Text(stringResource(UiR.string.yc_date_year)) },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1.3f)
-                )
-                OutlinedTextField(
-                    value = month,
-                    onValueChange = { month = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text(stringResource(UiR.string.yc_date_month)) },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = day,
-                    onValueChange = { day = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text(stringResource(UiR.string.yc_date_day)) },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = valid, onClick = {
-                val result = java.util.Calendar.getInstance().apply {
-                    clear()
-                    set(y!!, m!! - 1, d!!)
-                }
-                onPicked(result.timeInMillis)
-            }) { Text(stringResource(UiR.string.yc_hosted_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) } }
-    )
-}
+fun YHostedDatePickerDialog(initialMillis: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) =
+    YHostedDatePickerDialogImpl(initialMillis, onPicked, onDismiss)
 
 @Composable
-fun YHostedTimePickerDialog(initialMinutes: Int = -1, onPicked: (Int, Int) -> Unit, onDismiss: () -> Unit) {
-    var hour by remember(initialMinutes) { mutableStateOf((if (initialMinutes >= 0) initialMinutes / 60 else 0).toString()) }
-    var minute by remember(initialMinutes) { mutableStateOf((if (initialMinutes >= 0) initialMinutes % 60 else 0).toString()) }
-    val h = hour.toIntOrNull()
-    val m = minute.toIntOrNull()
-    val valid = h != null && m != null && h in 0..23 && m in 0..59
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.yc_hosted_pick_time)) },
-        text = {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(yCommonControlGap().dp)) {
-                OutlinedTextField(
-                    value = hour,
-                    onValueChange = { hour = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text(stringResource(UiR.string.yc_time_hour)) },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = minute,
-                    onValueChange = { minute = it.filter { c -> c.isDigit() }.take(2) },
-                    label = { Text(stringResource(UiR.string.yc_time_minute)) },
-                    singleLine = true,
-                    isError = !valid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = valid, onClick = { onPicked(h!!, m!!) }) { Text(stringResource(UiR.string.yc_hosted_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) } }
-    )
-}
+fun YHostedTimePickerDialog(initialMinutes: Int = -1, onPicked: (Int, Int) -> Unit, onDismiss: () -> Unit) =
+    YHostedTimePickerDialogImpl(initialMinutes, onPicked, onDismiss)
 
 @Composable
-fun YHostedColorPickerDialog(initialColor: Int, onPicked: (Int) -> Unit, onDismiss: () -> Unit) {
-    val palette = remember { listOf(0xFF000000, 0xFFE53935, 0xFF1E88E5, 0xFF43A047, 0xFFFB8C00, 0xFF8E24AA, 0xFF00ACC1, 0xFFFFFFFF).map { it.toInt() } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.yc_hosted_color)) },
-        text = {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-                    palette.take(4).forEach { color ->
-                        Box(Modifier.width(yCommonChipHeight().dp).height(yCommonChipHeight().dp).background(Color(color)).clickable { onPicked(color) })
-                    }
-                }
-                Spacer(Modifier.height(yCommonCardGap().dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-                    palette.drop(4).forEach { color ->
-                        Box(Modifier.width(yCommonChipHeight().dp).height(yCommonChipHeight().dp).background(Color(color)).clickable { onPicked(color) })
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) } }
-    )
-}
+fun YHostedColorPickerDialog(initialColor: Int, onPicked: (Int) -> Unit, onDismiss: () -> Unit) =
+    YHostedColorPickerDialogImpl(initialColor, onPicked, onDismiss)
 
 @Composable
-fun YHostedKeyCaptureDialog(onCaptured: (Int, String) -> Unit, onDismiss: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large) {
-            Column(Modifier.padding(20.dp).focusRequester(focus).focusable().onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp) {
-                    onCaptured(event.key.nativeKeyCode, event.key.toString())
-                    true
-                } else true
-            }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(UiR.string.yc_hosted_key_capture), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(yCommonCardGap().dp))
-                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
-            }
-        }
-    }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-}
+fun YHostedKeyCaptureDialog(onCaptured: (Int, String) -> Unit, onDismiss: () -> Unit) =
+    YHostedKeyCaptureDialogImpl(onCaptured, onDismiss)
 
 @Composable
-fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, String> = emptyMap(), onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit, onTest: ((Map<String, String>) -> Unit)? = null) {
-    val values = remember { mutableStateMapOf<String, String>().apply { schema.fields.forEach { put(it.id, initial[it.id] ?: it.defaultValue) } } }
-    val errors = remember { mutableStateMapOf<String, String>() }
-    var dateField by remember { mutableStateOf<YHostedSchemaField?>(null) }
-    var timeField by remember { mutableStateOf<YHostedSchemaField?>(null) }
-    var colorField by remember { mutableStateOf<YHostedSchemaField?>(null) }
-    val requiredMessage = stringResource(UiR.string.yc_hosted_required)
-    val numberMessage = stringResource(UiR.string.yc_hosted_number_expected)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(schema.title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (schema.note.isNotBlank()) Text(schema.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                schema.fields.forEach { field ->
-                    if (field.type == YHostedFieldType.SECTION) {
-                        Text(field.label, Modifier.padding(top = yCommonCardGap().dp), style = MaterialTheme.typography.labelLarge)
-                        return@forEach
-                    }
-                    val visible = field.visibleWhenField.isBlank() || values[field.visibleWhenField] == field.visibleWhenValue
-                    if (!visible) return@forEach
-                    Column(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp)) {
-                        when (field.type) {
-                            YHostedFieldType.SWITCH -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(field.label, Modifier.weight(1f))
-                                YCompactSwitch(
-                                    checked = values[field.id] == "true",
-                                    onCheckedChange = { values[field.id] = it.toString() }
-                                )
-                            }
-                            YHostedFieldType.CHOICE -> {
-                                Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
-                                    field.options.forEach { option ->
-                                        FilterChip(selected = values[field.id] == option, onClick = { values[field.id] = option }, label = { Text(option) })
-                                    }
-                                }
-                            }
-                            YHostedFieldType.MULTI_CHOICE -> {
-                                Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                val selected = values[field.id].orEmpty().split(",").filter { it.isNotBlank() }.toSet()
-                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
-                                    field.options.forEach { option ->
-                                        FilterChip(selected = option in selected, onClick = {
-                                            val next = if (option in selected) selected - option else selected + option
-                                            values[field.id] = next.joinToString(",")
-                                        }, label = { Text(option) })
-                                    }
-                                }
-                            }
-                            YHostedFieldType.SLIDER -> {
-                                Text("${field.label}: ${values[field.id]}", style = MaterialTheme.typography.labelMedium)
-                                val steps = (((field.max - field.min) / field.step.coerceAtLeast(1)) - 1).coerceAtLeast(0)
-                                Slider(value = (values[field.id] ?: "").toFloatOrNull() ?: field.min.toFloat(), onValueChange = { values[field.id] = it.toInt().toString() }, valueRange = field.min.toFloat()..field.max.toFloat(), steps = steps)
-                            }
-                            YHostedFieldType.DATE -> {
-                                Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                val raw = values[field.id].orEmpty()
-                                val shown = raw.toLongOrNull()?.takeIf { it > 0 }?.let { java.text.DateFormat.getDateInstance().format(java.util.Date(it)) } ?: stringResource(UiR.string.yc_hosted_pick_date)
-                                TextButton(onClick = { dateField = field }, modifier = Modifier.fillMaxWidth()) { Text(shown) }
-                            }
-                            YHostedFieldType.TIME -> {
-                                Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                val shown = values[field.id].orEmpty().ifBlank { stringResource(UiR.string.yc_hosted_pick_time) }
-                                TextButton(onClick = { timeField = field }, modifier = Modifier.fillMaxWidth()) { Text(shown) }
-                            }
-                            YHostedFieldType.COLOR -> {
-                                Text(field.label, style = MaterialTheme.typography.labelMedium)
-                                val shown = values[field.id].orEmpty().ifBlank { stringResource(UiR.string.yc_hosted_color) }
-                                TextButton(onClick = { colorField = field }, modifier = Modifier.fillMaxWidth()) { Text(shown) }
-                            }
-                            else -> OutlinedTextField(
-                                value = values[field.id].orEmpty(),
-                                onValueChange = { values[field.id] = it },
-                                label = { Text(field.label + if (field.required) " *" else "") },
-                                isError = errors[field.id] != null,
-                                supportingText = errors[field.id]?.let { message -> { Text(message) } },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                errors.clear()
-                var valid = true
-                schema.fields.forEach { field ->
-                    if (field.type == YHostedFieldType.SECTION) return@forEach
-                    val value = values[field.id].orEmpty()
-                    val message = when {
-                        field.required && value.isBlank() && field.type != YHostedFieldType.SWITCH -> requiredMessage
-                        field.type == YHostedFieldType.NUMBER && value.isNotBlank() && value.toDoubleOrNull() == null -> numberMessage
-                        field.validator != null -> field.validator?.invoke(value).orEmpty()
-                        else -> ""
-                    }
-                    if (message.isNotBlank()) { errors[field.id] = message; valid = false }
-                }
-                if (valid) onSave(values.toMap())
-            }) { Text(stringResource(UiR.string.yc_hosted_save)) }
-        },
-        dismissButton = {
-            Row {
-                if (onTest != null) TextButton(onClick = { onTest(values.toMap()) }) { Text(stringResource(UiR.string.yc_hosted_test)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
-            }
-        }
-    )
-    dateField?.let { field ->
-        YHostedDatePickerDialog(
-            initialMillis = values[field.id].orEmpty().toLongOrNull() ?: 0L,
-            onPicked = { values[field.id] = it.toString(); dateField = null },
-            onDismiss = { dateField = null }
-        )
-    }
-    timeField?.let { field ->
-        val raw = values[field.id].orEmpty()
-        val initialMinutes = raw.split(":").takeIf { it.size == 2 }?.let { parts ->
-            val h = parts[0].toIntOrNull(); val m = parts[1].toIntOrNull()
-            if (h != null && m != null) h * 60 + m else -1
-        } ?: -1
-        YHostedTimePickerDialog(
-            initialMinutes = initialMinutes,
-            onPicked = { h, m -> values[field.id] = String.format(Locale.US, "%02d:%02d", h, m); timeField = null },
-            onDismiss = { timeField = null }
-        )
-    }
-    colorField?.let { field ->
-        YHostedColorPickerDialog(
-            initialColor = 0,
-            onPicked = { color -> values[field.id] = String.format("#%08X", color); colorField = null },
-            onDismiss = { colorField = null }
-        )
-    }
-}
+fun YHostedSchemaFormDialog(schema: YHostedFormSchema, initial: Map<String, String> = emptyMap(), onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit, onTest: ((Map<String, String>) -> Unit)? = null) =
+    YHostedSchemaFormDialogImpl(schema, initial, onSave, onDismiss, onTest)
 
 @Composable
-fun YHostedCodeEditor(title: String, initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit, readOnly: Boolean = false) {
-    var text by remember { mutableStateOf(initial) }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(520.dp)) {
-            Column(Modifier.padding(yCommonPagePadding().dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(value = text, onValueChange = { if (!readOnly) text = it }, readOnly = readOnly, modifier = Modifier.weight(1f).fillMaxWidth().padding(top = yCommonCardGap().dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
-                    if (!readOnly) TextButton(onClick = { onSave(text) }) { Text(stringResource(UiR.string.yc_hosted_save)) }
-                }
-            }
-        }
-    }
-}
+fun YHostedCodeEditor(title: String, initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit, readOnly: Boolean = false) =
+    YHostedCodeEditorImpl(title, initial, onSave, onDismiss, readOnly)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1093,49 +820,7 @@ fun YHostedFileExplorer(
     onRename: ((YHostedFileEntry) -> Unit)? = null,
     onCreateFolder: (() -> Unit)? = null,
     onUpload: (() -> Unit)? = null
-) {
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(setOf<String>()) }
-    val filtered = remember(entries, query) {
-        entries.filter { query.isBlank() || it.name.contains(query, true) || it.path.contains(query, true) }
-    }
-    Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(yCommonCardGap().dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(path, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = onRefresh) { Text(stringResource(UiR.string.yc_hosted_refresh)) }
-        }
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
-        if (onCreateFolder != null || onUpload != null || (onDelete != null && selected.isNotEmpty()) || (onRename != null && selected.size == 1)) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.spacedBy(yCommonLabelGap().dp)) {
-                if (onCreateFolder != null) TextButton(onClick = onCreateFolder) { Text(stringResource(UiR.string.yc_hosted_new_folder)) }
-                if (onUpload != null) TextButton(onClick = onUpload) { Text(stringResource(UiR.string.yc_hosted_upload)) }
-                if (onRename != null && selected.size == 1) {
-                    val target = entries.firstOrNull { it.id in selected }
-                    if (target != null) TextButton(onClick = { onRename(target); selected = emptySet() }) { Text(stringResource(UiR.string.yc_hosted_rename)) }
-                }
-                if (onDelete != null && selected.isNotEmpty()) {
-                    TextButton(onClick = { entries.filter { it.id in selected }.forEach(onDelete); selected = emptySet() }) { Text(stringResource(UiR.string.yc_hosted_delete)) }
-                }
-            }
-        }
-        LazyColumn(Modifier.fillMaxWidth()) {
-            items(filtered, key = { it.id }) { entry ->
-                Row(Modifier.fillMaxWidth().combinedClickable(
-                    onClick = { if (entry.directory) onNavigate(entry) else onOpen(entry) },
-                    onLongClick = { selected = if (entry.id in selected) selected - entry.id else selected + entry.id }
-                ).padding(horizontal = yCommonCardPaddingH().dp, vertical = yCommonRowVertical().dp), verticalAlignment = Alignment.CenterVertically) {
-                    YCompactCheckbox(checked = entry.id in selected, onCheckedChange = { checked -> selected = if (checked) selected + entry.id else selected - entry.id })
-                    YIcon(if (entry.directory) "folder" else "file", Modifier.size(yCommonIconSize().dp))
-                    Column(Modifier.weight(1f).padding(start = yCommonCardPaddingV().dp)) {
-                        Text(entry.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (entry.directory) stringResource(UiR.string.yc_hosted_folder) else "${entry.bytes.coerceAtLeast(0)} B", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (!entry.directory) TextButton(onClick = { onDownload(entry) }) { Text(stringResource(UiR.string.yc_hosted_download)) }
-                }
-            }
-        }
-    }
-}
+) = YHostedFileExplorerImpl(entries, modifier, path, onNavigate, onOpen, onRefresh, onDownload, onDelete, onRename, onCreateFolder, onUpload)
 
 @Composable
 fun YHostedDownloadCenter(
@@ -1148,150 +833,27 @@ fun YHostedDownloadCenter(
     onRemove: (YHostedDownloadItem) -> Unit = {},
     onOpen: ((YHostedDownloadItem) -> Unit)? = null,
     onClearFinished: (() -> Unit)? = null
-) {
-    Column(modifier.fillMaxWidth()) {
-        if (onClearFinished != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = yCommonControlGap().dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onClearFinished) { Text(stringResource(UiR.string.yc_hosted_clear)) }
-            }
-        }
-        if (items.isEmpty()) {
-            Text(stringResource(UiR.string.yc_hosted_empty), Modifier.fillMaxWidth().padding(yCommonTouchTarget().dp / 2), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(yCommonCardGap().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-                items(items, key = { it.id }) { item ->
-                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Column(Modifier.fillMaxWidth().padding(yCommonCardPaddingV().dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                                if (item.state.isNotBlank()) Text(item.state, color = hostedToneColor(item.tone), style = MaterialTheme.typography.labelSmall)
-                            }
-                            if (item.subtitle.isNotBlank()) Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (item.progress in 0..100) LinearProgressIndicator(progress = { item.progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = yCommonLabelGap().dp))
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
-                                if (item.failed) TextButton(onClick = { onRetry(item) }) { Text(stringResource(UiR.string.yc_hosted_retry)) }
-                                if (item.paused) TextButton(onClick = { onResume(item) }) { Text(stringResource(UiR.string.yc_hosted_resume)) } else if (!item.finished && !item.failed) TextButton(onClick = { onPause(item) }) { Text(stringResource(UiR.string.yc_hosted_pause)) }
-                                if (item.finished && onOpen != null) TextButton(onClick = { onOpen(item) }) { Text(stringResource(UiR.string.yc_hosted_open)) }
-                                if (!item.finished) TextButton(onClick = { onCancel(item) }) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
-                                TextButton(onClick = { onRemove(item) }) { Text(stringResource(UiR.string.yc_hosted_delete)) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+) = YHostedDownloadCenterImpl(items, modifier, onPause, onResume, onCancel, onRetry, onRemove, onOpen, onClearFinished)
 
 @Composable
-fun YHostedDiagnosticCenter(metrics: List<YHostedMetric>, series: List<YHostedChartSeries>, logs: List<YHostedLogEntry>, modifier: Modifier = Modifier, onExport: (() -> Unit)? = null, evidence: List<YHostedEvidenceItem> = emptyList()) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(yCommonCardGap().dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(UiR.string.yc_hosted_diagnostics), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (onExport != null) TextButton(onClick = onExport) { Text(stringResource(UiR.string.yc_hosted_export)) }
-        }
-        YHostedMetricGrid(metrics)
-        YHostedLineChart(series)
-        YHostedLogcatView(logs)
-        if (evidence.isNotEmpty()) YHostedEvidenceView(evidence)
-    }
-}
+fun YHostedDiagnosticCenter(metrics: List<YHostedMetric>, series: List<YHostedChartSeries>, logs: List<YHostedLogEntry>, modifier: Modifier = Modifier, onExport: (() -> Unit)? = null, evidence: List<YHostedEvidenceItem> = emptyList()) =
+    YHostedDiagnosticCenterImpl(metrics, series, logs, modifier, onExport, evidence)
 
 @Composable
-fun YHostedBackupWizard(steps: List<YHostedBackupStep>, current: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit = {}, onBack: () -> Unit = {}, onNext: () -> Unit = {}, onFinish: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().padding(yCommonCardPaddingH().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-        Text(steps.getOrNull(current)?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
-        Text(steps.getOrNull(current)?.summary.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        steps.forEachIndexed { index, step ->
-            Surface(shape = MaterialTheme.shapes.medium, color = if (index == current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().clickable(enabled = step.enabled) { onSelect(index) }) {
-                Row(Modifier.padding(yCommonCardPaddingV().dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${index + 1}", Modifier.padding(end = yCommonControlGap().dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(step.title, style = MaterialTheme.typography.titleSmall)
-                        if (step.summary.isNotBlank()) Text(step.summary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (step.status.isNotBlank()) Text(step.status, color = hostedToneColor(step.tone))
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onBack, enabled = current > 0) { Text(stringResource(UiR.string.yc_hosted_back)) }
-            TextButton(onClick = { if (current >= steps.lastIndex) onFinish() else onNext() }) { Text(if (current >= steps.lastIndex) stringResource(UiR.string.yc_hosted_done) else stringResource(UiR.string.yc_hosted_next)) }
-        }
-    }
-}
+fun YHostedBackupWizard(steps: List<YHostedBackupStep>, current: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit = {}, onBack: () -> Unit = {}, onNext: () -> Unit = {}, onFinish: () -> Unit = {}) =
+    YHostedBackupWizardImpl(steps, current, modifier, onSelect, onBack, onNext, onFinish)
 
 @Composable
-fun YHostedUpdateCenter(currentVersion: String, update: YHostedUpdateInfo?, modifier: Modifier = Modifier, progress: Int = -1, status: String = "", onCheck: () -> Unit = {}, onDownload: () -> Unit = {}, onInstall: () -> Unit = {}, onCancel: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().padding(yCommonCardPaddingH().dp), verticalArrangement = Arrangement.spacedBy(yCommonCardGap().dp)) {
-        Text(stringResource(UiR.string.yc_update_current_version, currentVersion), style = MaterialTheme.typography.titleMedium)
-        if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
-        if (update != null) {
-            Text("${update.version} ${update.publishedAt}", style = MaterialTheme.typography.labelLarge)
-            if (update.notes.isNotBlank()) Text(update.notes, style = MaterialTheme.typography.bodySmall)
-        }
-        if (progress in 0..100) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onCheck) { Text(stringResource(UiR.string.yc_hosted_check)) }
-            if (update != null && update.downloadUrl.isNotBlank()) TextButton(onClick = onDownload) { Text(stringResource(UiR.string.yc_hosted_download)) }
-            if (update != null) TextButton(onClick = onInstall) { Text(stringResource(UiR.string.yc_hosted_install)) }
-            if (progress in 0..100) TextButton(onClick = onCancel) { Text(stringResource(UiR.string.yc_hosted_cancel)) }
-        }
-    }
-}
+fun YHostedUpdateCenter(currentVersion: String, update: YHostedUpdateInfo?, modifier: Modifier = Modifier, progress: Int = -1, status: String = "", onCheck: () -> Unit = {}, onDownload: () -> Unit = {}, onInstall: () -> Unit = {}, onCancel: () -> Unit = {}) =
+    YHostedUpdateCenterImpl(currentVersion, update, modifier, progress, status, onCheck, onDownload, onInstall, onCancel)
 
 @Composable
-fun YHostedAppPickerDialog(apps: List<YHostedAppEntry>, selected: Set<String>, onApply: (Set<String>) -> Unit, onDismiss: () -> Unit, protected: Set<String> = emptySet()) {
-    val chosen = remember { mutableStateMapOf<String, Boolean>().apply { selected.forEach { put(it, true) } } }
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.yc_hosted_pick_apps)) },
-        text = {
-            Column {
-                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
-                Column(Modifier.height(360.dp).verticalScroll(rememberScrollState())) {
-                    apps.filter { query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true) }.forEach { app ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(app.label, style = MaterialTheme.typography.titleSmall)
-                                Text(app.packageName, style = MaterialTheme.typography.bodySmall)
-                            }
-                            YCompactCheckbox(checked = chosen[app.packageName] == true, enabled = app.packageName !in protected, onCheckedChange = { chosen[app.packageName] = it })
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onApply(chosen.filterValues { it }.keys) }) { Text(stringResource(UiR.string.yc_hosted_apply)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) } }
-    )
-}
+fun YHostedAppPickerDialog(apps: List<YHostedAppEntry>, selected: Set<String>, onApply: (Set<String>) -> Unit, onDismiss: () -> Unit, protected: Set<String> = emptySet()) =
+    YHostedAppPickerDialogImpl(apps, selected, onApply, onDismiss, protected)
 
 @Composable
-fun YHostedSearchableMultiPicker(options: List<YHostedPickerOption>, selected: Set<String>, onApply: (Set<String>) -> Unit, onDismiss: () -> Unit) {
-    val chosen = remember { mutableStateMapOf<String, Boolean>().apply { selected.forEach { put(it, true) } } }
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(UiR.string.yc_hosted_select)) },
-        text = {
-            Column {
-                OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(UiR.string.yc_hosted_search)) })
-                Column(Modifier.height(320.dp).verticalScroll(rememberScrollState())) {
-                    options.filter { query.isBlank() || it.label.contains(query, true) || it.id.contains(query, true) }.forEach { option ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = yCommonLabelGap().dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(option.label, Modifier.weight(1f))
-                            YCompactCheckbox(checked = chosen[option.id] == true, enabled = !option.locked, onCheckedChange = { chosen[option.id] = it })
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onApply(chosen.filterValues { it }.keys) }) { Text(stringResource(UiR.string.yc_hosted_apply)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.yc_hosted_cancel)) } }
-    )
-}
+fun YHostedSearchableMultiPicker(options: List<YHostedPickerOption>, selected: Set<String>, onApply: (Set<String>) -> Unit, onDismiss: () -> Unit) =
+    YHostedSearchableMultiPickerImpl(options, selected, onApply, onDismiss)
 
 @Composable
 fun YHostedImage(url: String, modifier: Modifier = Modifier, contentDescription: String = "") {

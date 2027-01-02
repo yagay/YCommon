@@ -1,10 +1,33 @@
-# YCommon 1.0.0-rc.28
+# YCommon 1.0.0-rc.40
 
 独立 Android / LSPosed SDK，按需引入公共能力。YCommon 不依赖 YSuite
 或其他业务插件，不依赖维护一个应用包名清单；宿主、规则、权限和实际操作由接入方明确提供。
 
 **1.x 是新的接入架构。** 旧版聚合 Hook AAR、旧源码镜像与 0.x ABI 保证退出新版构建。
 原有插件保留其旧 pin，直到各自完成全新的接入。现在不自动更新任何其他仓库。
+
+## 应用接入层补齐（rc.40）
+
+rc.40 不改业务项目，只补齐 YCommon 的应用级接入层，方便普通 App、独立模块和插件共用同一套配置/备份/日志/状态/权限原语：
+
+- **应用级设置绑定**：`YModuleSettings` + `YSettingsStorage` + `SharedPreferencesSettingsStorage` 把 `CommonSettingSchema`、类型解析、保存/重试、重置、批量操作、备份/恢复和 `YCommonSettingsScreen` 串起来；Compose 侧新增 `YCommonSettingsHost` 直接连接控制器和设置页。
+- **文档级备份**：`YBackupDocument` / `YBackupCodec` 提供带 format/owner/schema/version/checksum 的 JSON envelope、allowlist、类型校验、版本迁移、预览和篡改检测；`YAndroidStorage.writeUtf8` / `readUtf8` 提供有界 SAF 文本读写。大型二进制/数据库仍使用 `BackupCoordinator`。
+- **应用级日志与功能状态**：`YDiagnosticLog` 提供不依赖 hook 模块的结构化滚动日志、快照、ZIP 导出、清理和崩溃捕获；`YFeatureRegistry` 提供统一的 feature 状态/调用计数/错误计数与诊断输出，供概览页和诊断页共用。
+- **Root 执行器**：`YRootShell` 提供安全 `su` 路径校验、超时/输出上限、串行执行和可注入 Runner；`CommonRootCommand` 新增安全二进制重载，普通 App 与诊断模块不再各写一套 `su` 封装。
+- **应用级门面**：`YDeviceMonitor`、`YAccessibilityRuntime`、`YShizukuShell`、`YOAuthClient` 与基于 Android Keystore 的 `YOAuthSecretStore`，让普通 App 不依赖 hosted 插件权限即可使用设备/无障碍/Shizuku/OAuth 原语。
+- **Hosted 宿主运行时**：`YHostedCapabilityTransport` / `YHostedCapabilityClient` / `YHostedCapabilityBroker` 统一宿主特权能力桥接；`hosted.host` 包提供可选的通用 action/system receiver、JobService、前台服务与分享捕获 Activity，由宿主在 manifest 按需声明。
+- **Feature 壳与 Hook 脚手架**：`YFeatureDescriptor` / `YFeatureHost` / `YFeature` / `YStandaloneFeatureHost` 统一应用 feature 边界；`common-hook-modern` 新增 `YModernModule`（libxposed API 102），内置模块生命周期、目标过滤、Hook 分派与 feature 注册。
+- **迁移报告**：新增只读工具 `tools/ycommon_migrate.py`，扫描旧 source loader/lock、compileSdk/minSdk、Compose/libxposed/hosted 使用情况，输出 1.x profile/module 建议和迁移阻断项，不修改目标项目。详见 [应用接入层](docs/APP-INTEGRATION.md)。
+
+本轮 rc.40 继续补齐普通 App 的应用级基础能力，不改变业务仓库：
+
+- **传输与前台任务**：`YTransferQueue` 支持 Range 续传、分段并发、限速、自定义 headers、SHA-256 校验、自动重试退避、SAF 落盘、暂停/取消/重试与 journal；`YForegroundTaskService` 提供可配置类型的通用前台任务通知；`YWorkScheduler` 增加周期/弹性/expedited/backoff/Data/tags/foregroundInfo；`YConfigStoreFlow` 改为可配置轮询并运行在 IO。
+- **文件、备份与迁移**：新增可选模块 `common-files`（`YFileSystems`/`YLocalFileSystem`/`YSafFileSystem`/`YArchiveFileSystem`（ZIP/TAR/TAR.GZ/TAR.BZ2/TAR.XZ/7z/RAR）/`YRootFileSystem` 与 WebDAV/FTP/SFTP/SMB 适配器、`YStorageMigration`、`YStructuredBackup`、`YCsvCodec`、安全 `YXmlCodec` 与 OPML/GPX/KML）。
+- **同步与提醒**：新增 `common-sync`，提供持久化 outbox `YSyncQueue`、`YSyncWorker` 以及支持重复/时区每日的 `YReminderScheduler`/`YReminderWorker`。
+- **安全与包管理**：新增 `common-security`（`YBiometricGate`/`YSecureWindow`/`YClipboardGuard`、auth-bound `YAndroidSecretBox`）与 `common-package`（`YAppCatalog`/`YApkVerifier`/`YPackageInstaller`/`YPrivilegeManager`）。
+- **媒体与 Web**：`common-media` 提供应用级 `YMediaTools`、队列/章节、睡眠定时、音频焦点与 Media3 适配（Media3 compileOnly）；`common-web` 增加请求拦截、内容过滤、站点权限/Cookie 策略与通用下载入队。
+- **Hosted 修复**：capability 并发 per-code 串行化、OCR 能力门控、结构化 OAuth 错误、hosted 清理/缓存上限、前台服务类型与 pending commit/TTL；`YModuleSettings`/`YBackupDocument`/`YAndroidStorage` 边界加固。
+- **稳定性加固**：修复 Web 下载类型转换与目录/文件名校验、WebView 站点策略恢复；文件系统根目录约束与迁移原子替换；传输队列客户端释放、断网重试、原子 journal 与回调移出锁；OAuth 响应体上限；同步队列持久化失败回滚；Hosted capability 复合键与锁条带、插件存储锁外通知；Compose 大文件拆分与 SDK 依赖元数据集中校验。
 
 ## Hosted Compose UI 修复（rc.28）
 
@@ -55,7 +78,11 @@ rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日�
 | common-dexkit | DexKit 2.3 类型化适配 | hook |
 | common-services | 权限协调、任务、网络、备份、缓存、文件/下载/设备/无障碍/Shizuku/OAuth/WebDAV | core |
 | common-web | Compose 浏览器界面、WebView 平台宿主、标签状态、JS 桥、下载监听、Profile | core、ui、services、compose |
-| common-media | 播放状态与媒体通用逻辑 | core |
+| common-media | 播放状态与媒体通用逻辑、应用级媒体工具/Media3 适配（compileOnly） | core |
+| common-files | 统一文件系统适配（本地/SAF/归档/Root/远程）、迁移、结构化备份、CSV/XML/OPML/GPX/KML | core、services |
+| common-sync | 持久化 outbox 同步队列、WorkManager worker、提醒调度 | core、services、androidx |
+| common-security | 生物识别门禁、FLAG_SECURE、剪贴板保护 | core、services |
+| common-package | 应用目录、APK 校验、PackageInstaller、Root/Shizuku 门面 | core、services |
 | common-androidx | AndroidX DataStore、WorkManager、Room 适配 | core |
 | common-compose | Compose 单一 UI 栈：主题、token、尺寸/间距、图标、图片、页面与组件 | core + ui |
 | common-bom | 版本对齐，不自动加载库 | 无 |
@@ -67,7 +94,7 @@ rc.18 把旧原生实现中的通用能力补齐到 Compose 单栈：诊断日�
 [1.x 架构与验证](docs/SDK-V1.md)、[Compose UI 组件层](docs/HOSTED-UI.md)。无需安装 YSuite。
 
     dependencies {
-        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.21')
+        implementation platform('com.yagay.ycommon:common-bom:1.0.0-rc.40')
         implementation 'com.yagay.ycommon:common-core'
         // 按需添加 common-services / common-ui / common-compose / common-hook 等
     }
@@ -83,7 +110,7 @@ Requires JDK 17, Android SDK API 37, Gradle wrapper. minSdk 29.
     sh tests/run-common-tests.sh
     bash gradlew -p common-build publishSdk
     python3 common-build/check_sdk.py
-    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc19
+    python3 common-build/check_modular_abi.py --baseline common-build/abi-v1-rc40
     python3 common-build/check_modular_abi.py --capture common-build/build/abi-candidate
     bash gradlew -p common-gradle check publishAllPublicationsToSdkLocalRepository
     # On clean committed source:
